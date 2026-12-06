@@ -7,9 +7,10 @@ import {
   fetchAllLibraryPlaylists,
   fetchPlaylistTracks,
 } from "@/lib/apple-music-client";
+import { buildAppleTagRows, writeArtistTags } from "@/lib/artist-tags";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { fetchArtistTags } from "@/lib/lastfm-client";
+import { fetchArtistTags, isLastfmEnabled } from "@/lib/lastfm-client";
 import {
   KNOWN_CONTRIBUTORS,
   parseFallbackTracks,
@@ -166,6 +167,7 @@ interface ImportPlan {
       durationMs: number | null;
       isrc: string | null;
       appleId: string | null;
+      genreNames: string[]; // Apple catalog genreNames — fallback artist genres (quick 261206-vex); not a tracks column
       youtubeUrl: string | null;
       attributionInitials: string | null; // null = round-robin; non-null = explicit named-contributor override (BROWSE-03)
     }>;
@@ -299,6 +301,7 @@ export async function POST(request: Request) {
               durationMs: item.attributes.durationInMillis ?? null,
               appleId: catalogItem?.id ?? null,
               isrc: catalogItem?.attributes?.isrc ?? null,
+              genreNames: catalogItem?.attributes?.genreNames ?? [],
               releaseYear,
               youtubeUrl: null as string | null,
               attributionInitials: null as string | null,
@@ -351,6 +354,7 @@ export async function POST(request: Request) {
                 durationMs: null,
                 isrc: null,
                 appleId: null,
+                genreNames: [],
                 youtubeUrl: fallback.youtubeUrl,
                 attributionInitials:
                   placement.kind === "bonus" ? fallback.initials : null,
@@ -428,32 +432,43 @@ export async function POST(request: Request) {
           new Set(trackRows.map((t) => t.artistName)),
         );
 
-        // ── Last.fm enrichment phase ────────────────────────────────────────
-        // Runs BEFORE the DB transaction — never hold a transaction open across
-        // network I/O (C3).
-        const artistTagRows: (typeof schema.artistTags.$inferInsert)[] = [];
+        // ── Artist genre tag phase ──────────────────────────────────────────
+        // Apple catalog genreNames (already fetched via ?include=catalog) feed the
+        // apple-source fallback rows. Last.fm enrichment is opt-in
+        // (LASTFM_ENABLED=true) and runs BEFORE the DB transaction — never hold a
+        // transaction open across network I/O (C3).
+        const appleRows = buildAppleTagRows(
+          plan.sessionPlans.flatMap((sp) => sp.tracks),
+        );
+        const lastfmTagsByArtist = new Map<string, string[]>();
 
-        for (let i = 0; i < uniqueArtists.length; i++) {
-          const artistName = uniqueArtists[i];
+        if (isLastfmEnabled()) {
+          for (let i = 0; i < uniqueArtists.length; i++) {
+            const artistName = uniqueArtists[i];
+            send({
+              type: "progress",
+              stage: "enriching",
+              current: i + 1,
+              total: uniqueArtists.length,
+              message: `Enriching ${artistName}`,
+            });
+
+            const tags = await fetchArtistTags(artistName);
+            // An empty/failed result is never stored, so it can never replace tags
+            if (tags.length > 0) lastfmTagsByArtist.set(artistName, tags);
+
+            // 250ms delay between calls — 4 req/sec (safely under Last.fm 5/sec limit)
+            await new Promise((r) => setTimeout(r, 250));
+          }
+        } else {
           send({
             type: "progress",
             stage: "enriching",
-            current: i + 1,
-            total: uniqueArtists.length,
-            message: `Enriching ${artistName}`,
+            current: 0,
+            total: 0,
+            message:
+              "Last.fm enrichment is disabled (set LASTFM_ENABLED=true to enable it). Existing artist genre tags are kept; Apple Music genres are used as the fallback.",
           });
-
-          const tags = await fetchArtistTags(artistName);
-          for (let rankIdx = 0; rankIdx < tags.length; rankIdx++) {
-            artistTagRows.push({
-              artistName,
-              tag: tags[rankIdx],
-              rank: rankIdx + 1,
-            });
-          }
-
-          // 250ms delay between calls — 4 req/sec (safely under Last.fm 5/sec limit)
-          await new Promise((r) => setTimeout(r, 250));
         }
 
         // ── DB write phase ─────────────────────────────────────────────────
@@ -478,8 +493,11 @@ export async function POST(request: Request) {
             existingDates.map((r) => [r.sessionNumber, r.date]),
           );
 
-          // Replace-all (D-04): delete child tables first, then parents
-          await tx.delete(schema.artistTags);
+          // Replace-all (D-04): delete child tables first, then parents.
+          // artist_tags is deliberately EXCLUDED from the replace-all and preserved,
+          // like the session dates: Last.fm can fail or return nothing, and wiping
+          // the table then loses every genre (quick 261206-vex). writeArtistTags
+          // below only replaces what fresh data supplies.
           await tx.delete(schema.sessionTracks);
           await tx.delete(schema.tracks);
           await tx.delete(schema.sessions);
@@ -562,9 +580,13 @@ export async function POST(request: Request) {
             await tx.insert(schema.sessionTracks).values(sessionTrackRows);
           }
 
-          if (artistTagRows.length > 0) {
-            await tx.insert(schema.artistTags).values(artistTagRows);
-          }
+          const tagResult = await writeArtistTags(tx, {
+            lastfmTagsByArtist,
+            appleRows,
+          });
+          console.log(
+            `[import] artist_tags: ${tagResult.lastfmArtistsReplaced} lastfm artists replaced, ${tagResult.appleRowsWritten} apple rows written`,
+          );
 
           insertedSessionsCount = insertedSessions.length;
           insertedTracksCount = insertedTracks.length;

@@ -4,20 +4,37 @@
 
 export const LASTFM_BASE = "https://ws.audioscrobbler.com/2.0/";
 
-// Module-level guard: warn only once per process to avoid log spam
+// Module-level guards: warn only once to avoid log spam
 let warnedMissingKey = false;
+let warnedFetchFailure = false;
+const warnedErrorCodes = new Set<number>();
+
+/**
+ * Last.fm enrichment is opt-in (quick 261206-vex): artist.gettoptags now
+ * returns error 33 "Pro Required" for the current key. Enabled only when
+ * LASTFM_ENABLED is exactly "true", read at call time.
+ */
+export function isLastfmEnabled(): boolean {
+  return process.env.LASTFM_ENABLED === "true";
+}
 
 /**
  * Fetches the top genre tags for an artist from Last.fm.
  *
  * Returns up to 5 lowercased tag names, or [] if:
+ * - LASTFM_ENABLED is not "true" (no network call is made)
  * - LASTFM_API_KEY is not set (logs a one-time warning)
- * - Last.fm returns an error code in the body (HTTP 200 with { error: N } — Pitfall 5)
- * - Artist is unknown (error 6) or any other error condition
+ * - Last.fm returns an error code in the body (HTTP 200 with { error: N } — Pitfall 5).
+ *   Warned once per distinct error code, quoting the code and Last.fm's message.
+ * - The request fails or the body is not JSON (warned once, error name only)
  *
- * Does NOT throw. Caller handles [] gracefully (skip enrichment for this artist).
+ * Log lines never include the request URL or API key.
+ *
+ * Does NOT throw. Caller handles [] gracefully (existing artist tags are kept).
  */
 export async function fetchArtistTags(artistName: string): Promise<string[]> {
+  if (!isLastfmEnabled()) return [];
+
   const apiKey = process.env.LASTFM_API_KEY;
 
   if (!apiKey) {
@@ -42,16 +59,31 @@ export async function fetchArtistTags(artistName: string): Promise<string[]> {
     const data = (await res.json()) as {
       toptags?: { tag: { name: string; count: number }[] };
       error?: number;
+      message?: string;
     };
 
     // Last.fm returns HTTP 200 for all responses including errors (Pitfall 5)
-    if (data.error !== undefined || !data.toptags?.tag) {
+    if (data.error !== undefined) {
+      if (!warnedErrorCodes.has(data.error)) {
+        warnedErrorCodes.add(data.error);
+        console.warn(
+          `[lastfm] artist.gettoptags returned error ${data.error}: ${data.message ?? "(no message)"} — existing artist tags are kept`,
+        );
+      }
       return [];
     }
 
+    if (!data.toptags?.tag) return [];
+
     return data.toptags.tag.slice(0, 5).map((t) => t.name.toLowerCase());
-  } catch {
-    // Network error or JSON parse failure — return [] and let the caller continue
+  } catch (err) {
+    // Network error or JSON parse failure — warn once (name only), return []
+    if (!warnedFetchFailure) {
+      warnedFetchFailure = true;
+      console.warn(
+        `[lastfm] request failed (${err instanceof Error ? err.name : "unknown"}) — existing artist tags are kept`,
+      );
+    }
     return [];
   }
 }
