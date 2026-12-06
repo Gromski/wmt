@@ -2,7 +2,8 @@
 
 A browsable archive and analytics for the music sessions four friends (Mark, Jack,
 Jon, Iwan) have run over Teams — 31+ themed sessions, four songs each, pulled from
-Apple Music and enriched with Last.fm genre tags.
+Apple Music. Artist genres come from stored Last.fm tags (the primary source), with
+Apple Music catalog genres as the fallback for artists Last.fm never covered.
 
 Production is a **pre-rendered, read-only static site** on Netlify. Data management
 (importing sessions, entering dates, fixing attribution) happens **locally**;
@@ -24,7 +25,9 @@ npm run dev                          # http://127.0.0.1:3000
 
 Local dev uses a SQLite file (`DATABASE_URL=file:local.db`). To manage data you sign
 in as admin, open `/dashboard`, connect Apple Music (MusicKit), and run the import.
-Importing/date-entry/attribution require the Apple + Last.fm keys in `.env.local`.
+Importing/date-entry/attribution require only the Apple keys in `.env.local`; Last.fm
+enrichment is opt-in via `LASTFM_ENABLED=true` (plus `LASTFM_API_KEY`). A re-import
+never deletes existing artist genre tags.
 
 ## Adding a new session (publishing)
 
