@@ -137,4 +137,9 @@ export const artistTags = sqliteTable("artist_tags", {
   artistName: text("artist_name").notNull(),
   tag: text("tag").notNull(),
   rank: integer("rank").notNull(), // 1 = top tag per D-08
+  // "lastfm" rows are the primary genre source; "apple" rows come from Apple
+  // Music catalog genreNames and are a fallback only (quick 261206-vex).
+  source: text("source", { enum: ["lastfm", "apple"] })
+    .notNull()
+    .default("lastfm"),
 });

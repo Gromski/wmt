@@ -99,6 +99,44 @@ export function normalizeTag(tag: string): string {
   return tag.trim().toLowerCase();
 }
 
-export function resolveGenre(tag: string): string | null {
-  return GENRE_MAP[normalizeTag(tag)] ?? null;
+// quick 261206-vex — Apple Music catalog genreNames overlay.
+// Applies ONLY to apple-source tags. Two of its keys ("brazilian",
+// "caribbean") are live Last.fm tags in local.db; adding them to GENRE_MAP
+// would flip the primary genre of 5 artists that already have Last.fm tags.
+// Keys are normalized (lowercase) Apple genre names.
+export const APPLE_GENRE_MAP: Record<string, string> = {
+  "r&b/soul": "Soul",
+  "hip-hop/rap": "Hip-Hop",
+  "singer/songwriter": "Singer-Songwriter",
+  worldwide: "World",
+  brazilian: "Latin",
+  "salsa and tropical": "Latin",
+  "alternative rap": "Hip-Hop",
+  "underground rap": "Hip-Hop",
+  african: "World",
+  caribbean: "Reggae",
+  "prog-rock/art rock": "Rock",
+  "folk-rock": "Rock",
+  "traditional folk": "Folk",
+  "new age": "Ambient",
+  electronica: "Electronic",
+  "hard rock": "Rock",
+  "roots reggae": "Reggae",
+};
+
+// Apple's generic genre that tags every song — carries no information.
+export const APPLE_IGNORED_GENRES: ReadonlySet<string> = new Set(["music"]);
+
+export type TagSource = "lastfm" | "apple";
+
+export function resolveGenre(
+  tag: string,
+  source: TagSource = "lastfm",
+): string | null {
+  const key = normalizeTag(tag);
+  if (source === "apple") {
+    if (APPLE_IGNORED_GENRES.has(key)) return null;
+    return APPLE_GENRE_MAP[key] ?? GENRE_MAP[key] ?? null;
+  }
+  return GENRE_MAP[key] ?? null;
 }

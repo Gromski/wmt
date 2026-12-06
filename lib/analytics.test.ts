@@ -9,7 +9,13 @@
 
 import assert from "node:assert/strict";
 
-import { buildSharedDecadeAxis, buildSharedGenreAxis } from "./analytics";
+import {
+  type ArtistTagRow,
+  buildArtistGenreMap,
+  buildSharedDecadeAxis,
+  buildSharedGenreAxis,
+} from "./analytics";
+import { resolveGenre } from "./genre-whitelist";
 
 type Contributor = {
   initials: string;
@@ -186,6 +192,84 @@ function run() {
     assert.deepEqual(axis, ["1940s", "1960s", "1980s", "2020s", "Unknown"]);
     assert.equal(new Set(axis).size, axis.length, "no duplicate decades");
     assert.equal(axis[axis.length - 1], "Unknown", "Unknown sorts last");
+  }
+
+  // quick 261206-vex: Apple genre overlay + source-aware primary genre.
+  {
+    const appleCases: [string, string][] = [
+      ["R&B/Soul", "Soul"],
+      ["Hip-Hop/Rap", "Hip-Hop"],
+      ["Singer/Songwriter", "Singer-Songwriter"],
+      ["Worldwide", "World"],
+      ["Brazilian", "Latin"],
+      ["Salsa and Tropical", "Latin"],
+      ["Alternative Rap", "Hip-Hop"],
+      ["Underground Rap", "Hip-Hop"],
+      ["African", "World"],
+      ["Caribbean", "Reggae"],
+      ["Prog-Rock/Art Rock", "Rock"],
+      ["Folk-Rock", "Rock"],
+      ["Traditional Folk", "Folk"],
+      ["New Age", "Ambient"],
+      ["Electronica", "Electronic"],
+      ["Hard Rock", "Rock"],
+      ["Roots Reggae", "Reggae"],
+    ];
+    for (const [name, genre] of appleCases) {
+      assert.equal(resolveGenre(name, "apple"), genre, `apple ${name}`);
+    }
+    assert.equal(resolveGenre("Music", "apple"), null);
+    assert.equal(resolveGenre("Rock", "apple"), "Rock");
+    assert.equal(resolveGenre("Dance", "apple"), "Dance");
+
+    // Last.fm scope is unchanged.
+    assert.equal(resolveGenre("brazilian"), null);
+    assert.equal(resolveGenre("caribbean"), null);
+    assert.equal(resolveGenre("hip-hop/rap"), null);
+    assert.equal(resolveGenre("soul"), "Soul");
+
+    const row = (
+      tag: string,
+      rank: number,
+      source: "lastfm" | "apple",
+      artistName = "A",
+    ): ArtistTagRow => ({ artistName, tag, rank, source });
+    const primary = (rows: ArtistTagRow[]) =>
+      buildArtistGenreMap(rows).get("A");
+
+    assert.equal(
+      primary([row("calypso", 1, "lastfm"), row("soul", 2, "lastfm")]),
+      "Soul",
+    );
+    assert.equal(
+      primary([row("rock", 1, "lastfm"), row("R&B/Soul", 1, "apple")]),
+      "Rock",
+    );
+    assert.equal(
+      primary([row("Musicals", 1, "apple"), row("R&B/Soul", 2, "apple")]),
+      "Soul",
+    );
+    assert.equal(
+      primary([row("calypso", 1, "lastfm"), row("Reggae", 1, "apple")]),
+      null,
+    );
+    assert.equal(
+      primary(
+        ["calypso", "all", "trinidad", "soca", "caribbean"].map((t, i) =>
+          row(t, i + 1, "lastfm"),
+        ),
+      ),
+      null,
+    );
+    assert.equal(primary([row("Soundtrack", 1, "apple")]), null);
+    assert.equal(
+      primary([row("soul", 2, "lastfm"), row("calypso", 1, "lastfm")]),
+      "Soul",
+    );
+    assert.equal(
+      primary([row("R&B/Soul", 2, "apple"), row("Hip-Hop/Rap", 1, "apple")]),
+      "Hip-Hop",
+    );
   }
 
   console.log("all assertions passed");

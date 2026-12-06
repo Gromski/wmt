@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 
 import * as schema from "@/db/schema";
 import { db } from "@/lib/db";
-import { resolveGenre } from "@/lib/genre-whitelist";
+import { resolveGenre, type TagSource } from "@/lib/genre-whitelist";
 
 // Phase 4 ANALYTICS-01 — single-pass server aggregation over session_tracks +
 // tracks + contributors + artist_tags. Returns a fully plain-serialisable
@@ -49,9 +49,18 @@ function toDecadeBucket(releaseYear: number | null): string {
   return `${decade}s`;
 }
 
-type ArtistTagRow = { artistName: string; tag: string; rank: number };
+export type ArtistTagRow = {
+  artistName: string;
+  tag: string;
+  rank: number;
+  source: TagSource;
+};
 
-function buildArtistGenreMap(
+// quick 261206-vex — Last.fm tags are the primary genre source. An artist
+// with any lastfm row resolves ONLY from its lastfm rows (apple rows are not
+// consulted, even when none resolve), so existing primaries never move. Only
+// artists with zero lastfm rows fall back to their apple rows, in rank order.
+export function buildArtistGenreMap(
   tagRows: ArtistTagRow[],
 ): Map<string, string | null> {
   const byArtist = new Map<string, ArtistTagRow[]>();
@@ -60,11 +69,21 @@ function buildArtistGenreMap(
     list.push(row);
     byArtist.set(row.artistName, list);
   }
+  const firstResolved = (rows: ArtistTagRow[], source: TagSource) =>
+    [...rows]
+      .sort((a, b) => a.rank - b.rank)
+      .map((r) => resolveGenre(r.tag, source))
+      .find((g) => g !== null) ?? null;
   const result = new Map<string, string | null>();
   for (const [artist, rows] of byArtist) {
-    const sorted = [...rows].sort((a, b) => a.rank - b.rank);
+    const lastfm = rows.filter((r) => r.source === "lastfm");
     const primary =
-      sorted.map((r) => resolveGenre(r.tag)).find((g) => g !== null) ?? null;
+      lastfm.length > 0
+        ? firstResolved(lastfm, "lastfm")
+        : firstResolved(
+            rows.filter((r) => r.source === "apple"),
+            "apple",
+          );
     result.set(artist, primary);
   }
   return result;
@@ -200,12 +219,14 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
       eq(schema.sessions.id, schema.sessionTracks.sessionId),
     );
 
-  // Query 2: all artist_tags ordered by artistName asc, rank asc.
+  // Query 2: all artist_tags (both sources) ordered by artistName asc, rank
+  // asc. buildArtistGenreMap prefers lastfm rows and falls back to apple rows.
   const tagRows = await db
     .select({
       artistName: schema.artistTags.artistName,
       tag: schema.artistTags.tag,
       rank: schema.artistTags.rank,
+      source: schema.artistTags.source,
     })
     .from(schema.artistTags)
     .orderBy(asc(schema.artistTags.artistName), asc(schema.artistTags.rank));
