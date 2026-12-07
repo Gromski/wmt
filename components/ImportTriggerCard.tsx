@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import type { AppleIdRecoveryReport } from "@/lib/apple-catalog-match";
 
 // The Apple developer token is signed with a 1h expiry (lib/apple-dev-token.ts);
 // re-configure MusicKit before it can go stale.
@@ -44,6 +45,7 @@ export function ImportTriggerCard() {
   } | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
   const [errorLine, setErrorLine] = useState<string | null>(null);
+  const [recovery, setRecovery] = useState<AppleIdRecoveryReport | null>(null);
 
   // Fetch a developer token and configure MusicKit. MusicKit v3's configure() is
   // ASYNC: getInstance() returns undefined until the returned promise resolves,
@@ -87,6 +89,7 @@ export function ImportTriggerCard() {
     setIsRunning(true);
     setSummary(null);
     setErrorLine(null);
+    setRecovery(null);
     setProgress({
       stage: "auth",
       current: 0,
@@ -157,6 +160,7 @@ export function ImportTriggerCard() {
             sessions?: number;
             tracks?: number;
             errors?: number;
+            appleIdRecovery?: AppleIdRecoveryReport;
           };
 
           if (event.type === "progress") {
@@ -171,6 +175,7 @@ export function ImportTriggerCard() {
             setSummary(
               `${event.sessions} sessions imported, ${event.tracks} tracks stored.`,
             );
+            setRecovery(event.appleIdRecovery ?? null);
             toast.success("Import complete");
           } else if (event.type === "error") {
             setErrorLine(event.message ?? "Unknown error");
@@ -262,6 +267,63 @@ export function ImportTriggerCard() {
               {summary}
             </p>
           )}
+
+          {/* Apple Music link recovery report (quick 261207-jub). Everything is
+              rendered as React text; hrefs are numeric-ID URLs built server-side. */}
+          {recovery &&
+            (recovery.playParams > 0 ||
+              recovery.search > 0 ||
+              recovery.unrecovered.length > 0) && (
+              <div className="space-y-1">
+                <p className="text-sm text-muted-foreground">
+                  Apple Music links recovered:{" "}
+                  {recovery.playParams + recovery.search} ({recovery.playParams}{" "}
+                  from library IDs, {recovery.search} by catalog search).{" "}
+                  {recovery.unrecovered.length} still missing.
+                </p>
+                {recovery.searchMatches.length > 0 && (
+                  <details className="text-sm text-muted-foreground">
+                    <summary className="cursor-pointer">
+                      Review {recovery.searchMatches.length} search-matched
+                      tracks
+                    </summary>
+                    <ul className="space-y-1 pl-4 pt-1">
+                      {recovery.searchMatches.map((m) => (
+                        <li key={`${m.sessionNumber}-${m.appleId}-${m.title}`}>
+                          S{m.sessionNumber}: {m.title} - {m.artistName} {"->"}{" "}
+                          <a
+                            href={m.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline"
+                          >
+                            {m.matchedTitle} - {m.matchedArtist}
+                          </a>
+                          {m.matchedAlbum ? ` (${m.matchedAlbum})` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+                {recovery.unrecovered.length > 0 && (
+                  <details className="text-sm text-muted-foreground">
+                    <summary className="cursor-pointer">
+                      {recovery.unrecovered.length} tracks still without an
+                      Apple Music link
+                    </summary>
+                    <ul className="space-y-1 pl-4 pt-1">
+                      {recovery.unrecovered.map((t) => (
+                        <li
+                          key={`${t.sessionNumber}-${t.title}-${t.artistName}`}
+                        >
+                          S{t.sessionNumber}: {t.title} - {t.artistName}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </div>
+            )}
 
           {/* Error line — shown when import fails */}
           {errorLine && (
