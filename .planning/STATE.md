@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 Phase: 04 (analytics) — EXECUTING
 Plan: 3 of 3
 Status: Phase complete — ready for verification
-Last activity: 2026-12-07 - Completed quick task 261207-kpa: Loosen Apple catalog matcher for known misses
+Last activity: 2026-12-07 - Completed quick task 261207-lcc: Manual Apple Music link overrides
 
 Progress: [██████████] 100%
 
@@ -133,6 +133,7 @@ None yet.
 | 261206-vex | Hybrid genre sourcing: preserve Last.fm tags, Apple genreNames fallback | 2026-12-06 | 91c2402 | [261206-vex-hybrid-genre-sourcing-preserve-last-fm-t](./quick/261206-vex-hybrid-genre-sourcing-preserve-last-fm-t/) |
 | 261207-jub | Recover missing Apple Music catalog IDs on import (playParams + strict catalog search) | 2026-12-07 | 7b26a99 | [261207-jub-recover-missing-apple-music-catalog-ids-](./quick/261207-jub-recover-missing-apple-music-catalog-ids-/) |
 | 261207-kpa | Loosen Apple catalog matcher (exact-title ±30s, leading article, artist order, album anchor) | 2026-12-07 | 7e0b5a3 | [261207-kpa-loosen-apple-catalog-matcher-for-known-m](./quick/261207-kpa-loosen-apple-catalog-matcher-for-known-m/) |
+| 261207-lcc | Manual Apple Music link overrides (dashboard card, survives re-import) | 2026-12-07 | 87b414f | [261207-lcc-manual-apple-music-link-overrides-for-tr](./quick/261207-lcc-manual-apple-music-link-overrides-for-tr/) |
 
 ## Deferred Items
 
