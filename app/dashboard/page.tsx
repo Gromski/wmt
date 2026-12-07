@@ -1,7 +1,8 @@
-import { asc } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { AppleLinkOverridesCard } from "@/components/AppleLinkOverridesCard";
 import {
   AttributionErrorCard,
   type ContributorOption,
@@ -13,6 +14,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import * as schema from "@/db/schema";
+import { appleSongUrl } from "@/lib/apple-catalog-match";
+import { classifyOverrides } from "@/lib/apple-link-overrides";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getInitials } from "@/lib/utils";
@@ -61,6 +64,78 @@ export default async function DashboardPage() {
         .from(schema.contributors)
     : [];
 
+  // Manual Apple Music links (quick 261207-lcc) — admin only. YouTube-only
+  // picks (youtube_url set) are not on Apple Music and are excluded.
+  const missingLinks = isAdmin
+    ? await db
+        .select({
+          trackId: schema.tracks.id,
+          sessionNumber: schema.sessions.sessionNumber,
+          title: schema.tracks.title,
+          artistName: schema.tracks.artistName,
+        })
+        .from(schema.tracks)
+        .innerJoin(
+          schema.sessionTracks,
+          eq(schema.sessionTracks.trackId, schema.tracks.id),
+        )
+        .innerJoin(
+          schema.sessions,
+          eq(schema.sessions.id, schema.sessionTracks.sessionId),
+        )
+        .where(
+          and(isNull(schema.tracks.appleId), isNull(schema.tracks.youtubeUrl)),
+        )
+        .orderBy(
+          asc(schema.sessions.sessionNumber),
+          asc(schema.sessionTracks.position),
+        )
+    : [];
+
+  const overrideRows = isAdmin
+    ? await db
+        .select()
+        .from(schema.appleLinkOverrides)
+        .orderBy(
+          asc(schema.appleLinkOverrides.sessionNumber),
+          asc(schema.appleLinkOverrides.title),
+        )
+    : [];
+
+  const overrideStatuses =
+    overrideRows.length > 0
+      ? classifyOverrides(
+          overrideRows,
+          await db
+            .select({
+              sessionNumber: schema.sessions.sessionNumber,
+              title: schema.tracks.title,
+              artistName: schema.tracks.artistName,
+              appleId: schema.tracks.appleId,
+            })
+            .from(schema.tracks)
+            .innerJoin(
+              schema.sessionTracks,
+              eq(schema.sessionTracks.trackId, schema.tracks.id),
+            )
+            .innerJoin(
+              schema.sessions,
+              eq(schema.sessions.id, schema.sessionTracks.sessionId),
+            )
+            .where(isNull(schema.tracks.youtubeUrl)),
+        )
+      : new Map();
+
+  const overrideProps = overrideRows.map((o) => ({
+    id: o.id,
+    sessionNumber: o.sessionNumber,
+    title: o.title,
+    artistName: o.artistName,
+    appleId: o.appleId,
+    url: appleSongUrl(o.appleId),
+    status: overrideStatuses.get(o.id) ?? ("no-matching-track" as const),
+  }));
+
   return (
     <main className="mx-auto max-w-[640px] px-6 pt-12">
       <h1 className="text-[28px] font-semibold leading-tight">
@@ -91,6 +166,17 @@ export default async function DashboardPage() {
           <section className="mt-8">
             <ImportTriggerCard />
           </section>
+          {(missingLinks.length > 0 || overrideProps.length > 0) && (
+            <>
+              <Separator className="my-8" />
+              <section>
+                <AppleLinkOverridesCard
+                  missing={missingLinks}
+                  overrides={overrideProps}
+                />
+              </section>
+            </>
+          )}
           {attributionErrors.length > 0 && (
             <>
               <Separator className="my-8" />

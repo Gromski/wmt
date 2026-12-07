@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 
 import * as schema from "@/db/schema";
@@ -213,4 +213,88 @@ export async function POST(request: Request) {
     },
     warning,
   });
+}
+
+/**
+ * Removes a manual override and clears the apple_id/isrc it set on the current
+ * track. Only a track still carrying the override's own appleId is cleared, so
+ * a catalogue-sourced ID is never wiped. releaseYear and artist_tags are left
+ * alone; the next import recomputes both.
+ */
+export async function DELETE(request: Request) {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (!session) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (session.user.role !== "admin") {
+    return Response.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const idParam = new URL(request.url).searchParams.get("id");
+  const id = idParam !== null && /^\d+$/.test(idParam) ? Number(idParam) : 0;
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return Response.json({ error: "Invalid override id" }, { status: 400 });
+  }
+
+  const [override] = await db
+    .select()
+    .from(schema.appleLinkOverrides)
+    .where(eq(schema.appleLinkOverrides.id, id))
+    .limit(1);
+
+  if (!override) {
+    return Response.json({ error: "Override not found" }, { status: 404 });
+  }
+
+  let cleared = 0;
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(schema.appleLinkOverrides)
+      .where(eq(schema.appleLinkOverrides.id, id));
+
+    const candidates = await tx
+      .select({
+        id: schema.tracks.id,
+        title: schema.tracks.title,
+        artistName: schema.tracks.artistName,
+      })
+      .from(schema.tracks)
+      .innerJoin(
+        schema.sessionTracks,
+        eq(schema.sessionTracks.trackId, schema.tracks.id),
+      )
+      .innerJoin(
+        schema.sessions,
+        eq(schema.sessions.id, schema.sessionTracks.sessionId),
+      )
+      .where(
+        and(
+          eq(schema.sessions.sessionNumber, override.sessionNumber),
+          isNull(schema.tracks.youtubeUrl),
+          eq(schema.tracks.appleId, override.appleId),
+        ),
+      );
+
+    for (const t of candidates) {
+      if (
+        overrideKeyPart(t.title) !== override.titleKey ||
+        overrideKeyPart(t.artistName) !== override.artistKey
+      ) {
+        continue;
+      }
+      await tx
+        .update(schema.tracks)
+        .set({ appleId: null, isrc: null })
+        .where(eq(schema.tracks.id, t.id));
+      cleared++;
+    }
+  });
+
+  console.log(
+    `[apple-link-override] removed S${override.sessionNumber} "${override.title}" - ${override.artistName} (${override.appleId}), cleared ${cleared} track(s)`,
+  );
+
+  return Response.json({ ok: true, clearedTracks: cleared });
 }
