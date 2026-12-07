@@ -3,14 +3,13 @@
 // no network or DB. Run directly: `npx tsx lib/apple-catalog-match.test.ts`.
 
 import assert from "node:assert/strict";
-
-import type { AppleCatalogSong } from "./apple-music-client";
 import {
   appleSongUrl,
   isCatalogSongId,
   type MissingCatalogTrack,
   recoverCatalogIds,
 } from "./apple-catalog-match";
+import type { AppleCatalogSong } from "./apple-music-client";
 import { buildAppleTagRows } from "./artist-tags";
 
 function track(
@@ -111,7 +110,10 @@ async function run() {
     );
     assert.deepEqual(calls, [["111", "222"]]);
     assert.equal(res.recovered.length, 3);
-    assert.deepEqual(res.recovered.map((r) => r.appleId), ["111", "111", "222"]);
+    assert.deepEqual(
+      res.recovered.map((r) => r.appleId),
+      ["111", "111", "222"],
+    );
   }
 
   // ── no playParams ids: fetchSongs never called ────────────────────────
@@ -143,7 +145,10 @@ async function run() {
       res.unrecovered.map((t) => t.key),
       [0],
     );
-    assert.ok(logs.some((l) => l.includes("999")), "log names the missing id");
+    assert.ok(
+      logs.some((l) => l.includes("999")),
+      "log names the missing id",
+    );
   }
 
   // ── fetchSongs throws: resolves, unrecovered, error logged ────────────

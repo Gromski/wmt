@@ -1,10 +1,17 @@
 import { headers } from "next/headers";
 
 import * as schema from "@/db/schema";
+import {
+  type AppleIdRecoveryReport,
+  type CatalogRecovery,
+  type MissingCatalogTrack,
+  recoverCatalogIds,
+} from "@/lib/apple-catalog-match";
 import { generateAppleDeveloperToken } from "@/lib/apple-dev-token";
 import {
   type AppleLibrarySong,
   fetchAllLibraryPlaylists,
+  fetchCatalogSongs,
   fetchPlaylistTracks,
 } from "@/lib/apple-music-client";
 import { buildAppleTagRows, writeArtistTags } from "@/lib/artist-tags";
@@ -174,6 +181,18 @@ interface ImportPlan {
   }>;
   skippedPlaylistNames: string[]; // unmatched names — logged for OQ-1 follow-up
   fetchErrors: number; // per-playlist fetch failures
+  // Apple catalog IDs recovered for library tracks that came back without a
+  // catalog relationship (quick 261207-jub), plus the ones still missing.
+  appleIdRecovery: {
+    recovered: Array<
+      CatalogRecovery & {
+        sessionNumber: number;
+        title: string;
+        artistName: string;
+      }
+    >;
+    unrecovered: AppleIdRecoveryReport["unrecovered"];
+  };
 }
 
 export async function POST(request: Request) {
@@ -242,6 +261,7 @@ export async function POST(request: Request) {
           sessionPlans: [],
           skippedPlaylistNames,
           fetchErrors: 0,
+          appleIdRecovery: { recovered: [], unrecovered: [] },
         };
 
         // Fetch tracks for each session playlist sequentially
@@ -281,27 +301,101 @@ export async function POST(request: Request) {
             p.attributes?.description?.standard,
           );
 
-          // Build track records for the Apple Music tracks (up to 16 per playlist).
+          // Apple items for this session (up to 16 per playlist).
+          const appleItems = items.slice(0, 16);
+
+          // Some library tracks come back without a catalog relationship, so no
+          // apple_id (and no session-page link). Recover those via the library
+          // item's playParams.catalogId, then a strict catalog search
+          // (quick 261207-jub). Items WITH a catalog relationship never go
+          // through recovery, so their values cannot change.
+          const missing: MissingCatalogTrack[] = [];
+          appleItems.forEach((item, idx) => {
+            if (item.relationships?.catalog?.data?.[0]?.id) return;
+            missing.push({
+              key: idx,
+              title: item.attributes.name,
+              artistName: item.attributes.artistName,
+              albumName: item.attributes.albumName ?? null,
+              durationMs: item.attributes.durationInMillis ?? null,
+              playParamsCatalogId:
+                item.attributes.playParams?.catalogId ?? null,
+            });
+          });
+
+          const recoveredByKey = new Map<number, CatalogRecovery>();
+          if (missing.length > 0) {
+            send({
+              type: "progress",
+              stage: "tracks",
+              current: i + 1,
+              total: sessionPlaylists.length,
+              message: `Recovering ${missing.length} missing Apple Music link(s) for ${name}...`,
+            });
+            const result = await recoverCatalogIds(missing, {
+              fetchSongs: (ids) =>
+                fetchCatalogSongs(ids, devToken, musicUserToken),
+              log: (line) => console.log(`[import] ${line}`),
+            });
+            for (const r of result.recovered) {
+              recoveredByKey.set(r.key, r);
+              const orig = appleItems[r.key];
+              const title = orig.attributes.name;
+              const artist = orig.attributes.artistName;
+              plan.appleIdRecovery.recovered.push({
+                ...r,
+                sessionNumber: parsed.sessionNumber,
+                title,
+                artistName: artist,
+              });
+              console.log(
+                `[import] recovered Apple ID via ${r.method}: S${parsed.sessionNumber} "${title}" - ${artist} -> "${r.matchedTitle}" - ${r.matchedArtist} [${r.matchedAlbum ?? ""}] ${r.url}`,
+              );
+              send({
+                type: "progress",
+                stage: "tracks",
+                current: i + 1,
+                total: sessionPlaylists.length,
+                message: `Recovered Apple Music link via ${r.method}: ${title} - ${artist}`,
+              });
+            }
+            for (const t of result.unrecovered) {
+              plan.appleIdRecovery.unrecovered.push({
+                sessionNumber: parsed.sessionNumber,
+                title: t.title,
+                artistName: t.artistName,
+              });
+              console.log(
+                `[import] no Apple catalog match: S${parsed.sessionNumber} "${t.title}" - ${t.artistName}`,
+              );
+            }
+          }
+
+          // Build track records for the Apple Music tracks.
           // Positions are assigned below via buildSessionTrackPositions — NOT idx+1 —
           // because a YouTube fallback pick missing from this playlist collapses the
           // round-robin sequence for every Apple track after the gap (BROWSE-03 gap
           // closure, position-aware fallback design). Apple Music tracks never carry a
           // youtubeUrl; fallback tracks are parsed as their own entries below.
-          const rawAppleTracks = items.slice(0, 16).map((item) => {
+          const rawAppleTracks = appleItems.map((item, idx) => {
             const catalogItem = item.relationships?.catalog?.data?.[0];
+            const recovered = recoveredByKey.get(idx);
             const releaseDate = catalogItem?.attributes?.releaseDate;
             const releaseYear = releaseDate
               ? Number(releaseDate.slice(0, 4)) || null
-              : null;
+              : (recovered?.releaseYear ?? null);
 
             return {
               title: item.attributes.name,
               artistName: item.attributes.artistName,
               albumName: item.attributes.albumName ?? null,
               durationMs: item.attributes.durationInMillis ?? null,
-              appleId: catalogItem?.id ?? null,
-              isrc: catalogItem?.attributes?.isrc ?? null,
-              genreNames: catalogItem?.attributes?.genreNames ?? [],
+              appleId: catalogItem?.id ?? recovered?.appleId ?? null,
+              isrc: catalogItem?.attributes?.isrc ?? recovered?.isrc ?? null,
+              genreNames:
+                catalogItem?.attributes?.genreNames ??
+                recovered?.genreNames ??
+                [],
               releaseYear,
               youtubeUrl: null as string | null,
               attributionInitials: null as string | null,
@@ -383,6 +477,24 @@ export async function POST(request: Request) {
             initials,
             tracks,
           });
+        }
+
+        const recoveredPlayParams = plan.appleIdRecovery.recovered.filter(
+          (r) => r.method === "playParams",
+        );
+        const recoveredSearch = plan.appleIdRecovery.recovered.filter(
+          (r) => r.method === "search",
+        );
+        console.log(
+          `[import] Apple ID recovery: ${recoveredPlayParams.length} via playParams, ${recoveredSearch.length} via search, ${plan.appleIdRecovery.unrecovered.length} still missing`,
+        );
+        if (recoveredSearch.length > 0) {
+          console.log("[import] Review these search-matched tracks:");
+          for (const r of recoveredSearch) {
+            console.log(
+              `[import]   S${r.sessionNumber} "${r.title}" - ${r.artistName} -> "${r.matchedTitle}" - ${r.matchedArtist} [${r.matchedAlbum ?? ""}] ${r.url}`,
+            );
+          }
         }
 
         // Emit structural marker so DB write phase can proceed
@@ -598,6 +710,21 @@ export async function POST(request: Request) {
           sessions: insertedSessionsCount,
           tracks: insertedTracksCount,
           errors: plan.fetchErrors,
+          appleIdRecovery: {
+            playParams: recoveredPlayParams.length,
+            search: recoveredSearch.length,
+            searchMatches: recoveredSearch.map((r) => ({
+              sessionNumber: r.sessionNumber,
+              title: r.title,
+              artistName: r.artistName,
+              matchedTitle: r.matchedTitle,
+              matchedArtist: r.matchedArtist,
+              matchedAlbum: r.matchedAlbum,
+              appleId: r.appleId,
+              url: r.url,
+            })),
+            unrecovered: plan.appleIdRecovery.unrecovered,
+          } satisfies AppleIdRecoveryReport,
         });
       } catch (err) {
         send({ type: "error", message: String(err) });

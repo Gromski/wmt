@@ -138,3 +138,52 @@ export async function fetchPlaylistTracks(
 
   return all;
 }
+
+/** Storefront used for catalog lookups; must match the gb links appleLink() renders. */
+export const APPLE_STOREFRONT = "gb";
+
+/**
+ * Minimal Apple Music catalog song type.
+ * [ASSUMED] Shape derived from Apple Music API catalog docs.
+ */
+export interface AppleCatalogSong {
+  id: string;
+  attributes?: {
+    name?: string;
+    artistName?: string;
+    albumName?: string;
+    durationInMillis?: number;
+    isrc?: string;
+    releaseDate?: string;
+    genreNames?: string[];
+  };
+}
+
+const CATALOG_IDS_CHUNK = 100;
+
+/**
+ * Looks up catalog songs by ID in the configured storefront. IDs are
+ * deduplicated, blanks dropped, and requested in sequential chunks of at most
+ * 100. Returns [] without a request when nothing is left to look up.
+ * IDs the storefront does not carry are simply absent from the result.
+ */
+export async function fetchCatalogSongs(
+  ids: string[],
+  devToken: string,
+  userToken: string,
+): Promise<AppleCatalogSong[]> {
+  const unique = Array.from(new Set(ids.filter((id) => id !== "")));
+  if (unique.length === 0) return [];
+
+  const all: AppleCatalogSong[] = [];
+  for (let i = 0; i < unique.length; i += CATALOG_IDS_CHUNK) {
+    const chunk = unique.slice(i, i + CATALOG_IDS_CHUNK);
+    const page = await appleGet<{ data?: AppleCatalogSong[] }>(
+      `/catalog/${APPLE_STOREFRONT}/songs?ids=${chunk.join(",")}`,
+      devToken,
+      userToken,
+    );
+    all.push(...(page.data ?? []));
+  }
+  return all;
+}
