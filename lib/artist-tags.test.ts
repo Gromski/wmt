@@ -10,7 +10,11 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 
 import * as schema from "../db/schema";
-import { buildAppleTagRows, writeArtistTags } from "./artist-tags";
+import {
+  buildAppleTagRows,
+  insertAppleTagsIfMissing,
+  writeArtistTags,
+} from "./artist-tags";
 
 async function run() {
   // ── buildAppleTagRows (pure) ──────────────────────────────────────────
@@ -141,6 +145,51 @@ async function run() {
     assert.deepEqual(res2, { lastfmArtistsReplaced: 0, appleRowsWritten: 0 });
     assert.deepEqual(await snapshot("lastfm"), lastfmMid, "lastfm set intact");
     assert.deepEqual(await snapshot("apple"), [], "apple rows refreshed");
+
+    // ── insertAppleTagsIfMissing (single-track path, quick 261207-lcc) ────
+    await client.execute("delete from artist_tags");
+    for (const [a, t, r, src] of seed) {
+      await client.execute({
+        sql: "insert into artist_tags (artist_name, tag, rank, source) values (?, ?, ?, ?)",
+        args: [a, t, r, src],
+      });
+    }
+    const lastfmSeeded = await snapshot("lastfm");
+    const inserted = await db.transaction((tx) =>
+      insertAppleTagsIfMissing(
+        tx,
+        buildAppleTagRows([
+          { artistName: "C", genreNames: ["Dub"] },
+          { artistName: "D", genreNames: ["Dance", "Electronic", "Music"] },
+        ]),
+      ),
+    );
+    assert.equal(inserted, 2, "only D's two rows are inserted");
+    assert.deepEqual(
+      await snapshot("apple", "C"),
+      [["C", "Reggae", 1]],
+      "C already has apple rows and keeps exactly its single row",
+    );
+    assert.deepEqual(
+      await snapshot("apple", "D"),
+      [
+        ["D", "Dance", 1],
+        ["D", "Electronic", 2],
+      ],
+      "D gains apple rows",
+    );
+    assert.deepEqual(
+      await snapshot("lastfm"),
+      lastfmSeeded,
+      "lastfm untouched",
+    );
+    const none = await db.transaction((tx) => insertAppleTagsIfMissing(tx, []));
+    assert.equal(none, 0, "empty input inserts nothing");
+    assert.deepEqual(
+      (await snapshot("apple")).length,
+      3,
+      "nothing else changed",
+    );
     client.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });

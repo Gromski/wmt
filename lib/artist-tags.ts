@@ -135,3 +135,40 @@ export async function writeArtistTags(
     appleRowsWritten: input.appleRows.length,
   };
 }
+
+/**
+ * Insert-only apple-source tag writer for ONE saved manual Apple link (quick
+ * 261207-lcc). The full-import writer above replaces every apple row and
+ * cannot take a partial set, so this inserts an artist's rows only when that
+ * artist has no apple rows yet. It never deletes anything. Returns the number
+ * of rows inserted.
+ */
+export async function insertAppleTagsIfMissing(
+  db: TagsDb,
+  rows: readonly AppleTagRow[],
+): Promise<number> {
+  const byArtist = new Map<string, AppleTagRow[]>();
+  for (const row of rows) {
+    const list = byArtist.get(row.artistName);
+    if (list) list.push(row);
+    else byArtist.set(row.artistName, [row]);
+  }
+
+  let inserted = 0;
+  for (const [artistName, artistRows] of byArtist) {
+    const existing = await db
+      .select({ id: schema.artistTags.id })
+      .from(schema.artistTags)
+      .where(
+        and(
+          eq(schema.artistTags.source, "apple"),
+          eq(schema.artistTags.artistName, artistName),
+        ),
+      )
+      .limit(1);
+    if (existing.length > 0) continue;
+    await db.insert(schema.artistTags).values(artistRows);
+    inserted += artistRows.length;
+  }
+  return inserted;
+}

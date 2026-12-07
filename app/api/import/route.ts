@@ -3,11 +3,18 @@ import { headers } from "next/headers";
 import * as schema from "@/db/schema";
 import {
   type AppleIdRecoveryReport,
+  appleSongUrl,
   type CatalogRecovery,
   type MissingCatalogTrack,
   recoverCatalogIds,
 } from "@/lib/apple-catalog-match";
 import { generateAppleDeveloperToken } from "@/lib/apple-dev-token";
+import {
+  indexOverrides,
+  type OverrideLike,
+  overrideTrackFields,
+  splitMissingByOverride,
+} from "@/lib/apple-link-overrides";
 import {
   type AppleLibrarySong,
   fetchAllLibraryPlaylists,
@@ -265,6 +272,12 @@ export async function POST(request: Request) {
           appleIdRecovery: { recovered: [], unrecovered: [] },
         };
 
+        // Manual Apple Music link overrides (quick 261207-lcc). Read once before
+        // the loop; the table is never touched by the replace-all below.
+        const overrideRows = await db.select().from(schema.appleLinkOverrides);
+        const overrideIndex = indexOverrides(overrideRows);
+        const usedOverrideIds = new Set<number>();
+
         // Fetch tracks for each session playlist sequentially
         for (let i = 0; i < sessionPlaylists.length; i++) {
           const p = sessionPlaylists[i];
@@ -324,16 +337,42 @@ export async function POST(request: Request) {
             });
           });
 
-          const recoveredByKey = new Map<number, CatalogRecovery>();
-          if (missing.length > 0) {
+          // Precedence: catalog relationship, then manual override, then
+          // playParams/search recovery. Overridden items skip recovery entirely.
+          const split = splitMissingByOverride(
+            parsed.sessionNumber,
+            missing,
+            overrideIndex,
+          );
+          const overriddenByKey = new Map<number, OverrideLike>();
+          for (const { key, override } of split.overridden) {
+            overriddenByKey.set(key, override);
+            usedOverrideIds.add(override.id);
+            const orig = appleItems[key];
+            const title = orig.attributes.name;
+            const artist = orig.attributes.artistName;
+            console.log(
+              `[import] applied Apple link override: S${parsed.sessionNumber} "${title}" - ${artist} -> ${appleSongUrl(override.appleId)}`,
+            );
             send({
               type: "progress",
               stage: "tracks",
               current: i + 1,
               total: sessionPlaylists.length,
-              message: `Recovering ${missing.length} missing Apple Music link(s) for ${name}...`,
+              message: `Applied manual Apple Music link: ${title} - ${artist}`,
             });
-            const result = await recoverCatalogIds(missing, {
+          }
+
+          const recoveredByKey = new Map<number, CatalogRecovery>();
+          if (split.remaining.length > 0) {
+            send({
+              type: "progress",
+              stage: "tracks",
+              current: i + 1,
+              total: sessionPlaylists.length,
+              message: `Recovering ${split.remaining.length} missing Apple Music link(s) for ${name}...`,
+            });
+            const result = await recoverCatalogIds(split.remaining, {
               fetchSongs: (ids) =>
                 fetchCatalogSongs(ids, devToken, musicUserToken),
               searchSongs: (term) =>
@@ -383,20 +422,31 @@ export async function POST(request: Request) {
           const rawAppleTracks = appleItems.map((item, idx) => {
             const catalogItem = item.relationships?.catalog?.data?.[0];
             const recovered = recoveredByKey.get(idx);
+            const override = overriddenByKey.get(idx);
+            const overrideFields = override
+              ? overrideTrackFields(override)
+              : null;
             const releaseDate = catalogItem?.attributes?.releaseDate;
             const releaseYear = releaseDate
               ? Number(releaseDate.slice(0, 4)) || null
-              : (recovered?.releaseYear ?? null);
+              : (overrideFields?.releaseYear ?? recovered?.releaseYear ?? null);
 
             return {
               title: item.attributes.name,
               artistName: item.attributes.artistName,
               albumName: item.attributes.albumName ?? null,
               durationMs: item.attributes.durationInMillis ?? null,
-              appleId: catalogItem?.id ?? recovered?.appleId ?? null,
-              isrc: catalogItem?.attributes?.isrc ?? recovered?.isrc ?? null,
+              // Precedence: catalog relationship, then manual override, then recovery.
+              // biome-ignore format: keep the precedence chain on one line (grep gate)
+              appleId: catalogItem?.id ?? overrideFields?.appleId ?? recovered?.appleId ?? null,
+              isrc:
+                catalogItem?.attributes?.isrc ??
+                overrideFields?.isrc ??
+                recovered?.isrc ??
+                null,
               genreNames:
                 catalogItem?.attributes?.genreNames ??
+                overrideFields?.genreNames ??
                 recovered?.genreNames ??
                 [],
               releaseYear,
@@ -491,6 +541,15 @@ export async function POST(request: Request) {
         console.log(
           `[import] Apple ID recovery: ${recoveredPlayParams.length} via playParams, ${recoveredSearch.length} via search, ${plan.appleIdRecovery.unrecovered.length} still missing`,
         );
+        console.log(
+          `[import] Apple link overrides: ${usedOverrideIds.size} applied, ${overrideRows.length - usedOverrideIds.size} unused`,
+        );
+        for (const o of overrideRows) {
+          if (usedOverrideIds.has(o.id)) continue;
+          console.log(
+            `[import] unused Apple link override: S${o.sessionNumber} "${o.title}" - ${o.artistName} (${o.appleId}): no matching Apple track without a catalog link`,
+          );
+        }
         if (recoveredSearch.length > 0) {
           console.log("[import] Review these search-matched tracks:");
           for (const r of recoveredSearch) {

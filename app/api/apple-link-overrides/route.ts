@@ -10,6 +10,7 @@ import {
   parseAppleMusicSongInput,
 } from "@/lib/apple-link-overrides";
 import { fetchCatalogSong } from "@/lib/apple-music-client";
+import { buildAppleTagRows, insertAppleTagsIfMissing } from "@/lib/artist-tags";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -185,6 +186,15 @@ export async function POST(request: Request) {
           : {}),
       })
       .where(eq(schema.tracks.id, track.id));
+
+    // Apple genre tags for this artist, only when it has none yet. Never the
+    // full-import writer: it would wipe every other artist's apple rows.
+    await insertAppleTagsIfMissing(
+      tx,
+      buildAppleTagRows([
+        { artistName: track.artistName, genreNames: metadata.genreNames },
+      ]),
+    );
   });
 
   console.log(
