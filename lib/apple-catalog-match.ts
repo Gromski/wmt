@@ -70,6 +70,185 @@ function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+export const DURATION_TOLERANCE_MS = 5000;
+
+/**
+ * Lowercases and strips diacritics (NFKD + combining marks; Cyrillic and other
+ * scripts are kept as-is), drops apostrophes, spells "&" as "and" and
+ * collapses every other non-letter/number run to a single space.
+ */
+export function normalizeForMatch(s: string): string {
+  return s
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/['’‘`]/gu, "")
+    .replace(/&/g, " and ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+const DISTINGUISHING_WORDS = new Set([
+  "mix",
+  "remix",
+  "dub",
+  "edit",
+  "live",
+  "acoustic",
+  "demo",
+  "instrumental",
+  "extended",
+]);
+
+const REMOVABLE_EXACT = new Set([
+  "single version",
+  "album version",
+  "lp version",
+  "original version",
+  "mono",
+  "stereo",
+  "mono version",
+  "stereo version",
+]);
+
+/**
+ * A qualifier segment ("(...)", "[...]" or a trailing " - ..." part) is
+ * removable when it is credit/remaster noise AND carries no word that makes
+ * the recording a different version (mix, live, edit, ...).
+ */
+function isRemovableSegment(segment: string): boolean {
+  const lower = segment.trim().toLowerCase();
+  const noisy =
+    /^(feat\.?|ft\.?|featuring|with)\s/.test(lower) ||
+    lower.includes("remaster") ||
+    REMOVABLE_EXACT.has(lower);
+  if (!noisy) return false;
+  return !normalizeForMatch(segment)
+    .split(" ")
+    .some((w) => DISTINGUISHING_WORDS.has(w));
+}
+
+/** The title with every removable qualifier segment taken out. */
+function stripRemovableSegments(title: string): string {
+  const withoutBrackets = title.replace(
+    /\(([^()]*)\)|\[([^[\]]*)\]/g,
+    (whole, paren: string | undefined, square: string | undefined) =>
+      isRemovableSegment(paren ?? square ?? "") ? " " : whole,
+  );
+  const [base, ...suffixes] = withoutBrackets.split(" - ");
+  const keptSuffixes = suffixes.filter((seg) => !isRemovableSegment(seg));
+  return [base, ...keptSuffixes].join(" - ");
+}
+
+export function titleKeys(title: string): { exact: string; core: string } {
+  const exact = normalizeForMatch(title);
+  const core = normalizeForMatch(stripRemovableSegments(title));
+  return { exact, core: core === "" ? exact : core };
+}
+
+const ARTIST_SPLIT_RE =
+  /\s*,\s*|\s*&\s*|\s+(?:x|vs\.?|feat\.?|ft\.?|featuring|with)\s+/i;
+
+/** Credited names in their original spelling, split on collaboration markers. */
+function creditedNames(artist: string): string[] {
+  return artist
+    .split(ARTIST_SPLIT_RE)
+    .map((n) => n.trim())
+    .filter((n) => n !== "");
+}
+
+function normalizeArtist(name: string): string {
+  return normalizeForMatch(name).replace(/^the /, "");
+}
+
+export function artistKeys(artist: string): { full: string; primary: string } {
+  const full = normalizeArtist(artist);
+  const first = creditedNames(artist)[0];
+  return { full, primary: first ? normalizeArtist(first) : "" };
+}
+
+export function artistsMatch(a: string, b: string): boolean {
+  const ka = artistKeys(a);
+  const kb = artistKeys(b);
+  if (ka.full === "" || kb.full === "") return false;
+  return (
+    ka.full === kb.full || (ka.primary !== "" && ka.primary === kb.primary)
+  );
+}
+
+export function pickCatalogMatch(
+  track: {
+    title: string;
+    artistName: string;
+    albumName: string | null;
+    durationMs: number | null;
+  },
+  candidates: AppleCatalogSong[],
+): { song: AppleCatalogSong; tier: "exact" | "core" } | null {
+  const want = titleKeys(track.title);
+  const wantAlbum = track.albumName ? normalizeForMatch(track.albumName) : "";
+
+  type Scored = {
+    song: AppleCatalogSong;
+    tier: "exact" | "core";
+    albumMatch: boolean;
+    delta: number;
+    order: number;
+  };
+  const scored: Scored[] = [];
+
+  candidates.forEach((song, order) => {
+    const attrs = song.attributes;
+    if (!isCatalogSongId(song.id) || !attrs?.name || !attrs.artistName) return;
+    if (!artistsMatch(track.artistName, attrs.artistName)) return;
+
+    const durationKnown =
+      track.durationMs !== null && attrs.durationInMillis !== undefined;
+    const delta = durationKnown
+      ? Math.abs((track.durationMs as number) - (attrs.durationInMillis ?? 0))
+      : Number.POSITIVE_INFINITY;
+    if (durationKnown && delta > DURATION_TOLERANCE_MS) return;
+
+    const got = titleKeys(attrs.name);
+    let tier: "exact" | "core" | null = null;
+    if (got.exact === want.exact) tier = "exact";
+    else if (durationKnown && got.core === want.core) tier = "core";
+    if (tier === null) return;
+
+    scored.push({
+      song,
+      tier,
+      albumMatch:
+        wantAlbum !== "" &&
+        attrs.albumName !== undefined &&
+        normalizeForMatch(attrs.albumName) === wantAlbum,
+      delta,
+      order,
+    });
+  });
+
+  const pool = scored.some((c) => c.tier === "exact")
+    ? scored.filter((c) => c.tier === "exact")
+    : scored;
+  pool.sort(
+    (a, b) =>
+      Number(b.albumMatch) - Number(a.albumMatch) ||
+      a.delta - b.delta ||
+      a.order - b.order,
+  );
+  const best = pool[0];
+  return best ? { song: best.song, tier: best.tier } : null;
+}
+
+/** Search term: title minus noise segments (mix names stay) plus primary artist. */
+export function buildSearchTerm(title: string, artistName: string): string {
+  const cleanTitle = stripRemovableSegments(title)
+    .replace(/[()[\]]/g, " ")
+    .replace(/ - /g, " ");
+  const primary = creditedNames(artistName)[0] ?? "";
+  return `${cleanTitle} ${primary}`.replace(/\s+/g, " ").trim();
+}
+
 function recoveryFromSong(
   track: MissingCatalogTrack,
   song: AppleCatalogSong,
@@ -138,7 +317,28 @@ export async function recoverCatalogIds(
     }
   }
 
-  // (Step B, catalog search, is added in the follow-up task.)
+  // Step B: strict catalog search for tracks still missing. Sequential on
+  // purpose (no Promise.all) to stay well under Apple's rate limits.
+  if (deps.searchSongs) {
+    for (const t of tracks) {
+      if (recoveredByKey.has(t.key)) continue;
+      const term = buildSearchTerm(t.title, t.artistName);
+      if (term === "") continue;
+      let results: AppleCatalogSong[];
+      try {
+        results = await deps.searchSongs(term);
+      } catch (err) {
+        log(
+          `catalog search failed for "${t.title}" - ${t.artistName}: ${errorMessage(err)}`,
+        );
+        continue;
+      }
+      const match = pickCatalogMatch(t, results);
+      if (match) {
+        recoveredByKey.set(t.key, recoveryFromSong(t, match.song, "search"));
+      }
+    }
+  }
 
   const recovered: CatalogRecovery[] = [];
   const unrecovered: MissingCatalogTrack[] = [];

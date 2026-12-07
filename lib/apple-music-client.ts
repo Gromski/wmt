@@ -187,3 +187,26 @@ export async function fetchCatalogSongs(
   }
   return all;
 }
+
+/**
+ * Searches the storefront catalog for songs. A blank term returns [] without a
+ * request. Words are joined with "+" as the Apple search endpoint expects.
+ */
+export async function searchCatalogSongs(
+  term: string,
+  devToken: string,
+  userToken: string,
+  limit = 10,
+): Promise<AppleCatalogSong[]> {
+  const words = term.split(/\s+/).filter((w) => w !== "");
+  if (words.length === 0) return [];
+  const encoded = words.map((w) => encodeURIComponent(w)).join("+");
+  const page = await appleGet<{
+    results?: { songs?: { data?: AppleCatalogSong[] } };
+  }>(
+    `/catalog/${APPLE_STOREFRONT}/search?types=songs&limit=${limit}&term=${encoded}`,
+    devToken,
+    userToken,
+  );
+  return page.results?.songs?.data ?? [];
+}

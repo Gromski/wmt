@@ -13,6 +13,7 @@ import {
   fetchAllLibraryPlaylists,
   fetchCatalogSongs,
   fetchPlaylistTracks,
+  searchCatalogSongs,
 } from "@/lib/apple-music-client";
 import { buildAppleTagRows, writeArtistTags } from "@/lib/artist-tags";
 import { auth } from "@/lib/auth";
@@ -335,6 +336,8 @@ export async function POST(request: Request) {
             const result = await recoverCatalogIds(missing, {
               fetchSongs: (ids) =>
                 fetchCatalogSongs(ids, devToken, musicUserToken),
+              searchSongs: (term) =>
+                searchCatalogSongs(term, devToken, musicUserToken),
               log: (line) => console.log(`[import] ${line}`),
             });
             for (const r of result.recovered) {
