@@ -71,6 +71,10 @@ function errorMessage(err: unknown): string {
 }
 
 export const DURATION_TOLERANCE_MS = 5000;
+/** Wider tolerance when the full title (mix/remix segment included) matches. */
+export const EXACT_TITLE_DURATION_TOLERANCE_MS = 30000;
+/** Album-anchored matches only trust near-identical durations. */
+export const ALBUM_DURATION_TOLERANCE_MS = 1000;
 
 /**
  * Lowercases and strips diacritics (NFKD + combining marks; Cyrillic and other
@@ -140,9 +144,17 @@ function stripRemovableSegments(title: string): string {
   return [base, ...keptSuffixes].join(" - ");
 }
 
+/** One leading article is ignored so "The Magic Number" = "Magic Number". */
+function dropLeadingArticle(normalized: string): string {
+  const stripped = normalized.replace(/^(?:the|an?) /, "");
+  return stripped === "" ? normalized : stripped;
+}
+
 export function titleKeys(title: string): { exact: string; core: string } {
-  const exact = normalizeForMatch(title);
-  const core = normalizeForMatch(stripRemovableSegments(title));
+  const exact = dropLeadingArticle(normalizeForMatch(title));
+  const core = dropLeadingArticle(
+    normalizeForMatch(stripRemovableSegments(title)),
+  );
   return { exact, core: core === "" ? exact : core };
 }
 
@@ -167,14 +179,39 @@ export function artistKeys(artist: string): { full: string; primary: string } {
   return { full, primary: first ? normalizeArtist(first) : "" };
 }
 
+/** Normalised credited names as a set (order-independent). */
+function artistNameSet(artist: string): Set<string> {
+  return new Set(
+    creditedNames(artist)
+      .map(normalizeArtist)
+      .filter((n) => n !== ""),
+  );
+}
+
+function setsEqual(a: Set<string>, b: Set<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const n of a) if (!b.has(n)) return false;
+  return true;
+}
+
 export function artistsMatch(a: string, b: string): boolean {
   const ka = artistKeys(a);
   const kb = artistKeys(b);
   if (ka.full === "" || kb.full === "") return false;
-  return (
-    ka.full === kb.full || (ka.primary !== "" && ka.primary === kb.primary)
-  );
+  if (ka.full === kb.full || (ka.primary !== "" && ka.primary === kb.primary)) {
+    return true;
+  }
+  // Same credited names in a different order ("A & B" vs "B & A").
+  return setsEqual(artistNameSet(a), artistNameSet(b));
 }
+
+const MIXED_MARKER_RE = /\[mixed\]|\(mixed\)|\bdj mix\b/i;
+
+function hasMixedMarker(s: string | undefined): boolean {
+  return s !== undefined && MIXED_MARKER_RE.test(s);
+}
+
+export type MatchTier = "exact" | "core" | "album";
 
 export function pickCatalogMatch(
   track: {
@@ -184,13 +221,15 @@ export function pickCatalogMatch(
     durationMs: number | null;
   },
   candidates: AppleCatalogSong[],
-): { song: AppleCatalogSong; tier: "exact" | "core" } | null {
+): { song: AppleCatalogSong; tier: MatchTier } | null {
   const want = titleKeys(track.title);
   const wantAlbum = track.albumName ? normalizeForMatch(track.albumName) : "";
+  const trackIsMixed =
+    hasMixedMarker(track.title) || hasMixedMarker(track.albumName ?? undefined);
 
   type Scored = {
     song: AppleCatalogSong;
-    tier: "exact" | "core";
+    tier: MatchTier;
     albumMatch: boolean;
     delta: number;
     order: number;
@@ -200,6 +239,15 @@ export function pickCatalogMatch(
   candidates.forEach((song, order) => {
     const attrs = song.attributes;
     if (!isCatalogSongId(song.id) || !attrs?.name || !attrs.artistName) return;
+
+    // DJ-mix versions are different recordings of the same title.
+    if (
+      !trackIsMixed &&
+      (hasMixedMarker(attrs.name) || hasMixedMarker(attrs.albumName))
+    ) {
+      return;
+    }
+
     if (!artistsMatch(track.artistName, attrs.artistName)) return;
 
     const durationKnown =
@@ -207,29 +255,40 @@ export function pickCatalogMatch(
     const delta = durationKnown
       ? Math.abs((track.durationMs as number) - (attrs.durationInMillis ?? 0))
       : Number.POSITIVE_INFINITY;
-    if (durationKnown && delta > DURATION_TOLERANCE_MS) return;
 
     const got = titleKeys(attrs.name);
-    let tier: "exact" | "core" | null = null;
-    if (got.exact === want.exact) tier = "exact";
-    else if (durationKnown && got.core === want.core) tier = "core";
+    const albumMatch =
+      wantAlbum !== "" &&
+      attrs.albumName !== undefined &&
+      normalizeForMatch(attrs.albumName) === wantAlbum;
+
+    let tier: MatchTier | null = null;
+    if (got.exact === want.exact) {
+      if (!durationKnown || delta <= EXACT_TITLE_DURATION_TOLERANCE_MS) {
+        tier = "exact";
+      }
+    } else if (
+      durationKnown &&
+      delta <= DURATION_TOLERANCE_MS &&
+      got.core === want.core
+    ) {
+      tier = "core";
+    } else if (
+      albumMatch &&
+      durationKnown &&
+      delta <= ALBUM_DURATION_TOLERANCE_MS
+    ) {
+      tier = "album";
+    }
     if (tier === null) return;
 
-    scored.push({
-      song,
-      tier,
-      albumMatch:
-        wantAlbum !== "" &&
-        attrs.albumName !== undefined &&
-        normalizeForMatch(attrs.albumName) === wantAlbum,
-      delta,
-      order,
-    });
+    scored.push({ song, tier, albumMatch, delta, order });
   });
 
-  const pool = scored.some((c) => c.tier === "exact")
-    ? scored.filter((c) => c.tier === "exact")
-    : scored;
+  const pool =
+    ["exact", "core", "album"]
+      .map((t) => scored.filter((c) => c.tier === t))
+      .find((group) => group.length > 0) ?? [];
   pool.sort(
     (a, b) =>
       Number(b.albumMatch) - Number(a.albumMatch) ||
@@ -237,7 +296,15 @@ export function pickCatalogMatch(
       a.order - b.order,
   );
   const best = pool[0];
-  return best ? { song: best.song, tier: best.tier } : null;
+  if (!best) return null;
+  if (best.tier === "album") {
+    // A title-blind match is only safe when the album offers one candidate.
+    const titles = new Set(
+      pool.map((c) => titleKeys(c.song.attributes?.name ?? "").exact),
+    );
+    if (titles.size > 1) return null;
+  }
+  return { song: best.song, tier: best.tier };
 }
 
 /** Search term: title minus noise segments (mix names stay) plus primary artist. */

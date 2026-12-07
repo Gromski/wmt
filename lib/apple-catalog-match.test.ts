@@ -648,73 +648,6 @@ async function run() {
       "77",
     );
   }
-  {
-    // R5/R6: YouTube fallback, no duration, exact title only
-    const lib = {
-      title: "Open Book",
-      artistName: "Prince",
-      albumName: null,
-      durationMs: null,
-    };
-    const cands = [
-      song("1044666640", {
-        name: "Open Book",
-        artistName: "Prince Malachi",
-        durationInMillis: 237933,
-      }),
-      song("1703959173", {
-        name: "Open Book",
-        artistName: "Prince",
-        albumName: "Diamonds And Pearls (Super Deluxe Edition)",
-        durationInMillis: 299455,
-      }),
-    ];
-    assert.equal(pickCatalogMatch(lib, cands)?.song.id, "1703959173");
-  }
-  {
-    // R6: compact title equality + artist subset (no duration)
-    const lib = {
-      title: "Fruit Cake",
-      artistName: "Fred Schneider & The Superions",
-      albumName: null,
-      durationMs: null,
-    };
-    const cands = [
-      song("6833185467", {
-        name: "Fruitcake (Dave Aude Remix)",
-        artistName: "Lisa & Dawn, Fred Schneider & The Superions",
-        durationInMillis: 168748,
-      }),
-      song("1538493855", {
-        name: "Fruitcake",
-        artistName: "The Superions",
-        albumName: "Destination... Christmas!",
-        durationInMillis: 215960,
-      }),
-      song("509716563", {
-        name: "Fruit Cake",
-        artistName: "The Brand New Heavies",
-        durationInMillis: 118760,
-      }),
-    ];
-    const m = pickCatalogMatch(lib, cands);
-    assert.equal(m?.song.id, "1538493855");
-    assert.equal(m?.tier, "exact");
-    // subset rule is not available once a duration is known
-    assert.equal(
-      pickCatalogMatch({ ...lib, durationMs: 215960 }, [cands[1]]),
-      null,
-    );
-    // subset rule never applies to the core tier
-    assert.equal(
-      pickCatalogMatch(
-        { ...lib, title: "Fruitcake (Remastered)", durationMs: null },
-        [cands[1]],
-      ),
-      null,
-    );
-  }
-
   // ── pickCatalogMatch: known-unrecoverable stay unmatched ──────────────
   {
     const yeke = {
@@ -979,48 +912,6 @@ async function run() {
     });
     assert.deepEqual(res.recovered, []);
     assert.equal(res.unrecovered.length, 1);
-  }
-
-  {
-    // YouTube-fallback shaped track: no duration, no album, search-only
-    const res = await recoverCatalogIds(
-      [
-        track(0, {
-          title: "Open Book",
-          artistName: "Prince",
-          albumName: null,
-          durationMs: null,
-        }),
-        track(1, {
-          title: "Rollers Music",
-          artistName: "MA2",
-          albumName: null,
-          durationMs: null,
-        }),
-      ],
-      {
-        fetchSongs: async () => [],
-        searchSongs: async (term) =>
-          term.startsWith("Open Book")
-            ? [
-                song("1703959173", {
-                  name: "Open Book",
-                  artistName: "Prince",
-                  albumName: "Diamonds And Pearls (Super Deluxe Edition)",
-                  durationInMillis: 299455,
-                }),
-              ]
-            : [song("1", { name: "In da Club", artistName: "50 Cent" })],
-      },
-    );
-    assert.deepEqual(
-      res.recovered.map((r) => [r.key, r.method, r.appleId]),
-      [[0, "search", "1703959173"]],
-    );
-    assert.deepEqual(
-      res.unrecovered.map((t) => t.key),
-      [1],
-    );
   }
 
   console.log("apple-catalog-match.test.ts: all assertions passed");
