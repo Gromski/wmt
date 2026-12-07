@@ -262,7 +262,35 @@ async function run() {
     "billie jean remastered",
   );
 
+  // R2: one leading article is ignored in both keys
+  assert.equal(titleKeys("The Magic Number").exact, "magic number");
+  assert.equal(titleKeys("The Magic Number (Remastered)").core, "magic number");
+  assert.equal(titleKeys("A Day in the Life").exact, "day in the life");
+  assert.equal(
+    titleKeys("An Englishman in New York").exact,
+    "englishman in new york",
+  );
+  assert.equal(
+    titleKeys("Magic Number").exact,
+    titleKeys("The Magic Number").exact,
+  );
+
   // ── artistsMatch ──────────────────────────────────────────────────────
+  // R3: same credited names in a different order
+  assert.equal(
+    artistsMatch(
+      "Black Thought & Danger Mouse",
+      "Danger Mouse & Black Thought",
+    ),
+    true,
+  );
+  assert.equal(
+    artistsMatch(
+      "Black Thought & Danger Mouse",
+      "Danger Mouse & Black Thoughts",
+    ),
+    false,
+  );
   assert.equal(artistsMatch("The Stone Roses", "Stone Roses"), true);
   assert.equal(artistsMatch("Björk", "Bjork"), true);
   assert.equal(
@@ -302,9 +330,14 @@ async function run() {
       durationMs: 293000,
     };
     assert.equal(
-      pickCatalogMatch(lib, [song("1", { durationInMillis: 299000 })]),
+      pickCatalogMatch(lib, [song("1", { durationInMillis: 299000 })])?.song.id,
+      "1",
+      "6s away accepted for exact title (R1: 30s tolerance)",
+    );
+    assert.equal(
+      pickCatalogMatch(lib, [song("1", { durationInMillis: 330000 })]),
       null,
-      "6s away rejected",
+      "37s away rejected even for exact title",
     );
     assert.equal(
       pickCatalogMatch(lib, [song("1", { durationInMillis: 297000 })])?.song.id,
@@ -406,6 +439,438 @@ async function run() {
       { id: "4", attributes: { name: "Billie Jean" } },
     ];
     assert.equal(pickCatalogMatch(lib, bad), null);
+  }
+
+  // ── pickCatalogMatch: known misses (quick 261207-kpa, gb probe data) ──
+  {
+    // R1: exact title + artist, 11.6s longer on Apple
+    const lib = {
+      title: "Hurt You So (S&M Mix)",
+      artistName: "Jonny L",
+      albumName: "Warehouse Anthems",
+      durationMs: 347813,
+    };
+    const cands = [
+      song("1646571036", {
+        name: "Hurt You So",
+        artistName: "Jonny L",
+        albumName: "Hurt You So - EP",
+        durationInMillis: 315007,
+      }),
+      song("1646571038", {
+        name: "Hurt You So (S&M Mix)",
+        artistName: "Jonny L",
+        albumName: "Hurt You So - EP",
+        durationInMillis: 359413,
+      }),
+      song("1680615391", {
+        name: "Hurt You So (S&M Mix) [Mixed]",
+        artistName: "Jonny L",
+        albumName:
+          "Big Fish Little Fish: Mark XTC at One Night Records, London Bridge, Oct 31, 2021 (DJ Mix)",
+        durationInMillis: 221948,
+      }),
+      song("1714872758", {
+        name: "Hurt You So (Garage Mix)",
+        artistName: "Grant Nelson & Lynsey Moore",
+        durationInMillis: 303104,
+      }),
+    ];
+    const m = pickCatalogMatch(lib, cands);
+    assert.equal(m?.song.id, "1646571038");
+    assert.equal(m?.tier, "exact");
+    assert.equal(
+      pickCatalogMatch(lib, [cands[2]]),
+      null,
+      "[Mixed] DJ-mix never matches a track without the marker",
+    );
+    // core tier keeps the 5s tolerance
+    assert.equal(
+      pickCatalogMatch(
+        {
+          ...lib,
+          title: "Hurt You So (Remastered) (S&M Mix)",
+          durationMs: 347813,
+        },
+        [
+          song("9", {
+            name: "Hurt You So (S&M Mix)",
+            artistName: "Jonny L",
+            durationInMillis: 359413,
+          }),
+        ],
+      ),
+      null,
+      "core tier still capped at 5s",
+    );
+  }
+  {
+    // R2: leading "The"
+    const lib = {
+      title: "Magic Number",
+      artistName: "De La Soul",
+      albumName: "3 Feet High And Rising",
+      durationMs: 196402,
+    };
+    const cands = [
+      song("6828210502", {
+        name: "Mama Gave Birth to the Soul Children (feat. De La Soul) [2026 Remaster]",
+        artistName: "Queen Latifah",
+        durationInMillis: 265963,
+      }),
+      song("1664523638", {
+        name: "The Magic Number",
+        artistName: "De La Soul",
+        albumName: "The Magic Number - Single",
+        durationInMillis: 195884,
+      }),
+      song("1673853425", {
+        name: "The Magic Number",
+        artistName: "De La Soul",
+        albumName: "3 Feet High and Rising",
+        durationInMillis: 195884,
+      }),
+      song("1467297544", {
+        name: "Magic Number",
+        artistName: "B.o.B",
+        albumName: "Magic Number - Single",
+        durationInMillis: 220056,
+      }),
+    ];
+    assert.equal(
+      pickCatalogMatch(lib, cands)?.song.id,
+      "1673853425",
+      "album preferred",
+    );
+  }
+  {
+    // R3: artist order swapped
+    const lib = {
+      title: "Strangers (feat. A$AP Rocky and Run the Jewels)",
+      artistName: "Black Thought & Danger Mouse",
+      albumName: "Cheat Codes",
+      durationMs: 248000,
+    };
+    const cands = [
+      song("1555176337", {
+        name: "Dostoyevsky (feat. Rapsody)",
+        artistName: "Black Thought",
+        durationInMillis: 233868,
+      }),
+      song("1667056601", {
+        name: "Strangers (feat. A$AP Rocky and Run The Jewels) [Mixed]",
+        artistName: "Black Thought & Danger Mouse",
+        albumName: "Contact: DJ Quietstorm (DJ Mix)",
+        durationInMillis: 294325,
+      }),
+      song("1733885277", {
+        name: "Strangers (feat. A$AP Rocky and Run the Jewels)",
+        artistName: "Danger Mouse & Black Thought",
+        albumName: "Cheat Codes",
+        durationInMillis: 248000,
+      }),
+      song("6794391803", {
+        name: "Strangers (feat. A$AP Rocky and Run The Jewels)",
+        artistName: "Danger Mouse & Black Thought",
+        albumName: "Cheat Codes",
+        durationInMillis: 248000,
+      }),
+    ];
+    assert.equal(pickCatalogMatch(lib, cands)?.song.id, "1733885277");
+  }
+  {
+    // R4: album-anchored (title differs, same album + duration)
+    const lib = {
+      title: "Blake's 7",
+      artistName: "Mark Ayres",
+      albumName: "Cult TV Themes, Vol. 1",
+      durationMs: 266720,
+    };
+    const cands = [
+      song("1657258354", {
+        name: "Blake's Seven",
+        artistName: "Mark Ayres",
+        albumName: "Great British TV Themes",
+        durationInMillis: 266747,
+      }),
+      song("1657260044", {
+        name: "Blake's Seven",
+        artistName: "Mark Ayres",
+        albumName: "100 Greatest TV Themes Vol. 2",
+        durationInMillis: 267267,
+      }),
+      song("1749995155", {
+        name: 'Main Theme (From "Blake\u2019s 7")',
+        artistName: "Mark Ayres",
+        albumName: "Cult TV Themes, Vol. 1",
+        durationInMillis: 266720,
+      }),
+      song("273517126", {
+        name: "Blake's 7",
+        artistName: "The London Theatre Orchestra",
+        albumName: "Sci-Fi Themes",
+        durationInMillis: 149693,
+      }),
+    ];
+    const m = pickCatalogMatch(lib, cands);
+    assert.equal(m?.song.id, "1749995155");
+    assert.equal(m?.tier, "album");
+    // album tier needs the same album, a different one is not enough
+    assert.equal(pickCatalogMatch(lib, cands.slice(0, 2)), null);
+    // ...and a duration within 1s
+    assert.equal(
+      pickCatalogMatch(lib, [
+        song("5", {
+          name: "Main Theme",
+          artistName: "Mark Ayres",
+          albumName: "Cult TV Themes, Vol. 1",
+          durationInMillis: 268000,
+        }),
+      ]),
+      null,
+    );
+    // ...and an unknown duration disables it
+    assert.equal(
+      pickCatalogMatch({ ...lib, durationMs: null }, [cands[2]]),
+      null,
+    );
+    // lowest preference: an exact title match wins over an album-anchored one
+    assert.equal(
+      pickCatalogMatch(lib, [
+        cands[2],
+        song("77", {
+          name: "Blake's 7",
+          artistName: "Mark Ayres",
+          albumName: "Other",
+          durationInMillis: 266000,
+        }),
+      ])?.song.id,
+      "77",
+    );
+  }
+  {
+    // R5/R6: YouTube fallback, no duration, exact title only
+    const lib = {
+      title: "Open Book",
+      artistName: "Prince",
+      albumName: null,
+      durationMs: null,
+    };
+    const cands = [
+      song("1044666640", {
+        name: "Open Book",
+        artistName: "Prince Malachi",
+        durationInMillis: 237933,
+      }),
+      song("1703959173", {
+        name: "Open Book",
+        artistName: "Prince",
+        albumName: "Diamonds And Pearls (Super Deluxe Edition)",
+        durationInMillis: 299455,
+      }),
+    ];
+    assert.equal(pickCatalogMatch(lib, cands)?.song.id, "1703959173");
+  }
+  {
+    // R6: compact title equality + artist subset (no duration)
+    const lib = {
+      title: "Fruit Cake",
+      artistName: "Fred Schneider & The Superions",
+      albumName: null,
+      durationMs: null,
+    };
+    const cands = [
+      song("6833185467", {
+        name: "Fruitcake (Dave Aude Remix)",
+        artistName: "Lisa & Dawn, Fred Schneider & The Superions",
+        durationInMillis: 168748,
+      }),
+      song("1538493855", {
+        name: "Fruitcake",
+        artistName: "The Superions",
+        albumName: "Destination... Christmas!",
+        durationInMillis: 215960,
+      }),
+      song("509716563", {
+        name: "Fruit Cake",
+        artistName: "The Brand New Heavies",
+        durationInMillis: 118760,
+      }),
+    ];
+    const m = pickCatalogMatch(lib, cands);
+    assert.equal(m?.song.id, "1538493855");
+    assert.equal(m?.tier, "exact");
+    // subset rule is not available once a duration is known
+    assert.equal(
+      pickCatalogMatch({ ...lib, durationMs: 215960 }, [cands[1]]),
+      null,
+    );
+    // subset rule never applies to the core tier
+    assert.equal(
+      pickCatalogMatch(
+        { ...lib, title: "Fruitcake (Remastered)", durationMs: null },
+        [cands[1]],
+      ),
+      null,
+    );
+  }
+
+  // ── pickCatalogMatch: known-unrecoverable stay unmatched ──────────────
+  {
+    const yeke = {
+      title: "Yeke Yeke (Hardfloor Mix)",
+      artistName: "Mory Kant\u00e9",
+      albumName: "Pacha Ibiza Dance Anthems",
+      durationMs: 384000,
+    };
+    const mixed = [
+      song("1709022626", {
+        name: "Yeke Yeke (Hardfloor Mix) [Mixed]",
+        artistName: "Mory Kant\u00e9",
+        albumName: "DGTL: Theo Kottis at ADE 2021 (DJ Mix)",
+        durationInMillis: 281730,
+      }),
+      song("1638244620", {
+        name: "Yeke Yeke (Hardfloor Remix) [Mixed]",
+        artistName: "Mory Kant\u00e9",
+        albumName: "Ready Steady Go: Ibiza 1987 (DJ Mix)",
+        durationInMillis: 241932,
+      }),
+      song("1880392999", {
+        name: "Yeke Yeke (Hardfloor Remix) [Mixed]",
+        artistName: "Mory Kant\u00e9",
+        albumName: "Saturday Night, Vol. 4 (DJ Mix)",
+        durationInMillis: 379646,
+      }),
+      song("1614741086", {
+        name: "Yeke Yeke (Hardfloor Edit)",
+        artistName: "Mory Kant\u00e9",
+        albumName: "Rave Classics",
+        durationInMillis: 236964,
+      }),
+    ];
+    assert.equal(pickCatalogMatch(yeke, mixed), null, "Yeke Yeke");
+    // even a [Mixed] whose title text equals ours is refused
+    assert.equal(
+      pickCatalogMatch({ ...yeke, title: "Yeke Yeke" }, [
+        song("8", {
+          name: "Yeke Yeke [Mixed]",
+          artistName: "Mory Kant\u00e9",
+          albumName: "Some Mix (DJ Mix)",
+          durationInMillis: 384000,
+        }),
+      ]),
+      null,
+    );
+  }
+  {
+    const lib = {
+      title: "\u0412\u0435\u0441\u043d\u0430",
+      artistName: "DakhaBrakha",
+      albumName: "\u041d\u0430 \u043c\u0435\u0436i",
+      durationMs: 468067,
+    };
+    assert.equal(
+      pickCatalogMatch(lib, [
+        song("878164474", {
+          name: "\u0412\u0435\u0441\u043d\u0430 \u0447\u0456\u043b\u0456",
+          artistName: "DakhaBrakha",
+          albumName: "\u042f\u0433\u0443\u0434\u043a\u0438",
+          durationInMillis: 574827,
+        }),
+        song("1884607941", {
+          name: "Khyma",
+          artistName: "DakhaBrakha",
+          albumName: "Alambari",
+          durationInMillis: 425467,
+        }),
+      ]),
+      null,
+    );
+  }
+  {
+    const lib = {
+      title: "Walls of Jerusalem (Remastered)",
+      artistName: "Yabby You",
+      albumName: "Yabby You Chant Down Babylon Kingdom (Remastered Deluxe)",
+      durationMs: 225052,
+    };
+    assert.equal(
+      pickCatalogMatch(lib, [
+        song("1459409839", {
+          name: "Walls of Jerusalem (Yabby You Meets King Tubby)",
+          artistName: "Yabby You & King Tubby",
+          albumName: "The Walls of Jerusalem",
+          durationInMillis: 221379,
+        }),
+        song("370452720", {
+          name: "Walls of Jerusalem",
+          artistName: "Carolyn Hyde",
+          albumName: "He Will Appear",
+          durationInMillis: 220410,
+        }),
+      ]),
+      null,
+    );
+  }
+  {
+    const lib = {
+      title: "Inspiration (feat. Arnold Jarvis)",
+      artistName: "Kerri Chandler",
+      albumName: "House Classics V (Presented by Harley & Muscle)",
+      durationMs: 372909,
+    };
+    assert.equal(
+      pickCatalogMatch(lib, [
+        song("1589353851", {
+          name: "Inspiration (feat. Arnold Jarvis) [Mixed]",
+          artistName: "Kerri Chandler",
+          albumName:
+            "Boiler Room: Space Ghost in Los Angeles, Sep 25, 2021 (DJ Mix)",
+          durationInMillis: 181097,
+        }),
+        song("1754416630", {
+          name: "Inspiration (feat. Arnold Jarvis) [Mixed]",
+          artistName: "Kerri Chandler",
+          albumName:
+            "Freerange Records, In The Mix 024: Ralph Session (DJ Mix)",
+          durationInMillis: 333801,
+        }),
+        song("1698163011", {
+          name: "Music Is My Friend (Kerri Chandler Remaster)",
+          artistName: "Kerri Chandler & Arnold Jarvis",
+          albumName: "Crate Digging",
+          durationInMillis: 314700,
+        }),
+      ]),
+      null,
+    );
+  }
+  {
+    // Tom Tom Club: only a different track shows in the gb catalog
+    const lib = {
+      title: "Under the Boardwalk",
+      artistName: "Tom Tom Club",
+      albumName: "Tom Tom Club (Deluxe Version)",
+      durationMs: 346640,
+    };
+    assert.equal(
+      pickCatalogMatch(lib, [
+        song("6825856803", {
+          name: "Have You Ever Seen The Rain",
+          artistName: "Johnny Reid",
+          albumName: "Under the Boardwalk - Single",
+          durationInMillis: 193520,
+        }),
+        song("59403251", {
+          name: "Under the Boardwalk",
+          artistName: "The Drifters",
+          albumName: "Under the Boardwalk",
+          durationInMillis: 161960,
+        }),
+      ]),
+      null,
+    );
   }
 
   // ── buildSearchTerm ───────────────────────────────────────────────────
@@ -514,6 +979,48 @@ async function run() {
     });
     assert.deepEqual(res.recovered, []);
     assert.equal(res.unrecovered.length, 1);
+  }
+
+  {
+    // YouTube-fallback shaped track: no duration, no album, search-only
+    const res = await recoverCatalogIds(
+      [
+        track(0, {
+          title: "Open Book",
+          artistName: "Prince",
+          albumName: null,
+          durationMs: null,
+        }),
+        track(1, {
+          title: "Rollers Music",
+          artistName: "MA2",
+          albumName: null,
+          durationMs: null,
+        }),
+      ],
+      {
+        fetchSongs: async () => [],
+        searchSongs: async (term) =>
+          term.startsWith("Open Book")
+            ? [
+                song("1703959173", {
+                  name: "Open Book",
+                  artistName: "Prince",
+                  albumName: "Diamonds And Pearls (Super Deluxe Edition)",
+                  durationInMillis: 299455,
+                }),
+              ]
+            : [song("1", { name: "In da Club", artistName: "50 Cent" })],
+      },
+    );
+    assert.deepEqual(
+      res.recovered.map((r) => [r.key, r.method, r.appleId]),
+      [[0, "search", "1703959173"]],
+    );
+    assert.deepEqual(
+      res.unrecovered.map((t) => t.key),
+      [1],
+    );
   }
 
   console.log("apple-catalog-match.test.ts: all assertions passed");
