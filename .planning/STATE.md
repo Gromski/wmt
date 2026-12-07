@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 Phase: 04 (analytics) — EXECUTING
 Plan: 3 of 3
 Status: Phase complete — ready for verification
-Last activity: 2026-12-07 - Completed quick task 261207-jub: Recover missing Apple Music catalog IDs on import
+Last activity: 2026-12-07 - Completed quick task 261207-kpa: Loosen Apple catalog matcher for known misses
 
 Progress: [██████████] 100%
 
@@ -132,6 +132,7 @@ None yet.
 | 260715-mkq | Fix Phase 2 attribution ordering: round-robin not blocks of four | 2026-07-15 | 961a9ad | [260715-mkq-fix-phase-2-attribution-ordering-round-r](./quick/260715-mkq-fix-phase-2-attribution-ordering-round-r/) |
 | 261206-vex | Hybrid genre sourcing: preserve Last.fm tags, Apple genreNames fallback | 2026-12-06 | 91c2402 | [261206-vex-hybrid-genre-sourcing-preserve-last-fm-t](./quick/261206-vex-hybrid-genre-sourcing-preserve-last-fm-t/) |
 | 261207-jub | Recover missing Apple Music catalog IDs on import (playParams + strict catalog search) | 2026-12-07 | 7b26a99 | [261207-jub-recover-missing-apple-music-catalog-ids-](./quick/261207-jub-recover-missing-apple-music-catalog-ids-/) |
+| 261207-kpa | Loosen Apple catalog matcher (exact-title ±30s, leading article, artist order, album anchor) | 2026-12-07 | 7e0b5a3 | [261207-kpa-loosen-apple-catalog-matcher-for-known-m](./quick/261207-kpa-loosen-apple-catalog-matcher-for-known-m/) |
 
 ## Deferred Items
 

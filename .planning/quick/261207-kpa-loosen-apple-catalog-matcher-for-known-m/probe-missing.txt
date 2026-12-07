@@ -1,0 +1,286 @@
+
+=== "Magic Number" - De La Soul [3 Feet High And Rising] dur=196402 
+  term="Magic Number De La Soul" status=200 results=10 match=none
+    6828210502 "Mama Gave Birth to the Soul Children (feat. De La Soul) [2026 Remaster]" - Queen Latifah [All Hail the Queen (Deluxe Edition Itunes Exclusive)] dur=265963
+    1673853425 "The Magic Number" - De La Soul [3 Feet High and Rising] dur=195884
+    1664523638 "The Magic Number" - De La Soul [The Magic Number - Single] dur=195884
+    1699879062 "The Magic Number" - De La Soul [Buddy (Native Tongue Decision) - Single] dur=195884
+    1729615124 "The Magic Number" - De La Soul [Freedom of Speak (We Got Three Minutes) - Single] dur=195884
+    1657705065 "The Magic Number" - De La Soul [3 Feet High and Rising] dur=195884
+  term="Magic Number" status=200 results=10 match=none
+    1664523638 "The Magic Number" - De La Soul [The Magic Number - Single] dur=195884
+    1748137056 "Magic Number (魔法数字)" - Chinese American Bear [Wah!!!] dur=231203
+    1460449742 "Magic Number" - Ben Allison [Layers of the City] dur=407176
+    6797775907 "magic number" - Kent Ito [magic number - Single] dur=201902
+    762192230 "Magic Number" - Herbie Hancock [Magic Windows] dur=442032
+    1467297544 "Magic Number" - B.o.B [Magic Number - Single] dur=220056
+
+=== "Open Book" - Prince [] dur=? (YouTube fallback)
+  term="Open Book Prince" status=200 results=10 match=exact:1703959173
+    1703959173 "Open Book" - Prince [Diamonds And Pearls (Super Deluxe Edition)] dur=299455
+    1044666640 "Open Book" - Prince Malachi [Third Rock] dur=237933
+    1026005133 "Open Book" - Prince Malachi [Open Book - Single] dur=238533
+    318867930 "Dumbledore's Farewell" - Nicholas Hooper [Harry Potter and the Half-Blood Prince (Original Motion Picture Soundtrack)] dur=142253
+    318867191 "Harry & Hermione" - Nicholas Hooper [Harry Potter and the Half-Blood Prince (Original Motion Picture Soundtrack)] dur=172653
+    318867451 "When Ginny Kissed Harry" - Nicholas Hooper [Harry Potter and the Half-Blood Prince (Original Motion Picture Soundtrack)] dur=158187
+  term="Open Book" status=200 results=10 match=exact:1703959173
+    1168968976 "Open Book" - José González [Vestiges & Claws] dur=160853
+    436160430 "Open Book" - Barrington Levy [Original Ragga Muffin, Pt. 1] dur=210077
+    1703959173 "Open Book" - Prince [Diamonds And Pearls (Super Deluxe Edition)] dur=299455
+    923363619 "Open Book" - The Rakes [Capture / Release] dur=137467
+    6802343196 "Open Book" - Fuego Base & Black Soprano Family [Still The Biggest] dur=169756
+    276256739 "Open Book" - Gnarls Barkley [The Odd Couple] dur=200760
+
+=== "Circus 9000" - Chrome Hoof [] dur=? (YouTube fallback)
+  term="Circus 9000 Chrome Hoof" status=200 results=0 match=none
+  term="Circus 9000" status=200 results=10 match=none
+    1699370769 "My Story" - Fredo [Unfinished Business] dur=565000
+    1403727824 "Magic Bean" - Circus 2000 [Circus 2000] dur=123200
+    1403727823 "I Am the Witch" - Circus 2000 [Circus 2000] dur=200307
+    631932244 "The Lord He Has No Hands" - Circus 2000 [A Gathering of the Tribes, Vol. 4 - 60's & 70's Psychedelia (Remastered)] dur=220264
+    1403727822 "I Just Can't Stay" - Circus 2000 [Circus 2000] dur=157333
+    1586672336 "Io La Strega" - Circus 2000 [Boxing Circus] dur=201586
+
+=== "Cholera" - The Rebel Wheel [Whore's Breakfast] dur=402857 
+  term="Cholera The Rebel Wheel" status=200 results=0 match=none
+  term="Cholera" status=200 results=10 match=none
+    1485066893 "Cholera" - El Rego et ses Commandos [El Rego] dur=170640
+    272257240 "Cholera" - Original Soundtrack [Love In the Time of Cholera (Original Soundtrack)] dur=62027
+    1444183077 "Cholera" - Lang Lang, Prague Symphony Orchestra, Alexandre Desplat & Vincent Segal [The Painted Veil (Original Motion Picture Soundtrack)] dur=261840
+    1504802685 "Cholera (feat. Laura McElroy)" - Lightworker [Fury by Failure] dur=252000
+    1453044734 "Cholera" - Ruth Barrett & Jon Wygens [Victoria (Music from the Original TV Series) Vol. 2 & 3] dur=105183
+    1455932173 "Cholera" - Antonio Pinto [Love in the Time of Cholera (Original Motion Picture Soundtrack)] dur=62027
+
+=== "Walls of Jerusalem (Remastered)" - Yabby You [Yabby You Chant Down Babylon Kingdom (Remastered Deluxe)] dur=225052 
+  term="Walls of Jerusalem Yabby You" status=200 results=10 match=none
+    1459409839 "Walls of Jerusalem (Yabby You Meets King Tubby)" - Yabby You & King Tubby [The Walls of Jerusalem] dur=221379
+    1459410253 "Dub of Jerusalem (Yabby You Meets King Tubby)" - Yabby You & King Tubby [The Walls of Jerusalem] dur=223835
+    1459410530 "Valley of Joeasaphat (Yabby You Meets King Tubby) [feat. Smith and the Prophets] [Unreleased Cut]" - Yabby You & King Tubby [The Walls of Jerusalem] dur=212076
+    1459409840 "Chant Down Babylon (Yabby You Meets King Tubby)" - Yabby You & King Tubby [The Walls of Jerusalem] dur=151542
+    1459410439 "Firey Dub (Yabby You Meets King Tubby)" - Yabby You & King Tubby [The Walls of Jerusalem] dur=226682
+    1459410514 "School Days Dub (Yabby You Meets King Tubby)" - Yabby You & King Tubby [The Walls of Jerusalem] dur=206587
+  term="Walls of Jerusalem (Remastered) Yabby You" status=200 results=0 match=none
+  term="Walls of Jerusalem" status=200 results=10 match=none
+    1459409839 "Walls of Jerusalem (Yabby You Meets King Tubby)" - Yabby You & King Tubby [The Walls of Jerusalem] dur=221379
+    1459410253 "Dub of Jerusalem (Yabby You Meets King Tubby)" - Yabby You & King Tubby [The Walls of Jerusalem] dur=223835
+    1459410530 "Valley of Joeasaphat (Yabby You Meets King Tubby) [feat. Smith and the Prophets] [Unreleased Cut]" - Yabby You & King Tubby [The Walls of Jerusalem] dur=212076
+    1723964947 "Jerusalem" - Rod Taylor [Heartical & BDF present: Walls Of Jerusalem (Tribute To Yabby You)] dur=204120
+    370452720 "Walls of Jerusalem" - Carolyn Hyde [He Will Appear] dur=220410
+    1865587706 "Walls of Jerusalem" - War Mangler [The Crusades] dur=242440
+
+=== "Words of Wisdom" - Snuff [] dur=? (YouTube fallback)
+  term="Words of Wisdom Snuff" status=200 results=1 match=none
+    1670464361 "Greatest Drink (In All the Land)" - Red Rum [Book of Legends] dur=182960
+  term="Words of Wisdom" status=200 results=10 match=none
+    1440490172 "Words of Wisdom" - 2Pac [2Pacalypse Now] dur=294360
+    1057314322 "Words of Wisdom" - Christopher Cross [Another Page] dur=351397
+    1440658307 "Words of Wisdom" - Wet Wet Wet [Popped In Souled Out] dur=231467
+    1470646777 "Words of Wisdom" - Jack Stauber's Micropop [Micropop] dur=37923
+    1442792961 "Words of Wisdom ('Wishing I Was Lucky' B-Side Version)" - Wet Wet Wet [Popped In Souled Out (30th Anniversary Edition)] dur=237893
+    1183567315 "Words of Wisdom" - Jinjer [King of Everything] dur=219000
+
+=== "Весна" - DakhaBrakha [На межi] dur=468067 
+  term="Весна DakhaBrakha" status=200 results=2 match=none
+    1884607941 "Khyma" - DakhaBrakha [Alambari] dur=425467
+    878164474 "Весна чілі" - DakhaBrakha [Ягудки] dur=574827
+  term="Весна" status=200 results=10 match=none
+    1794095561 "Весна" - Russian Size [650.2] dur=268267
+    1834367582 "Весна" - Dolphin [Звезда] dur=291320
+    1748567249 "Весна (правильная версия)" - 5'nizza [Пятница] dur=255532
+    1860286614 "Весна" - Vopli Vidopliasova [Найкраще] dur=303960
+    1734389191 "Весна" - R.Riccardo [Весна - Single] dur=128120
+    929981994 "Весна" - IOWA [Export] dur=215239
+
+=== "Under the Boardwalk" - Tom Tom Club [Tom Tom Club (Deluxe Version)] dur=346640 
+  term="Under the Boardwalk Tom Tom Club" status=200 results=1 match=none
+    6825856803 "Have You Ever Seen The Rain" - Johnny Reid [Under the Boardwalk - Single] dur=193520
+  term="Under the Boardwalk" status=200 results=10 match=none
+    59403251 "Under the Boardwalk" - The Drifters [Under the Boardwalk] dur=161960
+    1442210829 "Under the Boardwalk" - Bruce Willis [The Universal Masters Collection: Classic Bruce Willis] dur=182000
+    290661814 "Under the Boardwalk" - Bette Midler [Beaches (Original Motion Picture Soundtrack)] dur=257333
+    1440777893 "Under the Boardwalk (Mono)" - The Rolling Stones [The Rolling Stones In Mono (Remastered)] dur=167254
+    946992528 "Under the Boardwalk" - The Overtones [Sweet Soul Music] dur=201400
+    1031893335 "Under the Boardwalk" - The Drifters [Stand By Me - The Very Best Of] dur=158840
+
+=== "Fruit Cake" - Fred Schneider & The Superions [] dur=? (YouTube fallback)
+  term="Fruit Cake Fred Schneider" status=200 results=2 match=none
+    6833185467 "Fruitcake (Dave Aude Remix)" - Lisa & Dawn, Fred Schneider & The Superions [Fruitcake (Dave Aude Remix) - Single] dur=168748
+    1538493855 "Fruitcake" - The Superions [Destination... Christmas!] dur=215960
+  term="Fruit Cake Fred Schneider & The Superions" status=200 results=10 match=none
+    1252784472 "The Vertical Mind" - Fred Schneider & the Superions [The Vertical Mind] dur=63453
+    1252784485 "Stampede at the Petting Zoo" - Fred Schneider & the Superions [The Vertical Mind] dur=226787
+    1252784475 "Glitter Gulch" - Fred Schneider & the Superions [The Vertical Mind] dur=242320
+    1252784477 "Albóndigas (Meatballs, Óle!)" - Fred Schneider & the Superions [The Vertical Mind] dur=246333
+    1252784493 "Savage Kiss" - Fred Schneider & the Superions [The Vertical Mind] dur=245613
+    1252784492 "(Underpants) In the Rain" - Fred Schneider & the Superions [The Vertical Mind] dur=267773
+  term="Fruit Cake" status=200 results=10 match=none
+    6839937889 "Fruitcake - 2026 Remix and Remaster" - Eraserheads [Fruitcake (30th Anniversary Remix and Remaster)] dur=301938
+    509716563 "Fruit Cake" - The Brand New Heavies [Dunk Your Trunk] dur=118760
+    863842247 "Fruit Cake" - Glenn Tilbrook [Happy Ending] dur=188187
+    1783969159 "Fruit Cake" - Rhythmatic [A Funky Christmas & A Groovy New Year] dur=182920
+    308293571 "Fruit Cake" - Joe Loss [Strictly Tempo - Ballroom Favourites] dur=122347
+    1774314187 "Fruit Cake" - The Brand New Heavies & Pedigree Cuts [Dunk Your Trunk] dur=118760
+
+=== "Blake's 7" - Mark Ayres [Cult TV Themes, Vol. 1] dur=266720 
+  term="Blake's 7 Mark Ayres" status=200 results=5 match=none
+    1657258354 "Blake's Seven" - Mark Ayres [Great British TV Themes] dur=266747
+    1657260044 "Blake's Seven" - Mark Ayres [100 Greatest TV Themes Vol. 2] dur=267267
+    1749995155 "Main Theme (From "Blake’s 7")" - Mark Ayres [Cult TV Themes, Vol. 1] dur=266720
+    1657264338 "Blake's Seven" - Mark Ayres [Battlestar Galactica: The A to Z of Fantasy TV] dur=267293
+    1657217064 "Blake's Seven" - Mark Ayres [70's TV Themes] dur=267267
+  term="Blake's 7" status=200 results=2 match=none
+    273517126 "Blake's 7" - The London Theatre Orchestra [Sci-Fi Themes] dur=149693
+    880595316 "Blake's 7" - Don Blake [P.O.P Music] dur=66177
+
+=== "Strangers (feat. A$AP Rocky and Run the Jewels)" - Black Thought & Danger Mouse [Cheat Codes] dur=248000 
+  term="Strangers Black Thought" status=200 results=10 match=none
+    1733885277 "Strangers (feat. A$AP Rocky and Run the Jewels)" - Danger Mouse & Black Thought [Cheat Codes] dur=248000
+    6794391803 "Strangers (feat. A$AP Rocky and Run The Jewels)" - Danger Mouse & Black Thought [Cheat Codes] dur=248000
+    1555176337 "Dostoyevsky (feat. Rapsody)" - Black Thought [Streams of Thought Vol. 1 - EP] dur=233868
+    1667056601 "Strangers (feat. A$AP Rocky and Run The Jewels) [Mixed]" - Black Thought & Danger Mouse [Contact: DJ Quietstorm (DJ Mix)] dur=294325
+    1714821437 "Black Thought" - Xerxes [Black Thought - Single] dur=176640
+    1871134355 "Soulmates to Strangers" - Joan Jett & The Blackhearts [Unvarnished (Expanded Edition)] dur=192743
+  term="Strangers (feat. A$AP Rocky and Run the Jewels) Black Thought & Danger Mouse" status=200 results=10 match=none
+    1733885277 "Strangers (feat. A$AP Rocky and Run the Jewels)" - Danger Mouse & Black Thought [Cheat Codes] dur=248000
+    6794391803 "Strangers (feat. A$AP Rocky and Run The Jewels)" - Danger Mouse & Black Thought [Cheat Codes] dur=248000
+    1667056601 "Strangers (feat. A$AP Rocky and Run The Jewels) [Mixed]" - Black Thought & Danger Mouse [Contact: DJ Quietstorm (DJ Mix)] dur=294325
+    1362807566 "Bad Company (feat. BlocBoy JB)" - A$AP Rocky [Bad Company (feat. BlocBoy JB) - Single] dur=183809
+    1362814241 "Bad Company (feat. BlocBoy JB)" - A$AP Rocky [Bad Company (feat. BlocBoy JB) - Single] dur=183809
+    1518054898 "JU$T (feat. Pharrell Williams & Zack de la Rocha)" - Run The Jewels [RTJ4] dur=205160
+  term="Strangers" status=200 results=10 match=none
+    1704393613 "Strangers" - Kenya Grace [Strangers - Single] dur=172965
+    1442311127 "Strangers" - Sigrid [Sucker Punch] dur=233726
+    1842228744 "strangers" - proderics & melodybloom [strangers (versions) - Single] dur=135192
+    1619406195 "Strangers" - Ethel Cain [Preacher’s Daughter] dur=344344
+    6800787459 "Strangers" - Lil Man J [The Underdawg] dur=147474
+    1815356731 "STRANGERS" - GIVĒON [BELOVED] dur=213791
+
+=== "Rollers Music" - MA2 [] dur=? (YouTube fallback)
+  term="Rollers Music MA2" status=200 results=10 match=none
+    1600766218 "A Tale Of 2 Citiez" - J. Cole [2014 Forest Hills Drive] dur=269721
+    1440490169 "I Don't Give a Fuck" - 2Pac [2Pacalypse Now] dur=260173
+    1440768520 "Let Them Thangs Go" - 2Pac [R U Still Down? (Remember Me)] dur=212933
+    267152917 "Give a Little Love" - Bay City Rollers [The Best of Bay City Rollers] dur=202813
+    1786469051 "A Tale Of 2 Citiez" - J. Cole [2014 Forest Hills Drive (10 Year Anniversary Edition)] dur=269721
+    1443396149 "Military Minds (feat. Co Co Brothers & Buckshot)" - 2Pac [Better Dayz] dur=329467
+  term="Rollers Music" status=200 results=10 match=none
+    6842663879 "Group Therapy Intro (ABGT706) [Mixed]" - Above & Beyond [Group Therapy 706 (DJ Mix)] dur=30944
+    73273491 "Believe" - Cher [Believe] dur=239027
+    1440841857 "In da Club" - 50 Cent [Get Rich or Die Tryin' (Bonus Track Version)] dur=193467
+    1458638381 "Old Town Road (feat. Billy Ray Cyrus) [Remix]" - Lil Nas X [Old Town Road (feat. Billy Ray Cyrus) [Remix] - Single] dur=157067
+    574050602 "Back In Black" - AC/DC [Back In Black] dur=256000
+    945578427 "Can't Stop" - Red Hot Chili Peppers [By the Way] dur=268370
+
+=== "Inspiration (feat. Arnold Jarvis)" - Kerri Chandler [House Classics V (Presented by Harley & Muscle)] dur=372909 
+  term="Inspiration Kerri Chandler" status=200 results=2 match=none
+    1589353851 "Inspiration (feat. Arnold Jarvis) [Mixed]" - Kerri Chandler [Boiler Room: Space Ghost in Los Angeles, Sep 25, 2021 (DJ Mix)] dur=181097
+    1754416630 "Inspiration (feat. Arnold Jarvis) [Mixed]" - Kerri Chandler [Freerange Records, In The Mix 024: Ralph Session (DJ Mix)] dur=333801
+  term="Inspiration (feat. Arnold Jarvis) Kerri Chandler" status=200 results=3 match=none
+    1589353851 "Inspiration (feat. Arnold Jarvis) [Mixed]" - Kerri Chandler [Boiler Room: Space Ghost in Los Angeles, Sep 25, 2021 (DJ Mix)] dur=181097
+    1754416630 "Inspiration (feat. Arnold Jarvis) [Mixed]" - Kerri Chandler [Freerange Records, In The Mix 024: Ralph Session (DJ Mix)] dur=333801
+    1698163011 "Music Is My Friend (Kerri Chandler Remaster)" - Kerri Chandler & Arnold Jarvis [Crate Digging] dur=314700
+  term="Inspiration" status=200 results=10 match=none
+    28458040 "You're the Inspiration" - Chicago [The Very Best of Chicago: Only the Beginning] dur=230737
+    1512944828 "Inspiration" - Gipsy Kings [Gipsy Kings] dur=220960
+    1867612963 "Inspiration (feat. Aviella)" - Unknown Brain [Inspiration (feat. Aviella) - Single] dur=182417
+    563058413 "Inspiration (Radio Edit)" - Ian Van Dahl [Inspiration - EP] dur=217400
+    1014927937 "Inspiration" - Uplifting Music Specialists [Uplifting Music - Inspirational Instrumental Songs for Wellbeing and Stress Release] dur=268237
+    4087736 "Inspiration" - Arnold Jarvis [The Collection] dur=377693
+
+=== "Be alrite" - Rush Hour feat. Mac B [] dur=? (YouTube fallback)
+  term="Be alrite Rush Hour" status=200 results=0 match=none
+  term="Be alrite Rush Hour feat. Mac B" status=200 results=5 match=none
+    1476597924 "Ama Be Alrite (feat. Mile)" - Teysean [Hiatus - EP] dur=218070
+    1439017207 "Be Alrite" - Rare Fangs [Be Alrite - Single] dur=188571
+    1625138699 "Gonna Be Alrite" - SATV Music [Throwback FeelGood II] dur=155320
+    1871225448 "IT'Z GON' BE ALRITE" - Da Monsta [MUSIC TO SLIDE TO, VOL.2] dur=245217
+    1804638108 "Get High Everything Gonna Be Alrite" - A Submitter [Sprinkletop] dur=345920
+  term="Be alrite" status=200 results=10 match=none
+    1435094462 "Leave a Light On" - Tom Walker [What a Time To Be Alive] dur=185863
+    1440843184 "Jumpman" - Drake & Future [What a Time To Be Alive] dur=205879
+    1435094521 "Just You and I (Acoustic)" - Tom Walker [What a Time To Be Alive] dur=198102
+    1481912100 "Better Half of Me" - Tom Walker [What a Time To Be Alive (Deluxe Edition)] dur=195452
+    1439017207 "Be Alrite" - Rare Fangs [Be Alrite - Single] dur=188571
+    889860456 "Be Alrite" - Crypticz [Be Alrite - Single] dur=278000
+
+=== "Iron Man" - Rahzel [] dur=? (YouTube fallback)
+  term="Iron Man Rahzel" status=200 results=0 match=none
+  term="Iron Man" status=200 results=10 match=none
+    1533659672 "Iron Man (2012 - Remaster)" - Black Sabbath [Paranoid] dur=353613
+    575998661 "Thunderstruck" - AC/DC [Iron Man 2] dur=293794
+    6806315794 "Iron Man" - Rex Orange County [Dream Fatigue] dur=208000
+    1650162073 "Iron Man" - YOOKiE [Iron Man - Single] dur=133476
+    1452843406 "Iron Man" - Black Sabbath [Detroit Rock City (Music from the Motion Picture)] dur=354000
+    1657157043 "Iron Man (From "Iron Man")" - London Music Works [Music from the Iron Man Trilogy] dur=210707
+
+=== "Yeke Yeke (Hardfloor Mix)" - Mory Kanté [Pacha Ibiza Dance Anthems] dur=384000 
+  term="Yeke Yeke Hardfloor Mix Mory Kanté" status=200 results=10 match=none
+    1709022626 "Yeke Yeke (Hardfloor Mix) [Mixed]" - Mory Kanté [DGTL: Theo Kottis at ADE 2021 (DJ Mix)] dur=281730
+    1638244620 "Yeke Yeke (Hardfloor Remix) [Mixed]" - Mory Kanté [Ready Steady Go: Ibiza 1987 (DJ Mix)] dur=241932
+    1880392999 "Yeke Yeke (Hardfloor Remix) [Mixed]" - Mory Kanté [Saturday Night, Vol. 4 (DJ Mix)] dur=379646
+    1642226307 "Yeke Yeke (Hardfloor Edit) [Mixed]" - Mory Kanté [Big Fish Little Fish: 2 Bad Mice in Wood Green, Mar 2022 (DJ Mix)] dur=316949
+    1864028998 "Yeke Yeke (Hardfloor Mix) [Mixed]" - Mory Kanté [The Warehouse Project India: DJ Boring in Mumbai, Oct 25, 2025 (DJ Mix)] dur=286667
+    1614741086 "Yeke Yeke (Hardfloor Edit)" - Mory Kanté [Rave Classics] dur=236964
+  term="Yeke Yeke (Hardfloor Mix) Mory Kanté" status=200 results=10 match=none
+    1709022626 "Yeke Yeke (Hardfloor Mix) [Mixed]" - Mory Kanté [DGTL: Theo Kottis at ADE 2021 (DJ Mix)] dur=281730
+    1638244620 "Yeke Yeke (Hardfloor Remix) [Mixed]" - Mory Kanté [Ready Steady Go: Ibiza 1987 (DJ Mix)] dur=241932
+    1880392999 "Yeke Yeke (Hardfloor Remix) [Mixed]" - Mory Kanté [Saturday Night, Vol. 4 (DJ Mix)] dur=379646
+    1642226307 "Yeke Yeke (Hardfloor Edit) [Mixed]" - Mory Kanté [Big Fish Little Fish: 2 Bad Mice in Wood Green, Mar 2022 (DJ Mix)] dur=316949
+    1864028998 "Yeke Yeke (Hardfloor Mix) [Mixed]" - Mory Kanté [The Warehouse Project India: DJ Boring in Mumbai, Oct 25, 2025 (DJ Mix)] dur=286667
+    1614741086 "Yeke Yeke (Hardfloor Edit)" - Mory Kanté [Rave Classics] dur=236964
+  term="Yeke Yeke" status=200 results=10 match=none
+    1638244620 "Yeke Yeke (Hardfloor Remix) [Mixed]" - Mory Kanté [Ready Steady Go: Ibiza 1987 (DJ Mix)] dur=241932
+    1444070099 "Yeke Yeke" - Mory Kanté [Akwaba Beach] dur=238253
+    1533552807 "Yeke Yeke (Club Mix)" - Tech House [Ibiza] dur=172320
+    1443361858 "Yeke Yeke (Short Mix)" - Mory Kanté [Best Of] dur=180107
+    1437591932 "Yeke Yeke (Edit)" - Mory Kanté [Club MTV] dur=236964
+    1824447439 "Yeke Yeke (feat. Sherifa Gunu) [Classic House 10 Edit]" - Pete Tong, The Heritage Orchestra & Jules Buckley [Ibiza Classics (10th Anniversary Collection)] dur=212827
+
+=== "Diamond Rings" - DND [] dur=? (YouTube fallback)
+  term="Diamond Rings DND" status=200 results=10 match=none
+    1487547873 "Diamond Rings (feat. Tj Porter)" - NWD Reese [Death B4 Dishoner - EP] dur=186936
+    977529106 "Diamond Rings" - Paul Sirrell & DJ Jordz [San City High All Stars, Vol. 2 (Mixed by Kissy Sell Out)] dur=280320
+    320246284 "Diamond Rings (feat. Emeli Sande)" - Chipmunk [Diamond Rings - EP] dur=186578
+    1458638381 "Old Town Road (feat. Billy Ray Cyrus) [Remix]" - Lil Nas X [Old Town Road (feat. Billy Ray Cyrus) [Remix] - Single] dur=157067
+    1053934846 "Adventure of a Lifetime" - Coldplay [A Head Full of Dreams] dur=263787
+    255343130 "If I Ain't Got You" - Alicia Keys [The Diary of Alicia Keys] dur=228707
+  term="Diamond Rings" status=200 results=10 match=none
+    330316118 "Diamond Rings (feat. Emelie Sande)" - Chipmunk [I Am Chipmunk] dur=184287
+    977529106 "Diamond Rings" - Paul Sirrell & DJ Jordz [San City High All Stars, Vol. 2 (Mixed by Kissy Sell Out)] dur=280320
+    320246285 "Diamond Rings (feat. Emeli Sande, Kano & Wiley)" - Chipmunk [Diamond Rings - EP] dur=186404
+    1287019672 "Diamond Rings" - Tennis [We Can Die Happy - EP] dur=175853
+    1528929207 "Diamond Rings" - D.Higgs & Roakii [Feel] dur=154329
+    1783991192 "Diamond Rings (Extended Dub)" - Kolabeech [Diamond Rings (Dub) - Single] dur=336016
+
+=== "Hurt You So (S&M Mix)" - Jonny L [Warehouse Anthems] dur=347813 
+  term="Hurt You So S&M Mix Jonny L" status=200 results=7 match=none
+    1646571038 "Hurt You So (S&M Mix)" - Jonny L [Hurt You So - EP] dur=359413
+    1680615391 "Hurt You So (S&M Mix) [Mixed]" - Jonny L [Big Fish Little Fish: Mark XTC at One Night Records, London Bridge, Oct 31, 2021 (DJ Mix)] dur=221948
+    1446626463 "Love the Way You Lie (feat. Rihanna)" - Eminem [Recovery (Deluxe Edition)] dur=263373
+    1517894607 "So Bad" - Eminem [Recovery (Deluxe Edition)] dur=325347
+    1440786237 "Hurts So Good" - John Cougar [American Fool (Bonus Track) [2005 Remaster]] dur=218960
+    1705398628 "Almost Easy" - Avenged Sevenfold [2000s Metal Revival] dur=234093
+  term="Hurt You So (S&M Mix) Jonny L" status=200 results=7 match=none
+    1646571038 "Hurt You So (S&M Mix)" - Jonny L [Hurt You So - EP] dur=359413
+    1680615391 "Hurt You So (S&M Mix) [Mixed]" - Jonny L [Big Fish Little Fish: Mark XTC at One Night Records, London Bridge, Oct 31, 2021 (DJ Mix)] dur=221948
+    1446626463 "Love the Way You Lie (feat. Rihanna)" - Eminem [Recovery (Deluxe Edition)] dur=263373
+    1517894607 "So Bad" - Eminem [Recovery (Deluxe Edition)] dur=325347
+    1440786237 "Hurts So Good" - John Cougar [American Fool (Bonus Track) [2005 Remaster]] dur=218960
+    1705398628 "Almost Easy" - Avenged Sevenfold [2000s Metal Revival] dur=234093
+  term="Hurt You So" status=200 results=10 match=none
+    1646571036 "Hurt You So" - Jonny L [Hurt You So - EP] dur=315007
+    1646571038 "Hurt You So (S&M Mix)" - Jonny L [Hurt You So - EP] dur=359413
+    1646570766 "Hurt You So (Bootleg Remix)" - Jonny L [Hurt You so Remixes - Single] dur=385859
+    1714872758 "Hurt You So (Garage Mix)" - Grant Nelson & Lynsey Moore [Hurt You So - EP] dur=303104
+    1624192140 "Hurt You So (Ed Solo & Dope Ammo Vip Remix)" - Jonny L, Ed Solo & Dope Ammo [Together 2022] dur=210514
+    1107126401 "Hurt You So" - Flash Cats [Back By Dope Demand - EP] dur=349000
+
+=== "The Seed" - Kemet Crew [] dur=? (YouTube fallback)
+  term="The Seed Kemet Crew" status=200 results=0 match=none
+  term="The Seed" status=200 results=10 match=none
+    1457182138 "The Seed" - AURORA [A Different Kind of Human (Step 2)] dur=266969
+    1540123623 "The Seed (2.0) [feat. Cody Chestnutt]" - The Roots [Phrenology] dur=267933
+    1776648189 "The Seed (feat. Anna Lapwood) [Live from the Royal Albert Hall]" - AURORA [The Seed (Live from the Royal Albert Hall) [feat. Anna Lapwood] - Single] dur=314960
+    1819006874 "The Seed" - AURORA [Sky: Concert in the Light] dur=266000
+    1726647262 "The Seed" - Cody ChesnuTT [The Headphone Masterpiece] dur=204640
+    1443112129 "The Seed (2.0) [feat. Cody Chestnutt] [Extended Radio Edit]" - The Roots [Collateral (Soundtrack)] dur=253360
