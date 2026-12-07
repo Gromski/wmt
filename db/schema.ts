@@ -1,5 +1,10 @@
 import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 // Better Auth managed table — shape matches betterauth/cli generate output
 // Extended with `role` column per D-05 (additionalFields config in lib/auth.ts)
@@ -143,3 +148,35 @@ export const artistTags = sqliteTable("artist_tags", {
     .notNull()
     .default("lastfm"),
 });
+
+// Manual Apple Music link overrides for tracks the import cannot link
+// automatically (quick 261207-lcc). Deliberately has NO references() to
+// sessions or tracks: the import's replace-all deletes and rebuilds those
+// (track IDs change), so the key is session_number + normalised title/artist
+// instead of a track ID.
+export const appleLinkOverrides = sqliteTable(
+  "apple_link_overrides",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    sessionNumber: integer("session_number").notNull(),
+    titleKey: text("title_key").notNull(),
+    artistKey: text("artist_key").notNull(),
+    title: text("title").notNull(), // display copy
+    artistName: text("artist_name").notNull(), // display copy
+    appleId: text("apple_id").notNull(), // numeric catalog song ID (gb)
+    isrc: text("isrc"),
+    releaseYear: integer("release_year"),
+    genreNames: text("genre_names").notNull().default("[]"), // JSON array of Apple genreNames
+    sourceUrl: text("source_url").notNull(), // input as pasted; never rendered as a link
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex("apple_link_overrides_key_idx").on(
+      t.sessionNumber,
+      t.titleKey,
+      t.artistKey,
+    ),
+  ],
+);

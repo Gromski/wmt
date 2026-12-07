@@ -210,3 +210,27 @@ export async function searchCatalogSongs(
   );
   return page.results?.songs?.data ?? [];
 }
+
+/**
+ * Looks up ONE catalog song by ID in the configured storefront using only the
+ * developer token (catalog endpoints need no Music-User-Token, and the
+ * dashboard has none). Returns null when the storefront does not carry the ID
+ * (HTTP 404). Errors carry the status and path only, never a token.
+ * [ASSUMED] Response shape: `{ data: [song] }`.
+ */
+export async function fetchCatalogSong(
+  id: string,
+  devToken: string,
+): Promise<AppleCatalogSong | null> {
+  if (!/^\d+$/.test(id)) throw new Error("Invalid catalog song id");
+  const path = `/catalog/${APPLE_STOREFRONT}/songs/${id}`;
+  const res = await fetch(`${AM_BASE}${path}`, {
+    headers: { Authorization: `Bearer ${devToken}` },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Apple Music API ${res.status} on ${path}`);
+  }
+  const body = (await res.json()) as { data?: AppleCatalogSong[] };
+  return body.data?.[0] ?? null;
+}
