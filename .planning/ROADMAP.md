@@ -163,7 +163,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Import Pipeline | 3/3 | Complete   | 2026-07-14 |
 | 3. Archive Browsing | 6/6 | Complete | 2026-08-11 |
 | 4. Analytics | 4/4 | Complete   | 2026-08-13 |
-| 5. Record-shop redesign | 7/14 | In Progress | - |
+| 5. Record-shop redesign | 8/14 | In Progress | - |
 
 ### Phase 5: Record-shop redesign
 
@@ -198,7 +198,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
      - a card per person with a taste-shape radar against the dashed shop average;
      - shelf-divider head-to-heads and a wildcard bin, with stats unchanged from `lib/similarity.ts`;
      - a year shelf and a trivia sticker wall.
-**Plans:** 7/14 plans executed
+**Plans:** 8/14 plans executed
 
 Plans:
 **Wave 1** *(05-01 and 05-02 are independent; 05-02's blocking probe gates only 05-02 and 05-03)*
@@ -217,7 +217,7 @@ Plans:
 - [x] 05-07-PLAN.md — Shelf, table and timeline restyle (D-15), masthead, ?q= search, prerendered shelf, shop empty states
 
 **Wave 5** *(blocked on Wave 4)*
-- [ ] 05-08-PLAN.md — Deck core: SL-1210 SVG turntable session page, walking arm, rounds/prompts/BONUS, repeats, Spin (D-13), no audio
+- [x] 05-08-PLAN.md — Deck core: SL-1210 SVG turntable session page, walking arm, rounds/prompts/BONUS, repeats, Spin (D-13), no audio
 
 **Wave 6** *(blocked on Wave 5)*
 - [ ] 05-09-PLAN.md — Deck completion: liner notes, phone now-playing bar, reduced motion, No such record, shop error boundary

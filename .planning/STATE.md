@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
 status: executing
-stopped_at: Completed 05-07-PLAN.md
-last_updated: "2026-12-08T16:50:44.260Z"
+stopped_at: Completed 05-08-PLAN.md
+last_updated: "2026-12-08T16:58:51.654Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 05 execution started
-state_head: ac1e2316460a8e4de591bc69c22187f1f46597ab
+state_head: 73d1b2d42d7e515144c49020866daead616dbafb
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 31
-  completed_plans: 24
+  completed_plans: 25
 milestone_name: milestone
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 ## Current Position
 
 Phase: 05 (Record-shop redesign) — EXECUTING
-Plan: 8 of 14
+Plan: 9 of 14
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 05 execution started
 
@@ -83,6 +83,7 @@ Progress: [██████████] 100%
 | Phase 05 P05 | 25 min | 2 tasks | 7 files |
 | Phase 05 P06 | 30 min | 2 tasks | 6 files |
 | Phase 05 P07 | 28 min | 2 tasks | 12 files |
+| Phase 05 P08 | 35 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -140,6 +141,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-05: three 0.187.0 pinned and imported only by components/crate/crate-scene.ts via dynamic import; a non-empty search shows the grid and clearing restores the crate; ArrowDown flicks deeper, ArrowLeft/Right change crate
 - [Phase 05]: 05-06: Enter and click on the selected record pull it up (divider: step into the year); info card counts records only; route prefetch debounced 200ms
 - [Phase 05]: 05-07: shadcn registry primitives (toggle, toggle-group, skeleton, input) hand-added with cn import pointed at @/lib/utils because the CLI tried to npm install an unrelated package named cn; view memory on /sessions is derived from ?view= plus the query, not stored
+- [Phase 05]: 05-08: Round membership follows a pick's position (positionLabel rule), not array index, so rounds always match A-D side labels
+- [Phase 05]: 05-08: Spin/Pause is a same-type ternary so focus survives the toggle; Spin from the run-out restarts at pick 1
 
 ### Pending Todos
 
@@ -168,6 +171,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T16:50:44.119Z
-Stopped at: Completed 05-07-PLAN.md
+Last session: 2026-12-08T16:58:51.490Z
+Stopped at: Completed 05-08-PLAN.md
 Resume file: None
