@@ -17,6 +17,9 @@ import {
 import type { AppleCatalogSong } from "./apple-music-client";
 import { buildAppleTagRows } from "./artist-tags";
 
+const ARTWORK =
+  "https://is1-ssl.mzstatic.com/image/thumb/Music/x/{w}x{h}bb.jpg";
+
 function track(
   key: number,
   overrides: Partial<MissingCatalogTrack> = {},
@@ -68,7 +71,7 @@ async function run() {
       {
         fetchSongs: async (ids) => {
           calls.push(ids);
-          return [song("111")];
+          return [song("111", { artwork: { url: ARTWORK } })];
         },
         log: (l) => logs.push(l),
       },
@@ -76,6 +79,7 @@ async function run() {
     assert.equal(res.recovered.length, 1);
     assert.deepEqual(res.unrecovered, []);
     const r = res.recovered[0];
+    assert.equal(r.artworkUrl, ARTWORK, "playParams path carries artwork");
     assert.equal(r.key, 0);
     assert.equal(r.method, "playParams");
     assert.equal(r.appleId, "111");
@@ -850,6 +854,7 @@ async function run() {
               albumName: "Hurt You So",
               durationInMillis: 348500,
               genreNames: ["Electronic", "Music"],
+              artwork: { url: ARTWORK },
             }),
           ];
         },
@@ -857,6 +862,11 @@ async function run() {
     );
     assert.deepEqual(terms, ["Hurt You So S&M Mix Jonny L"]);
     assert.equal(res.recovered.length, 1);
+    assert.equal(
+      res.recovered[0].artworkUrl,
+      ARTWORK,
+      "search path carries artwork",
+    );
     assert.equal(res.recovered[0].method, "search");
     assert.equal(res.recovered[0].appleId, "42");
     assert.equal(res.recovered[0].matchedAlbum, "Hurt You So");
@@ -912,6 +922,25 @@ async function run() {
     });
     assert.deepEqual(res.recovered, []);
     assert.equal(res.unrecovered.length, 1);
+  }
+
+  {
+    // artwork on a non-mzstatic host is dropped; missing artwork is null
+    const res = await recoverCatalogIds(
+      [
+        track(0, { playParamsCatalogId: "111" }),
+        track(1, { playParamsCatalogId: "222" }),
+      ],
+      {
+        fetchSongs: async () => [
+          song("111", { artwork: { url: "https://evil.example/{w}x{h}.jpg" } }),
+          song("222"),
+        ],
+      },
+    );
+    assert.equal(res.recovered.length, 2);
+    assert.equal(res.recovered[0].artworkUrl, null);
+    assert.equal(res.recovered[1].artworkUrl, null);
   }
 
   console.log("apple-catalog-match.test.ts: all assertions passed");
