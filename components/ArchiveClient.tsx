@@ -3,6 +3,7 @@
 import {
   ArrowUpDown,
   CalendarClock,
+  Disc3,
   LayoutGrid,
   Rows3,
   Search,
@@ -12,6 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { ContributorChip } from "@/components/ContributorChip";
+import { CrateView } from "@/components/crate/CrateView";
 import {
   lengthLabel,
   SessionCard,
@@ -29,19 +31,28 @@ import {
 } from "@/components/ui/table";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-type View = "grid" | "table" | "timeline";
+const FALLBACK_NOTICE =
+  "The 3D crates couldn't start on this device, so here's the shelf instead.";
+
+type View = "crate" | "grid" | "table" | "timeline";
 type SortKey = "sessionNumber" | "theme" | "date";
 type SortDirection = "asc" | "desc";
 
 const VIEW_OPTIONS: { value: View; label: string; icon: typeof LayoutGrid }[] =
   [
+    { value: "crate", label: "Crates", icon: Disc3 },
     { value: "grid", label: "Grid", icon: LayoutGrid },
     { value: "table", label: "Table", icon: Rows3 },
     { value: "timeline", label: "Timeline", icon: CalendarClock },
   ];
 
 function isView(value: string | null): value is View {
-  return value === "grid" || value === "table" || value === "timeline";
+  return (
+    value === "crate" ||
+    value === "grid" ||
+    value === "table" ||
+    value === "timeline"
+  );
 }
 
 /**
@@ -58,9 +69,13 @@ export function ArchiveClient({
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawView = searchParams.get("view");
-  const view: View = isView(rawView) ? rawView : "grid";
+  const chosenView: View = isView(rawView) ? rawView : "crate";
 
   const [query, setQuery] = useState("");
+  const [fallbackNotice, setFallbackNotice] = useState(false);
+  // A search shows its matches on the flat shelf; clearing it restores the crate.
+  const view: View =
+    chosenView === "crate" && query.trim() !== "" ? "grid" : chosenView;
   const [sortKey, setSortKey] = useState<SortKey>("sessionNumber");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
 
@@ -68,6 +83,13 @@ export function ArchiveClient({
     const params = new URLSearchParams(searchParams.toString());
     params.set("view", v);
     router.replace(`/sessions?${params.toString()}`, { scroll: false });
+  }
+
+  // WebGL missing, context lost or the three.js chunk failed (D-14): the shelf
+  // takes over automatically, with a notice above it.
+  function fallBackToGrid() {
+    setFallbackNotice(true);
+    setView("grid");
   }
 
   const filtered = useMemo(() => {
@@ -147,7 +169,10 @@ export function ArchiveClient({
                 type="button"
                 variant={active ? "default" : "ghost"}
                 size="sm"
-                onClick={() => setView(option.value)}
+                onClick={() => {
+                  setFallbackNotice(false);
+                  setView(option.value);
+                }}
                 aria-pressed={active}
               >
                 <Icon className="h-4 w-4" />
@@ -176,12 +201,24 @@ export function ArchiveClient({
             Clear search
           </Button>
         </div>
+      ) : view === "crate" ? (
+        <CrateView sessions={filtered} onFallback={fallBackToGrid} />
       ) : view === "grid" ? (
-        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((session) => (
-            <SessionCard key={session.sessionNumber} session={session} />
-          ))}
-        </div>
+        <>
+          {fallbackNotice && (
+            <p
+              role="status"
+              className="mt-8 border-2 border-foreground bg-card px-4 py-3 text-sm shadow-chip"
+            >
+              {FALLBACK_NOTICE}
+            </p>
+          )}
+          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((session) => (
+              <SessionCard key={session.sessionNumber} session={session} />
+            ))}
+          </div>
+        </>
       ) : view === "timeline" ? (
         <SessionTimeline sessions={filtered} />
       ) : (

@@ -1,0 +1,615 @@
+// crate-scene.ts — the ONLY module that imports three.js (D-17, D-20). It is
+// reached solely through a dynamic import() in CrateView, so no other route
+// ships three. Builds the crates, dividers and record sleeves, drives the
+// per-frame lean/ease, takes arrow-key input and tears everything down without
+// leaking a WebGL context (T-05-12).
+
+import {
+  ACESFilmicToneMapping,
+  BoxGeometry,
+  type BufferGeometry,
+  CanvasTexture,
+  Group,
+  HemisphereLight,
+  type Material,
+  MathUtils,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  ShadowMaterial,
+  SpotLight,
+  SRGBColorSpace,
+  type Texture,
+  WebGLRenderer,
+} from "three";
+
+import {
+  fontFamily,
+  getSleeve,
+  sleeveFontsReady,
+  subscribeSleeve,
+} from "@/components/sleeve/sleeve-cache";
+import { type Crate, latestPosition } from "@/lib/crates";
+import type { SleeveSession } from "@/lib/sleeve-layout";
+import { catalogueNumber } from "@/lib/sleeve-title";
+import { yearColors } from "@/lib/year-colors";
+
+export type CrateSceneState = {
+  crate: number;
+  item: number;
+  pulled: boolean;
+};
+
+export type CrateSceneHandle = {
+  /** Flick the active crate: +1 goes deeper (older), -1 comes back. */
+  next(dir: 1 | -1): void;
+  /** Move to another crate (clamped). */
+  setCrate(index: number): void;
+  /** Idempotent: safe to call twice (StrictMode) and after a failed start. */
+  dispose(): void;
+};
+
+export type CrateSceneOptions = {
+  canvas: HTMLCanvasElement;
+  container: HTMLElement;
+  crates: Crate[];
+  sessions: Map<number, SleeveSession>;
+  reducedMotion: boolean;
+  onChange: (state: CrateSceneState) => void;
+  onFail: (reason: "webgl" | "context") => void;
+  /** Called once, after the first frame has rendered. */
+  onReady?: () => void;
+};
+
+const GAP = 0.11;
+const CRATE_SPACING = 2.85;
+const INK = "#1c1a16";
+const PAPER = "#e8e2d4";
+
+const NOOP_HANDLE: CrateSceneHandle = {
+  next() {},
+  setCrate() {},
+  dispose() {},
+};
+
+type CrateState = {
+  x: number;
+  cursor: number;
+  target: number;
+  pivots: Group[];
+};
+
+function lean(distance: number): number {
+  // distance = cursor - k: > 0 means flicked past (in front of the selection).
+  if (distance > 0.5) return 0.95 + Math.min(distance, 3) * 0.04;
+  if (distance > -0.5) return 0.18 + (distance + 0.5) * 0.3;
+  return -0.12 + Math.max(distance, -4) * 0.015;
+}
+
+function drawText(
+  g: CanvasRenderingContext2D,
+  s: string,
+  x: number,
+  y: number,
+  font: string,
+  fill: string,
+  align: CanvasTextAlign = "left",
+  spacing = "0px",
+): void {
+  g.font = font;
+  g.fillStyle = fill;
+  g.textAlign = align;
+  g.textBaseline = "alphabetic";
+  g.letterSpacing = spacing;
+  g.fillText(s, x, y);
+  g.letterSpacing = "0px";
+}
+
+export function createCrateScene(opts: CrateSceneOptions): CrateSceneHandle {
+  let renderer: WebGLRenderer;
+  try {
+    renderer = new WebGLRenderer({
+      canvas: opts.canvas,
+      antialias: true,
+      alpha: true,
+    });
+  } catch {
+    opts.onFail("webgl");
+    return NOOP_HANDLE;
+  }
+  try {
+    return buildScene(renderer, opts);
+  } catch (error) {
+    // A half-built scene must not strand its context: free it, then let
+    // CrateView route the failure to the grid.
+    renderer.dispose();
+    renderer.forceContextLoss();
+    throw error;
+  }
+}
+
+function buildScene(
+  renderer: WebGLRenderer,
+  opts: CrateSceneOptions,
+): CrateSceneHandle {
+  const { canvas, container, crates, sessions, reducedMotion } = opts;
+
+  let disposed = false;
+  let failed = false;
+  let ready = false;
+
+  const geometries = new Set<BufferGeometry>();
+  const materials = new Set<Material>();
+  const textures = new Set<Texture>();
+  const unsubscribers: (() => void)[] = [];
+  const repaints: (() => void)[] = [];
+
+  const track = {
+    geometry<T extends BufferGeometry>(g: T): T {
+      geometries.add(g);
+      return g;
+    },
+    material<T extends Material>(m: T): T {
+      materials.add(m);
+      return m;
+    },
+    texture<T extends Texture>(t: T): T {
+      textures.add(t);
+      return t;
+    },
+  };
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(34, 1, 0.1, 100);
+  const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+
+  // ---- Textures drawn on canvas ------------------------------------------------
+
+  function canvasTexture(
+    width: number,
+    height: number,
+    paint: (g: CanvasRenderingContext2D) => void,
+  ): CanvasTexture {
+    const c = document.createElement("canvas");
+    c.width = width;
+    c.height = height;
+    const g = c.getContext("2d") as CanvasRenderingContext2D;
+    paint(g);
+    const tex = track.texture(new CanvasTexture(c));
+    tex.colorSpace = SRGBColorSpace;
+    tex.anisotropy = anisotropy;
+    // Repainted once the shop fonts are ready, so the first frame never waits.
+    repaints.push(() => {
+      g.clearRect(0, 0, width, height);
+      paint(g);
+      tex.needsUpdate = true;
+    });
+    return tex;
+  }
+
+  function woodTexture(light: boolean, label?: string): CanvasTexture {
+    return canvasTexture(512, 128, (g) => {
+      g.fillStyle = light ? "#c79a62" : "#8a5a2e";
+      g.fillRect(0, 0, 512, 128);
+      let seed = label ? label.length * 7 : 3;
+      const rnd = () => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+      };
+      for (let i = 0; i < 60; i++) {
+        g.strokeStyle = `rgba(60,30,10,${0.05 + rnd() * 0.12})`;
+        g.lineWidth = 1 + rnd() * 2;
+        g.beginPath();
+        const y = rnd() * 128;
+        g.moveTo(0, y);
+        for (let x = 0; x <= 512; x += 32) {
+          g.lineTo(x, y + Math.sin(x / 60 + i) * 3);
+        }
+        g.stroke();
+      }
+      if (label) {
+        g.globalAlpha = 0.85;
+        drawText(
+          g,
+          label,
+          256,
+          90,
+          `900 64px ${fontFamily("--font-archivo")}, sans-serif`,
+          INK,
+          "center",
+          "4px",
+        );
+        g.globalAlpha = 1;
+      }
+    });
+  }
+
+  function dividerTabTexture(year: number): CanvasTexture {
+    const col = yearColors(year);
+    return canvasTexture(256, 128, (g) => {
+      g.fillStyle = col.bg;
+      g.fillRect(0, 0, 256, 128);
+      drawText(
+        g,
+        String(year),
+        128,
+        98,
+        `900 84px ${fontFamily("--font-archivo")}, sans-serif`,
+        col.fg,
+        "center",
+        "-3px",
+      );
+    });
+  }
+
+  function dividerBodyTexture(
+    year: number,
+    count: number,
+    first: number,
+    last: number,
+  ): CanvasTexture {
+    const col = yearColors(year);
+    return canvasTexture(512, 512, (g) => {
+      g.fillStyle = PAPER;
+      g.fillRect(0, 0, 512, 512);
+      g.strokeStyle = "#cfc6b2";
+      g.lineWidth = 2;
+      for (let y = 30; y < 512; y += 30) {
+        g.beginPath();
+        g.moveTo(0, y);
+        g.lineTo(512, y);
+        g.stroke();
+      }
+      g.lineWidth = 6;
+      g.strokeStyle = col.bg;
+      g.font = `900 230px ${fontFamily("--font-archivo")}, sans-serif`;
+      g.textAlign = "center";
+      g.letterSpacing = "-10px";
+      g.strokeText(String(year), 256, 300);
+      g.letterSpacing = "0px";
+      drawText(
+        g,
+        `${count} ${count === 1 ? "SESSION" : "SESSIONS"}`,
+        256,
+        370,
+        `700 30px ${fontFamily("--font-archivo-narrow")}, sans-serif`,
+        INK,
+        "center",
+        "6px",
+      );
+      const range =
+        first === last
+          ? catalogueNumber(first)
+          : `${catalogueNumber(first)} – ${String(last).padStart(3, "0")}`;
+      drawText(
+        g,
+        range,
+        256,
+        412,
+        `400 24px ${fontFamily("--font-space-mono")}, monospace`,
+        "#6e6556",
+        "center",
+      );
+    });
+  }
+
+  // ---- Lights and floor ---------------------------------------------------------
+
+  const cratesCount = crates.length;
+  const states: CrateState[] = crates.map((_, ci) => ({
+    x: (ci - (cratesCount - 1) / 2) * CRATE_SPACING,
+    cursor: 0,
+    target: 0,
+    pivots: [],
+  }));
+
+  const start = latestPosition(crates);
+  let active = start.crate;
+  if (states[active]) {
+    states[active].cursor = states[active].target = start.item;
+  }
+  let camX = states[active]?.x ?? 0;
+
+  scene.add(new HemisphereLight(0xfff4e0, 0x5a4030, 0.85));
+  const lamp = new SpotLight(0xffe2b8, 55, 22, Math.PI / 6, 0.55, 1.4);
+  lamp.position.set(camX + 2.2, 6.2, 4);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(1024, 1024);
+  scene.add(lamp, lamp.target);
+
+  const floor = new Mesh(
+    track.geometry(new PlaneGeometry(40, 40)),
+    track.material(new ShadowMaterial({ opacity: 0.25 })),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.08;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // ---- Crates, dividers and records --------------------------------------------
+
+  const wood = track.material(
+    new MeshStandardMaterial({ map: woodTexture(true), roughness: 0.8 }),
+  );
+  const woodDark = track.material(
+    new MeshStandardMaterial({ map: woodTexture(false), roughness: 0.85 }),
+  );
+  const edge = track.material(
+    new MeshStandardMaterial({ color: 0xe9dfcc, roughness: 0.9 }),
+  );
+  const back = track.material(
+    new MeshStandardMaterial({ color: 0xd8ccb4, roughness: 0.9 }),
+  );
+  const plastic = track.material(
+    new MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.6 }),
+  );
+
+  const recordGeometry = track.geometry(new BoxGeometry(2.2, 2.2, 0.035));
+  const dividerBodyGeometry = track.geometry(new BoxGeometry(2.36, 2.05, 0.02));
+  const dividerTabGeometry = track.geometry(new BoxGeometry(0.82, 0.42, 0.02));
+
+  crates.forEach((crate, ci) => {
+    const group = new Group();
+    group.position.x = states[ci].x;
+    const len = crate.items.length * GAP + 0.6;
+
+    const box = (
+      w: number,
+      h: number,
+      d: number,
+      material: Material | Material[],
+      x: number,
+      y: number,
+      z: number,
+    ) => {
+      const b = new Mesh(track.geometry(new BoxGeometry(w, h, d)), material);
+      b.position.set(x, y, z);
+      b.castShadow = b.receiveShadow = true;
+      group.add(b);
+    };
+    box(2.5, 0.08, len, woodDark, 0, -0.04, -len / 2 + 0.3);
+    box(0.08, 0.75, len, wood, -1.25, 0.35, -len / 2 + 0.3);
+    box(0.08, 0.75, len, wood, 1.25, 0.35, -len / 2 + 0.3);
+    box(2.58, 0.75, 0.08, wood, 0, 0.35, -len + 0.3);
+    const labelled = track.material(
+      new MeshStandardMaterial({
+        map: woodTexture(true, crate.label),
+        roughness: 0.8,
+      }),
+    );
+    box(
+      2.58,
+      0.42,
+      0.08,
+      [wood, wood, wood, wood, labelled, wood],
+      0,
+      0.17,
+      0.3,
+    );
+
+    crate.items.forEach((item, k) => {
+      const pivot = new Group();
+      pivot.position.set(0, 0.02, 0.15 - k * GAP);
+      if (item.kind === "record") {
+        const sleeve = sessions.get(item.sessionNumber);
+        let front: Material;
+        if (sleeve) {
+          const tex = track.texture(new CanvasTexture(getSleeve(sleeve)));
+          tex.colorSpace = SRGBColorSpace;
+          tex.anisotropy = anisotropy;
+          unsubscribers.push(
+            subscribeSleeve(item.sessionNumber, () => {
+              if (!disposed) tex.needsUpdate = true;
+            }),
+          );
+          front = track.material(
+            new MeshStandardMaterial({ map: tex, roughness: 0.55 }),
+          );
+        } else {
+          front = plastic;
+        }
+        const mesh = new Mesh(recordGeometry, [
+          edge,
+          edge,
+          edge,
+          edge,
+          front,
+          back,
+        ]);
+        mesh.position.y = 1.1;
+        mesh.castShadow = true;
+        mesh.userData = { ci, k };
+        pivot.add(mesh);
+      } else {
+        const bodyMaterial = track.material(
+          new MeshStandardMaterial({
+            map: dividerBodyTexture(
+              item.year,
+              item.count,
+              item.first,
+              item.last,
+            ),
+            roughness: 0.6,
+          }),
+        );
+        const tabMaterial = track.material(
+          new MeshStandardMaterial({
+            map: dividerTabTexture(item.year),
+            roughness: 0.5,
+          }),
+        );
+        const body = new Mesh(dividerBodyGeometry, [
+          plastic,
+          plastic,
+          plastic,
+          plastic,
+          bodyMaterial,
+          plastic,
+        ]);
+        body.position.y = 1.025;
+        const tab = new Mesh(dividerTabGeometry, [
+          plastic,
+          plastic,
+          plastic,
+          plastic,
+          tabMaterial,
+          tabMaterial,
+        ]);
+        tab.position.set(item.year % 2 ? -0.62 : 0.62, 2.05 + 0.2, 0);
+        body.castShadow = tab.castShadow = true;
+        body.userData = tab.userData = { ci, k };
+        pivot.add(body, tab);
+      }
+      pivot.rotation.x = lean(states[ci].cursor - k);
+      states[ci].pivots.push(pivot);
+      group.add(pivot);
+    });
+    scene.add(group);
+  });
+
+  // ---- State and input ---------------------------------------------------------
+
+  const emit = () => {
+    if (disposed) return;
+    const state = states[active];
+    opts.onChange({
+      crate: active,
+      item: state ? state.target : 0,
+      pulled: false,
+    });
+  };
+
+  const handle: CrateSceneHandle = {
+    next(dir) {
+      const state = states[active];
+      if (disposed || !state) return;
+      const max = crates[active].items.length - 1;
+      const target = Math.max(0, Math.min(max, state.target + dir));
+      if (target === state.target) return;
+      state.target = target;
+      emit();
+    },
+    setCrate(index) {
+      if (disposed || cratesCount === 0) return;
+      const n = Math.max(0, Math.min(cratesCount - 1, index));
+      if (n === active) return;
+      active = n;
+      emit();
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      renderer.setAnimationLoop(null);
+      for (const off of unsubscribers) off();
+      unsubscribers.length = 0;
+      resizeObserver.disconnect();
+      canvas.removeEventListener("keydown", onKeyDown);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      lamp.shadow.dispose();
+      for (const g of geometries) g.dispose();
+      for (const m of materials) m.dispose();
+      for (const t of textures) t.dispose();
+      geometries.clear();
+      materials.clear();
+      textures.clear();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        handle.next(1);
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        handle.next(-1);
+        break;
+      case "ArrowLeft":
+        e.preventDefault();
+        handle.setCrate(active - 1);
+        break;
+      case "ArrowRight":
+        e.preventDefault();
+        handle.setCrate(active + 1);
+        break;
+    }
+  }
+
+  function onContextLost(e: Event) {
+    e.preventDefault();
+    if (disposed || failed) return;
+    failed = true;
+    opts.onFail("context");
+  }
+
+  function resize() {
+    if (disposed) return;
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    if (w === 0 || h === 0) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w < 600 ? 48 : 34;
+    camera.updateProjectionMatrix();
+  }
+
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(container);
+  canvas.addEventListener("keydown", onKeyDown);
+  canvas.addEventListener("webglcontextlost", onContextLost);
+
+  // ---- Frame loop --------------------------------------------------------------
+
+  const rate = (r: number) => (reducedMotion ? 1 : r);
+
+  function tick() {
+    if (disposed) return;
+    const current = states[active];
+    if (current) {
+      camX += (current.x - camX) * rate(0.09);
+      lamp.position.x += (current.x + 2.2 - lamp.position.x) * rate(0.09);
+    }
+    camera.position.set(camX, 3.9, 8.2);
+    camera.lookAt(camX, 0.7, -1.0);
+    lamp.target.position.set(lamp.position.x - 2.2, 0, -0.8);
+
+    states.forEach((state) => {
+      state.cursor += (state.target - state.cursor) * rate(0.14);
+      state.pivots.forEach((pivot, k) => {
+        pivot.rotation.x = MathUtils.lerp(
+          pivot.rotation.x,
+          lean(state.cursor - k),
+          rate(0.2),
+        );
+      });
+    });
+
+    renderer.render(scene, camera);
+    if (!ready) {
+      ready = true;
+      opts.onReady?.();
+    }
+  }
+
+  resize();
+  renderer.setAnimationLoop(tick);
+  emit();
+
+  // Fonts can land after the first frame: redraw the canvas-drawn textures.
+  void sleeveFontsReady().then(() => {
+    if (disposed) return;
+    for (const repaint of repaints) repaint();
+  });
+
+  return handle;
+}
