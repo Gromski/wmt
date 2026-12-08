@@ -31,6 +31,9 @@ export function TracklistPanel({
       aria-label={session ? `Tracklist for ${session.catalogue}` : "Tracklist"}
       aria-hidden={!open}
       inert={!open}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onPutBack();
+      }}
       className={`absolute top-0 right-0 bottom-0 z-10 flex w-[min(380px,88%)] flex-col border-l-2 border-foreground bg-card transition-transform duration-[240ms] ease-out motion-reduce:transition-none ${open ? "translate-x-0" : "translate-x-[120%]"}`}
     >
       {session && (

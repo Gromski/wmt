@@ -2,6 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  CrateChrome,
+  type CrateSessionInfo,
+} from "@/components/crate/CrateChrome";
 import { TracklistPanel } from "@/components/crate/TracklistPanel";
 import type { SessionCardPayload } from "@/components/SessionCard";
 import { groupIntoCrates, latestPosition } from "@/lib/crates";
@@ -40,7 +44,13 @@ export function CrateView({
       })),
     );
     const sleeves = new Map(sessions.map((s) => [s.sessionNumber, s.sleeve]));
-    return { crates, sleeves };
+    const infos = new Map<number, CrateSessionInfo>(
+      sessions.map((s) => [
+        s.sessionNumber,
+        { sleeve: s.sleeve, date: s.date },
+      ]),
+    );
+    return { crates, sleeves, infos };
   }, [sessions]);
 
   const [sel, setSel] = useState<CrateSceneState>(() => ({
@@ -134,7 +144,16 @@ export function CrateView({
       className="relative mt-8 overflow-hidden border-2 border-foreground bg-[radial-gradient(ellipse_at_50%_30%,var(--card),var(--background))]"
       style={{ height: "min(72vh, calc(100svh - 220px))" }}
     >
-      {/* biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: UI-SPEC gives the focusable canvas role="group" with a label; 05-06 adds the live region */}
+      <CrateChrome
+        crates={model.crates}
+        sessions={model.infos}
+        state={sel}
+        onPrevCrate={() => handleRef.current?.setCrate(sel.crate - 1)}
+        onNextCrate={() => handleRef.current?.setCrate(sel.crate + 1)}
+        onJumpYear={(year) => handleRef.current?.jumpToYear(year)}
+        onLatest={() => handleRef.current?.toLatest()}
+      />
+      {/* biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: UI-SPEC gives the focusable canvas role="group" with a label; CrateChrome holds the live region */}
       {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> cannot host a WebGL canvas */}
       <canvas
         ref={canvasRef}

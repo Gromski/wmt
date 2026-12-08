@@ -49,6 +49,10 @@ export type CrateSceneHandle = {
   next(dir: 1 | -1): void;
   /** Move to another crate (clamped). */
   setCrate(index: number): void;
+  /** Jump to a year's divider (any crate); unknown years do nothing. */
+  jumpToYear(year: number): void;
+  /** Return to the newest crate and its newest record. */
+  toLatest(): void;
   /** Lift the selected record straight up out of its crate (records only). */
   pull(): void;
   /** Lower a pulled-up record back into the crate. */
@@ -77,6 +81,8 @@ const PAPER = "#e8e2d4";
 const NOOP_HANDLE: CrateSceneHandle = {
   next() {},
   setCrate() {},
+  jumpToYear() {},
+  toLatest() {},
   pull() {},
   putBack() {},
   dispose() {},
@@ -538,6 +544,21 @@ function buildScene(
       const n = Math.max(0, Math.min(cratesCount - 1, index));
       select(n, states[n].target);
     },
+    jumpToYear(year) {
+      for (let ci = 0; ci < cratesCount; ci++) {
+        const k = crates[ci].items.findIndex(
+          (i) => i.kind === "divider" && i.year === year,
+        );
+        if (k !== -1) {
+          select(ci, k);
+          return;
+        }
+      }
+    },
+    toLatest() {
+      const latest = latestPosition(crates);
+      select(latest.crate, latest.item);
+    },
     pull() {
       const state = states[active];
       if (disposed || !state) return;
@@ -568,6 +589,13 @@ function buildScene(
       resizeObserver.disconnect();
       canvas.removeEventListener("keydown", onKeyDown);
       canvas.removeEventListener("click", onClick);
+      canvas.removeEventListener("wheel", onWheel);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerup", endDrag);
+      canvas.removeEventListener("pointercancel", endDrag);
+      if (drag) releaseCapture(drag.id);
+      drag = null;
       canvas.removeEventListener("webglcontextlost", onContextLost);
       lamp.shadow.dispose();
       for (const g of geometries) g.dispose();
@@ -645,7 +673,86 @@ function buildScene(
     return { ci, k };
   }
 
+  // The wheel flicks records and never scrolls the page: a native, non-passive
+  // listener on the canvas only (React's onWheel is passive, RESEARCH Pitfall 6).
+  let wheelX = 0;
+  let wheelY = 0;
+  let lastWheel = 0;
+
+  function onWheel(e: WheelEvent) {
+    e.preventDefault();
+    if (e.timeStamp - lastWheel > 250) wheelX = wheelY = 0;
+    lastWheel = e.timeStamp;
+    const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+    const dx = e.deltaX * unit;
+    const dy = e.deltaY * unit;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      wheelX += dx;
+      if (Math.abs(wheelX) > 120) {
+        handle.setCrate(active + (wheelX > 0 ? 1 : -1));
+        wheelX = 0;
+      }
+    } else {
+      wheelY += dy;
+      if (Math.abs(wheelY) > 60) {
+        handle.next(wheelY > 0 ? 1 : -1);
+        wheelY = 0;
+      }
+    }
+  }
+
+  // Drag and swipe (mouse, pen and touch): a vertical drag flicks, a
+  // horizontal swipe changes crate. Pointer capture keeps the gesture on the
+  // canvas, and a drag that moved never also counts as a click.
+  let drag: { id: number; x: number; y: number } | null = null;
+  let dragMoved = false;
+
+  function releaseCapture(id: number) {
+    try {
+      if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+    } catch {
+      // The pointer is already gone.
+    }
+  }
+
+  function onPointerDown(e: PointerEvent) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    dragMoved = false;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Capture is a nicety; the drag still works without it.
+    }
+  }
+
+  function onPointerMove(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy)) {
+      handle.setCrate(active + (dx < 0 ? 1 : -1));
+    } else if (Math.abs(dy) > 28) {
+      handle.next(dy < 0 ? 1 : -1);
+    } else {
+      return;
+    }
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    dragMoved = true;
+  }
+
+  function endDrag(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return;
+    releaseCapture(drag.id);
+    drag = null;
+  }
+
   function onClick(e: MouseEvent) {
+    if (dragMoved) {
+      dragMoved = false;
+      return;
+    }
     const hit = pick(e.clientX, e.clientY);
     if (!hit) return;
     if (hit.ci !== active) {
@@ -682,6 +789,11 @@ function buildScene(
   resizeObserver.observe(container);
   canvas.addEventListener("keydown", onKeyDown);
   canvas.addEventListener("click", onClick);
+  canvas.addEventListener("wheel", onWheel, { passive: false });
+  canvas.addEventListener("pointerdown", onPointerDown);
+  canvas.addEventListener("pointermove", onPointerMove);
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
   canvas.addEventListener("webglcontextlost", onContextLost);
 
   // ---- Frame loop --------------------------------------------------------------
