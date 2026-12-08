@@ -75,6 +75,10 @@ Progress: [██████████] 100%
 
 ## Accumulated Context
 
+### Roadmap Evolution
+
+- Phase 5 added: Record-shop redesign. It packages the winning directions from sketches 001–006: identity and theme, mosaic sleeves, the 3D crate, the turntable session page, the crate-to-deck gatefold transition and the staff-picks analytics (2026-12-08).
+
 ### Decisions
 
 Decisions are logged in PROJECT.md Key Decisions table.

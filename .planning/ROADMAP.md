@@ -17,6 +17,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Import Pipeline** - Spotify/Apple Music import, attribution parsing, enrichment, date entry (completed 2026-07-14)
 - [x] **Phase 3: Archive Browsing** - Session list, track detail, timeline, search and filter (completed 2026-08-10)
 - [x] **Phase 4: Analytics** - Taste profiles, group overlap, wildcard detection, Wrapped cards (completed 2026-08-12)
+- [ ] **Phase 5: Record-shop redesign** - Record-shop identity, mosaic sleeves, 3D crate, turntable session page, crate-to-deck gatefold transition, staff-picks analytics (from sketches 001–006)
 
 ## Phase Details
 
@@ -154,7 +155,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -162,3 +163,44 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 2. Import Pipeline | 3/3 | Complete   | 2026-07-14 |
 | 3. Archive Browsing | 6/6 | Complete | 2026-08-11 |
 | 4. Analytics | 4/4 | Complete   | 2026-08-13 |
+| 5. Record-shop redesign | 0/0 | Not started | - |
+
+### Phase 5: Record-shop redesign
+
+**Goal:** Replace the generic dashboard look with the record-shop identity validated in sketches 001–006 (`.planning/sketches/`, packaged in the `sketch-findings-warwick-massive-tunage` skill). Every session becomes a release with its own sleeve. The archive becomes a crate you dig through, opening a session puts the record on a turntable, and analytics becomes the shop's staff-picks wall.
+**Mode:** mvp
+**Requirements**: TBD
+**Depends on:** Phase 4
+**Success Criteria** (what must be TRUE):
+
+  1. The app uses the record-shop theme throughout:
+     - paper-and-ink palette, with a day and a night variant;
+     - one spot colour per contributor and one colour per year;
+     - Archivo, Archivo Narrow, Fraunces and Space Mono, each for its own job;
+     - square, printed panels with offset shadows.
+  2. Every session has a label-house mosaic sleeve: 16 Apple Music covers with picker-colour strips, a
+     vertical title spine in the year's colour, and a footer with the catalogue number, pick-order
+     squares and date (sketches 001, 003).
+  3. The sessions index is a three.js dig through three two-year crates, newest first, with year
+     dividers, plus a flat, accessible fallback list (sketches 002, 003).
+  4. A session page puts the record on an SL-1210-style SVG turntable:
+     - the centre label is the current pick's cover, and the tonearm walks through the picks;
+     - the running order is grouped by round, with prompts and repeats;
+     - a liner-notes card sits under the running order;
+     - phones get a sticky now-playing bar;
+     - stepping through picks never plays audio, and Listen links out (sketch 004).
+  5. Picking a record in the crate takes it to the deck:
+     - **Ritual (first open):** an on-page gatefold that waits for a click, then the disc morphs onto
+       the platter.
+     - **Snappy (repeat opens):** about 1.2s.
+     - **Reduced motion:** a cross-fade (sketch 006).
+  6. `/analytics` is a staff-picks shelf (sketch 005):
+     - a card per person with a taste-shape radar against the dashed shop average;
+     - shelf-divider head-to-heads and a wildcard bin, with stats unchanged from `lib/similarity.ts`;
+     - a year shelf and a trivia sticker wall.
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 5 to break down)
+
+**UI hint**: yes
