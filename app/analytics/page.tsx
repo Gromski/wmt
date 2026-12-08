@@ -1,8 +1,13 @@
 import { HeadToHead } from "@/components/analytics/HeadToHead";
 import { StaffCard } from "@/components/analytics/StaffCard";
-import { WildcardRanking } from "@/components/analytics/WildcardRanking";
+import { WildcardBin } from "@/components/analytics/WildcardBin";
 import { getAnalyticsData } from "@/lib/analytics";
-import { familyShares, sharedMax, shopAverage } from "@/lib/genre-families";
+import {
+  FAMILIES,
+  familyShares,
+  sharedMax,
+  shopAverage,
+} from "@/lib/genre-families";
 import { divergenceRanking, pairBreakdown } from "@/lib/similarity";
 import { buildStaffFacts } from "@/lib/staff-card";
 import { getWallRows } from "@/lib/wall-data";
@@ -16,8 +21,9 @@ import { computeWrappedStats } from "@/lib/wrapped";
 // Phase 5 (SC-6, D-03, D-16): the page is the shop's staff-picks wall. The
 // Phase 4 taste-profile and Wrapped sections are replaced by one staff card
 // per person; the stats modules (getAnalyticsData, computeWrappedStats,
-// divergenceRanking) are consumed unchanged. "Group overview" stays until
-// 05-13 replaces it.
+// divergenceRanking) are consumed unchanged. The Phase 4 group overview is
+// replaced in place by the shelf dividers (05-13, D-03/D-16): head-to-head on
+// the D-18 overlap and the wildcard bin.
 
 const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four"];
 
@@ -74,16 +80,43 @@ export default async function AnalyticsPage() {
   });
 
   // Head-to-head: the six pairs on the D-18 overlap (genre / era / artist
-  // blend), ranked by score. Bridge and shared artists arrive in the next task.
+  // blend), ranked by score. Each pair also carries its bridge (the family
+  // each person over-indexes on against the other, from the same family
+  // shares as the radars) and the artists they both picked, with a cover.
+  const coverByArtist = new Map<string, string>();
+  for (const row of wallRows) {
+    if (row.artworkUrl && !coverByArtist.has(row.artistName)) {
+      coverByArtist.set(row.artistName, row.artworkUrl);
+    }
+  }
   const pairs = contributors
     .flatMap((ca, i) =>
-      contributors.slice(i + 1).map((cb) => ({
-        a: ca.initials,
-        b: cb.initials,
-        ...pairBreakdown(ca, cb),
-        bridge: { aMore: "", bMore: "" },
-        shared: [] as { artist: string; n: number; cover: string | null }[],
-      })),
+      contributors.slice(i + 1).map((cb, k) => {
+        const sharesA = sharesByPerson[i];
+        const sharesB = sharesByPerson[i + 1 + k];
+        let aMore: (typeof FAMILIES)[number] = FAMILIES[0];
+        let bMore: (typeof FAMILIES)[number] = FAMILIES[0];
+        for (const family of FAMILIES) {
+          const diff = sharesA[family] - sharesB[family];
+          if (diff > sharesA[aMore] - sharesB[aMore]) aMore = family;
+          if (diff < sharesA[bMore] - sharesB[bMore]) bMore = family;
+        }
+        const shared = Object.keys(ca.artistVector)
+          .filter((artist) => artist in cb.artistVector)
+          .map((artist) => ({
+            artist,
+            n: ca.artistVector[artist] + cb.artistVector[artist],
+            cover: coverByArtist.get(artist) ?? null,
+          }))
+          .sort((p, q) => q.n - p.n || p.artist.localeCompare(q.artist));
+        return {
+          a: ca.initials,
+          b: cb.initials,
+          ...pairBreakdown(ca, cb),
+          bridge: { aMore, bMore },
+          shared,
+        };
+      }),
     )
     .sort((p, q) => q.score - p.score)
     .map((pair, index) => ({ ...pair, rank: index + 1 }));
@@ -142,23 +175,9 @@ export default async function AnalyticsPage() {
         })}
       </section>
 
-      <section className="mt-12">
-        <h2 className="text-base font-semibold">Group overview</h2>
-        <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div>
-            <p className="mb-2 text-xs font-medium text-muted-foreground">
-              Who overlaps most (pairwise taste similarity)
-            </p>
-            <HeadToHead people={people} pairs={pairs} />
-          </div>
-          <div>
-            <p className="mb-2 text-xs font-medium text-muted-foreground">
-              The wildcard (furthest from the group average)
-            </p>
-            <WildcardRanking ranking={ranking} />
-          </div>
-        </div>
-      </section>
+      <HeadToHead people={people} pairs={pairs}>
+        <WildcardBin ranking={ranking} />
+      </HeadToHead>
     </main>
   );
 }
