@@ -56,12 +56,26 @@ export function catalogueNumber(n: number): string {
   return `WMT ${String(n).padStart(3, "0")}`;
 }
 
+// Fixed table, not toLocaleDateString: ICU renders September as "Sept" in
+// en-GB, and the sleeve date label must read the same in every environment.
+export const MONTHS = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
+
 function monthYear(dateMs: number): string {
   const d = new Date(dateMs);
-  const month = d
-    .toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })
-    .toUpperCase();
-  return `${month} ${d.getUTCFullYear()}`;
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 function fallbackTitle(n: number, dateMs: number | null): string {

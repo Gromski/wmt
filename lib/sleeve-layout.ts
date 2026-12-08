@@ -3,7 +3,7 @@
 // components/sleeve/sleeve-cache.ts consumes these, and the tests run bare
 // under tsx, so imports stay relative.
 
-import { catalogueNumber, deriveSleeveTitle } from "./sleeve-title";
+import { catalogueNumber, deriveSleeveTitle, MONTHS } from "./sleeve-title";
 import { type YearColors, yearColors } from "./year-colors";
 
 export type SleeveTrack = {
@@ -55,21 +55,6 @@ export const STRIP = 4;
 export const SPINE_X = MOSAIC;
 export const FOOTER_Y = MOSAIC;
 export const MOSAIC_CAPACITY = MOSAIC_TILES * MOSAIC_TILES;
-
-const MONTHS = [
-  "JAN",
-  "FEB",
-  "MAR",
-  "APR",
-  "MAY",
-  "JUN",
-  "JUL",
-  "AUG",
-  "SEP",
-  "OCT",
-  "NOV",
-  "DEC",
-];
 
 function dateLabelFor(dateMs: number | null): string {
   if (dateMs === null) return "DATE TBD";
