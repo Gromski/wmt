@@ -64,6 +64,17 @@ app's Tailwind v4 `@theme` and shadcn variables in `app/globals.css`, replacing 
 Use `next/font/google` for Archivo, Archivo Narrow, Fraunces and Space Mono in the real app, not the
 sketch's `@import`.
 
+### Person scope and responsive containers (from 004/005)
+```css
+/* Any element tied to one person sets --c / --on; children read them */
+.p-MW { --c: var(--ink-mw); --on: #f3ecdf; } .p-JG { --c: var(--ink-jg); --on: #f3ecdf; }
+.p-JS { --c: var(--ink-js); --on: #1c1a16; } .p-IT { --c: var(--ink-it); --on: #f3ecdf; }
+/* Respond to the content column, not the window */
+#viewport { container-type: inline-size; }
+@container (max-width: 640px) { /* phone layout */ }
+```
+Breakpoints used: 640 (phone), 760 (top bar wraps), 900/980 (two columns become one).
+
 ## HTML Structures
 ```html
 <header class="masthead">            <!-- flex, space-between, border-bottom 2px ink -->
@@ -81,5 +92,5 @@ sketch's `@import`.
 - Large radii or soft blurred-only shadows. Shadows should feel printed and offset.
 
 ## Origin
-Synthesized from sketches: 001, 002 (theme shared by all sketches)
+Synthesized from sketches: 001, 002 (theme shared by all sketches); person-scope and container-query patterns from 004, 005
 Source files available in: sources/themes/, sources/001-sleeve-identity/, sources/002-browse-sessions/
