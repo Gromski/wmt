@@ -26,6 +26,12 @@ const signUpSchema = signInSchema.extend({
 
 type Mode = "sign-in" | "sign-up";
 
+// Shop input: 44px, 1.5px ink border, 4px radius. Focus uses the global 2px outline.
+const inputClass =
+  "h-11 w-full rounded-[4px] border-[1.5px] border-input bg-card px-3 text-base";
+const labelClass =
+  "font-condensed text-[12px] font-bold uppercase tracking-[2px]";
+
 export default function SignInPage() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("sign-in");
@@ -97,6 +103,9 @@ export default function SignInPage() {
 
   return (
     <main className="mx-auto mt-16 max-w-[400px] px-6">
+      <h1 className="mb-4 text-[28px] font-black uppercase leading-tight tracking-[-0.02em]">
+        Staff entrance
+      </h1>
       <Card>
         <CardHeader>
           <CardTitle>{isSignIn ? "Sign in" : "Create account"}</CardTitle>
@@ -110,7 +119,7 @@ export default function SignInPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {!isSignIn && (
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="name" className="text-sm font-medium">
+                <label htmlFor="name" className={labelClass}>
                   Name
                 </label>
                 <input
@@ -120,13 +129,13 @@ export default function SignInPage() {
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className={inputClass}
                 />
               </div>
             )}
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-sm font-medium">
+              <label htmlFor="email" className={labelClass}>
                 Email
               </label>
               <input
@@ -136,12 +145,12 @@ export default function SignInPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className={inputClass}
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="password" className="text-sm font-medium">
+              <label htmlFor="password" className={labelClass}>
                 Password
               </label>
               <input
@@ -152,7 +161,7 @@ export default function SignInPage() {
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className={inputClass}
               />
             </div>
 

@@ -7,15 +7,15 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-// CR-04: App hard-codes dark mode via className="dark" on <html>; no ThemeProvider
-// is mounted. Passing theme="dark" directly ensures Sonner always renders in dark
-// mode rather than falling back to "system" (which could contradict the forced-dark class).
+// Follows the active day/night theme (next-themes) and renders toasts as printed panels.
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { resolvedTheme = "system" } = useTheme();
   return (
     <Sonner
-      theme="dark"
+      theme={resolvedTheme as ToasterProps["theme"]}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
@@ -26,15 +26,15 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--normal-bg": "var(--card)",
+          "--normal-text": "var(--card-foreground)",
+          "--normal-border": "var(--foreground)",
+          "--border-radius": "4px",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast",
+          toast: "cn-toast border-2 shadow-chip font-sans",
         },
       }}
       {...props}
