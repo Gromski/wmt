@@ -29,3 +29,4 @@ label-house frame.
 | 002 | browse-sessions | How to browse 33 sessions; does 3D earn it? | B: 3D crate | browse, threejs, catalogue, search |
 | 003 | crate-dig | Three crates + year dividers; how real artwork sits on label-house sleeves | A: Mosaic | browse, threejs, crate, artwork, dividers |
 | 004 | session-release | What should opening a single session feel like? | C: On the turntable | session, release, tracklist, gatefold, turntable |
+| 005 | analytics | How should "who each person is as a picker" look in the record-shop style? | A: Staff picks shelf (+ spider charts) | analytics, profiles, head-to-head, trivia, over-time |

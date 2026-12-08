@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 005 — Who each person is as a picker · WMT</title>
+<link rel="stylesheet" href="../themes/default.css">
+<script src="../themes/wmt-data.js?v=4"></script>
+<script src="../themes/wmt-artwork.js?v=1"></script>
+<script src="../themes/sleeves.js?v=4"></script>
+<script src="../themes/mosaic.js?v=1"></script>
+<script src="../themes/toolbar.js?v=4"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-display); padding-top: 52px; transition: background .2s, color .2s; overflow-x: hidden; }
+  #variant-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 8px 16px; display: flex; gap: 8px; align-items: center; font-family: system-ui; overflow-x: auto; }
+  #variant-nav .sketch-name { font: 700 12px var(--font-mono); margin-right: 12px; color: var(--color-text-muted); white-space: nowrap; }
+  .variant-tab { background: transparent; border: 1px solid var(--color-border); color: var(--color-text); border-radius: 999px; padding: 6px 14px; font: 600 13px system-ui; cursor: pointer; transition: all .15s ease; white-space: nowrap; }
+  .variant-tab:hover { border-color: var(--color-text); }
+  .variant-tab.active { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
+  .variant { display: none; }
+  .variant.active { display: block; }
+  #viewport { transition: max-width .2s ease; container-type: inline-size; }
+
+  /* ---------- Shared chrome ---------- */
+  .topbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 32px; padding: 14px 0 10px; border-bottom: 2px solid var(--color-text); }
+  .topbar .brand { font: 900 20px/1 var(--font-display); text-transform: uppercase; letter-spacing: -.5px; margin-right: auto; text-decoration: none; color: inherit; }
+  .topbar .brand small { display: block; font: italic 400 12px var(--font-serif); color: var(--color-text-muted); text-transform: none; letter-spacing: 0; margin-top: 3px; }
+  .who-filter { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .who-filter .lbl { font: 700 10px var(--font-condensed); letter-spacing: 2px; color: var(--color-text-muted); margin-right: 4px; }
+  .chip { border: 1.5px solid var(--color-text); background: var(--color-surface); color: var(--color-text); padding: 6px 10px; font: 700 12px var(--font-display); cursor: pointer; transition: all .15s; }
+  .chip:hover { background: var(--color-surface-2); }
+  .chip.on { background: var(--color-text); color: var(--color-bg); }
+  .chip.p.on { background: var(--c); color: var(--on); border-color: var(--color-text); }
+  .chip .sw { display: inline-block; width: 9px; height: 9px; background: var(--c); margin-right: 5px; vertical-align: 0; }
+  .btn { border: 1.5px solid var(--color-text); background: var(--color-text); color: var(--color-bg); padding: 9px 14px; font: 700 13px var(--font-display); cursor: pointer; transition: all .15s; }
+  .btn.ghost { background: transparent; color: var(--color-text); }
+  .btn:hover { transform: translateY(-1px); box-shadow: 3px 3px 0 var(--color-accent); }
+  .cat { font: 11px var(--font-mono); color: var(--color-text-muted); letter-spacing: .3px; }
+  .who-chip { display: inline-block; font: 800 10px var(--font-display); color: #f3ecdf; background: var(--c); padding: 3px 6px; cursor: pointer; }
+  .who-chip.JS { color: #1c1a16; }
+  .p-MW { --c: var(--ink-mw); --on: #f3ecdf; }
+  .p-JG { --c: var(--ink-jg); --on: #f3ecdf; }
+  .p-JS { --c: var(--ink-js); --on: #1c1a16; }
+  .p-IT { --c: var(--ink-it); --on: #f3ecdf; }
+  .art { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--c, var(--color-surface-2)); }
+  .noart { display: grid; place-items: center; width: 100%; aspect-ratio: 1; background: var(--c, var(--color-surface-2)); color: var(--on, var(--color-text)); font: 800 10px var(--font-display); }
+  .sec-h { font: 900 13px var(--font-display); text-transform: uppercase; letter-spacing: 2px; border-bottom: 2px solid var(--color-text); padding-bottom: 6px; margin: 34px 0 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .sec-h span { font: 11px var(--font-mono); letter-spacing: 0; text-transform: none; color: var(--color-text-muted); }
+  select.pick { font: 700 13px var(--font-display); padding: 6px 8px; border: 1.5px solid var(--color-text); background: var(--color-surface); color: var(--color-text); cursor: pointer; }
+  [data-act], [data-pair], .clicky { cursor: pointer; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--color-text); color: var(--color-bg); padding: 10px 16px; font: 600 13px var(--font-display); opacity: 0; transition: all .25s; z-index: 9500; pointer-events: none; max-width: 90vw; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  svg text { font-family: var(--font-mono); fill: var(--color-text); }
+  .f-ink { fill: var(--color-text); } .s-ink { stroke: var(--color-text); fill: none; }
+  .f-c { fill: var(--c); } .s-c { stroke: var(--c); fill: none; }
+  .f-paper { fill: var(--color-surface); } .s-muted { stroke: var(--color-border); fill: none; }
+  .t-muted { fill: var(--color-text-muted) !important; }
+  @container (max-width: 760px) { .topbar { margin: 0 16px; } .who-filter { flex: 1 1 100%; } }
+
+  /* ================= A: Staff picks shelf ================= */
+  .shop { padding: 22px 32px 70px; max-width: 1320px; margin: 0 auto; }
+  .shop-sign { display: flex; align-items: end; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; }
+  .shop-sign h1 { margin: 0; font: 900 clamp(34px, 6cqi, 72px)/.9 var(--font-display); text-transform: uppercase; letter-spacing: -2px; background: var(--color-text); color: var(--color-bg); padding: 10px 16px 6px; box-shadow: 6px 6px 0 var(--color-accent); }
+  .shop-sign p { margin: 0; font: italic 18px/1.35 var(--font-serif); max-width: 46ch; }
+  .staff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
+  .staff.one { grid-template-columns: minmax(0, 720px); }
+  .card { background: var(--color-surface); border: 2px solid var(--color-text); box-shadow: 6px 6px 0 var(--color-text); position: relative; }
+  .card-top { background: var(--c); color: var(--on); padding: 12px 16px 10px; display: flex; justify-content: space-between; align-items: start; gap: 10px; border-bottom: 2px solid var(--color-text); }
+  .card-top .sp { font: 700 10px var(--font-condensed); letter-spacing: 3px; }
+  .card-top h2 { margin: 2px 0 0; font: 900 clamp(24px, 3cqi, 34px)/1 var(--font-display); text-transform: uppercase; letter-spacing: -1px; }
+  .tag-price { background: var(--color-surface); color: var(--color-text); border: 1.5px solid var(--color-text); padding: 5px 10px 5px 18px; font: 800 12px var(--font-display); position: relative; white-space: nowrap; transform: rotate(3deg); }
+  .tag-price::before { content: ""; position: absolute; left: 6px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; border: 1.5px solid var(--color-text); }
+  .tag-price small { display: block; font: 9px var(--font-mono); color: var(--color-text-muted); }
+  .shape-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: end; }
+  .shape svg { display: block; width: 100%; height: auto; }
+  .shape svg text { font-family: var(--font-mono); fill: var(--color-text-muted); }
+  .lab-k { font-weight: 400; text-transform: none; letter-spacing: 0; opacity: .8; }
+  @container (max-width: 640px) { .shape-row { grid-template-columns: 1fr; } .shape { max-width: 320px; } }
+  .card-body { padding: 14px 16px 16px; display: grid; gap: 14px; }
+  .note { font: italic 18px/1.4 var(--font-serif); margin: 0; transform: rotate(-.4deg); padding: 10px 12px; background: var(--color-bg); border-left: 5px solid var(--c); }
+  .note b { font-style: normal; font-weight: 700; }
+  .lab { font: 700 10px var(--font-condensed); letter-spacing: 2px; color: var(--color-text-muted); margin-bottom: 6px; text-transform: uppercase; }
+  .sleeves { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .slv { cursor: pointer; transition: transform .15s; min-width: 0; }
+  .slv .frame { box-shadow: 3px 3px 0 var(--color-text); border: 1.5px solid var(--color-text); position: relative; }
+  .slv .frame::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--c); }
+  .slv:hover { transform: translateY(-3px) rotate(-1.5deg); }
+  .slv b { display: block; font: 700 11px/1.15 var(--font-display); margin-top: 6px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .slv span { font: 10px var(--font-mono); color: var(--color-text-muted); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stag { font: 700 12px var(--font-display); border: 1.5px solid var(--color-text); padding: 3px 8px 3px 16px; position: relative; background: var(--color-surface); }
+  .stag::before { content: ""; position: absolute; left: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--color-text); }
+  .stag i { font: 10px var(--font-mono); font-style: normal; color: var(--color-text-muted); margin-left: 4px; }
+  .stag.sig { background: var(--c); color: var(--on); }
+  .stag.sig i { color: var(--on); opacity: .8; }
+  .era { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; align-items: end; height: 54px; }
+  .era div { background: var(--c); min-height: 2px; position: relative; }
+  .era-l { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; font: 9px var(--font-mono); color: var(--color-text-muted); text-align: center; margin-top: 3px; }
+  .stickers { position: absolute; right: -10px; top: 64px; display: flex; flex-direction: column; gap: 6px; align-items: end; pointer-events: none; }
+  .stk { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; text-align: center; font: 900 15px/1 var(--font-display); border: 2px solid var(--color-text); background: var(--color-accent); color: #f3ecdf; transform: rotate(var(--r, -8deg)); box-shadow: 2px 2px 0 var(--color-text); pointer-events: auto; padding: 4px; }
+  .stk small { display: block; font: 700 8px var(--font-condensed); letter-spacing: 1px; margin-top: 2px; }
+  .stk.y { background: #e3a512; color: #1c1a16; }
+  .stk.p { background: var(--color-surface); color: var(--color-text); }
+  .likely { font: 13px/1.4 var(--font-display); border-top: 1.5px dashed var(--color-border); padding-top: 10px; }
+  .likely b { font: 700 10px var(--font-condensed); letter-spacing: 2px; display: block; color: var(--color-text-muted); }
+  .likely em { font: italic 16px var(--font-serif); }
+  .card .foot { font: 11px var(--font-mono); color: var(--color-text-muted); }
+  .card-body.with-st { padding-right: 76px; }
+  /* dividers */
+  .dividers { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+  .divider { background: var(--color-surface-2); border: 2px solid var(--color-text); padding: 30px 18px 16px; position: relative; margin-top: 26px; box-shadow: 6px 6px 0 var(--color-text); }
+  .divider .tab { position: absolute; top: -30px; left: 18px; height: 30px; border: 2px solid var(--color-text); border-bottom: 0; font: 900 14px var(--font-display); text-transform: uppercase; display: flex; }
+  .divider .tab span { padding: 6px 12px; }
+  .iflike { font: 900 clamp(20px, 2.6cqi, 30px)/1.1 var(--font-display); margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .iflike select { font: 900 inherit/1 var(--font-display); }
+  .overlap-big { font: 900 64px/1 var(--font-display); letter-spacing: -3px; }
+  .overlap-big small { font: 12px var(--font-mono); letter-spacing: 0; color: var(--color-text-muted); display: block; }
+  .parts { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; font: 11px var(--font-mono); margin: 10px 0; max-width: 360px; }
+  .parts .bar { height: 8px; background: var(--color-surface); border: 1px solid var(--color-text); }
+  .parts .bar i { display: block; height: 100%; background: var(--color-text); }
+  .bridge { font: italic 16px/1.45 var(--font-serif); margin: 8px 0; }
+  .mini-slv { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .mini-slv > div { width: 52px; }
+  .mini-slv b { display: block; font: 700 9.5px/1.1 var(--font-display); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pairlist { display: grid; gap: 8px; }
+  .pairrow { display: grid; grid-template-columns: 70px 1fr 52px; gap: 10px; align-items: center; border: 1.5px solid var(--color-text); background: var(--color-surface); padding: 6px 10px; transition: all .15s; }
+  .pairrow:hover { transform: translateX(3px); box-shadow: -3px 3px 0 var(--color-text); }
+  .pairrow.on { background: var(--color-text); color: var(--color-bg); }
+  .pairrow .pp { display: flex; gap: 2px; }
+  .pairrow .meter { height: 8px; background: var(--color-surface-2); }
+  .pairrow .meter i { display: block; height: 100%; background: currentColor; }
+  .pairrow .pc { font: 700 14px var(--font-mono); text-align: right; }
+  .wbin { border: 2px dashed var(--color-text); padding: 14px 16px; margin-top: 26px; background: var(--color-surface); }
+  .wbin h3 { margin: 0 0 4px; font: 900 18px var(--font-display); text-transform: uppercase; }
+  .wbin ol { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .wbin li { display: grid; grid-template-columns: 22px 34px 1fr auto; gap: 8px; align-items: center; font: 700 14px var(--font-display); }
+  .wbin li .n { font: 700 12px var(--font-mono); }
+  .wbin li .d { font: 11px var(--font-mono); color: var(--color-text-muted); }
+  /* year shelf */
+  .yshelf { display: grid; grid-template-columns: repeat(6, minmax(150px, 1fr)); gap: 0; overflow-x: auto; border-bottom: 10px solid var(--color-surface-2); box-shadow: 0 6px 0 var(--color-text); padding-top: 26px; }
+  .ycol { border-left: 1.5px solid var(--color-text); padding: 0 8px 10px; position: relative; min-width: 150px; }
+  .ycol:last-child { border-right: 1.5px solid var(--color-text); }
+  .ytab { position: absolute; top: -26px; left: 8px; padding: 4px 10px; font: 900 14px var(--font-display); border: 2px solid var(--color-text); border-bottom: 0; }
+  .yspine { display: grid; grid-template-columns: 8px 1fr; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--color-border); }
+  .yspine > i { background: var(--c); }
+  .yspine b { font: 800 12px/1.15 var(--font-display); display: block; }
+  .yspine em { font: italic 13px var(--font-serif); }
+  .yspine .cat { font-size: 10px; }
+  .ycovers { display: flex; gap: 3px; margin-top: 4px; }
+  .ycovers > * { width: 24px; flex: none; }
+  .ycovers img:hover, .ycovers .noart:hover { outline: 2px solid var(--color-text); }
+  .trend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+  .trend div { border-top: 5px solid var(--c); padding-top: 6px; font: italic 15px/1.35 var(--font-serif); }
+  .trend b { font: 800 13px var(--font-display); font-style: normal; display: block; }
+  /* sticker wall */
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
+  .tri { background: var(--color-surface); border: 2px solid var(--color-text); padding: 12px 14px; position: relative; transform: rotate(var(--r, 0deg)); transition: transform .15s, box-shadow .15s; }
+  .tri:hover { transform: rotate(0) translateY(-3px); box-shadow: 5px 5px 0 var(--color-text); }
+  .tri .big { font: 900 38px/1 var(--font-display); letter-spacing: -1.5px; }
+  .tri .hd { font: 800 14px/1.2 var(--font-display); margin: 4px 0; }
+  .tri p { font: italic 14px/1.4 var(--font-serif); margin: 4px 0 0; }
+  .tri .dot { position: absolute; top: -9px; right: 10px; width: 18px; height: 18px; border-radius: 50%; background: var(--c, var(--color-accent)); border: 2px solid var(--color-text); }
+  @container (max-width: 980px) { .staff { grid-template-columns: 1fr; } .dividers { grid-template-columns: 1fr; } .trend { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @container (max-width: 640px) {
+    .shop { padding: 16px 14px 60px; }
+    .shop-sign h1 { font-size: 34px; }
+    .shop-sign p { font-size: 15px; }
+    .sleeves { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sleeves .slv:nth-child(n+4) { display: none; }
+    .stickers { position: static; flex-direction: row; justify-content: start; padding: 0 16px; margin-top: -4px; }
+    .stk { width: 64px; height: 64px; font-size: 13px; }
+    .card-body.with-st { padding-right: 16px; }
+    .card-top h2 { font-size: 24px; }
+    .note { font-size: 16px; }
+    .overlap-big { font-size: 48px; }
+    .iflike { font-size: 20px; }
+    .trend { grid-template-columns: 1fr; }
+    .yshelf { grid-template-columns: repeat(6, 160px); }
+  }
+
+  /* ================= B: Music paper ================= */
+  .paper { max-width: 1280px; padding: 18px 32px 70px; margin: 0 auto; }
+  .mast { border-bottom: 6px double var(--color-text); padding-bottom: 6px; }
+  .mast-ears { display: flex; justify-content: space-between; font: 11px var(--font-mono); color: var(--color-text-muted); border-bottom: 1.5px solid var(--color-text); padding-bottom: 4px; gap: 10px; }
+  .mast h1 { margin: 2px 0 0; font: 900 clamp(48px, 13cqi, 176px)/.82 var(--font-display); text-transform: uppercase; letter-spacing: -.05em; color: var(--color-accent); text-align: center; -webkit-text-stroke: 2px var(--color-text); paint-order: stroke fill; }
+  .mast .strap { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font: 700 11px var(--font-condensed); letter-spacing: 3px; text-transform: uppercase; margin-top: 6px; }
+  .nums { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 2px solid var(--color-text); }
+  .nums div { padding: 12px 10px; border-right: 1.5px solid var(--color-text); }
+  .nums div:last-child { border-right: 0; }
+  .nums b { display: block; font: 900 clamp(30px, 4.6cqi, 58px)/.9 var(--font-display); letter-spacing: -2px; }
+  .nums span { font: 700 10px var(--font-condensed); letter-spacing: 2px; text-transform: uppercase; }
+  .row { display: grid; gap: 0; border-bottom: 2px solid var(--color-text); }
+  .row > * { padding: 18px 18px 20px; border-right: 1.5px solid var(--color-text); min-width: 0; }
+  .row > *:last-child { border-right: 0; }
+  .row > *:first-child { padding-left: 0; }
+  .row > *:last-child { padding-right: 0; }
+  .r-feature { grid-template-columns: 2fr 1fr; }
+  .r-half { grid-template-columns: 1fr 1fr; }
+  .kicker { font: 700 11px var(--font-condensed); letter-spacing: 3px; text-transform: uppercase; background: var(--color-text); color: var(--color-bg); display: inline-block; padding: 3px 8px; }
+  .hl { font: 900 clamp(36px, 6.4cqi, 84px)/.86 var(--font-display); text-transform: uppercase; letter-spacing: -.04em; margin: 10px 0 10px; }
+  .hl em { font: italic 400 .8em var(--font-serif); text-transform: none; letter-spacing: -.02em; color: var(--c); }
+  .standfirst { font: italic 20px/1.35 var(--font-serif); margin: 0 0 14px; max-width: 60ch; }
+  .byline { font: 10px var(--font-mono); color: var(--color-text-muted); margin-bottom: 12px; text-transform: uppercase; }
+  .cols { columns: 3 210px; column-gap: 22px; column-rule: 1px solid var(--color-border); font: 15px/1.5 var(--font-serif); }
+  .cols p { margin: 0 0 10px; }
+  .cols p:first-child::first-letter { font: 900 54px/.8 var(--font-display); float: left; margin: 4px 6px 0 0; color: var(--c); }
+  .pull { break-inside: avoid; font: 900 22px/1.05 var(--font-display); text-transform: uppercase; border-top: 4px solid var(--color-text); border-bottom: 4px solid var(--color-text); padding: 10px 0; margin: 6px 0 14px; letter-spacing: -.5px; }
+  .pull::before { content: "“"; color: var(--color-accent); }
+  .wrank { break-inside: avoid; margin: 4px 0 12px; display: grid; gap: 5px; font-family: var(--font-display); }
+  .wrank div { display: grid; grid-template-columns: 18px 58px 1fr 44px; gap: 6px; align-items: center; font: 700 13px var(--font-display); }
+  .wrank i { display: block; height: 12px; background: var(--c); border: 1.5px solid var(--color-text); }
+  .wrank s { text-decoration: none; font: 11px var(--font-mono); text-align: right; }
+  .col-h { font: 900 26px/1 var(--font-display); text-transform: uppercase; letter-spacing: -1px; border-bottom: 4px solid var(--color-text); padding-bottom: 6px; margin: 0 0 10px; }
+  .col-h small { display: block; font: italic 400 14px var(--font-serif); text-transform: none; letter-spacing: 0; color: var(--color-text-muted); margin-top: 4px; }
+  .gossip { list-style: none; padding: 0; margin: 0; font: 14.5px/1.45 var(--font-serif); }
+  .gossip li { padding: 8px 0; border-bottom: 1px solid var(--color-border); }
+  .gossip li:hover { background: var(--color-surface); }
+  .gossip b { font: 900 13px var(--font-display); text-transform: uppercase; letter-spacing: .3px; }
+  .gossip .n { font: 10px var(--font-mono); color: var(--color-text-muted); }
+  .lineup { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 2px solid var(--color-text); }
+  .lineup > div { padding: 16px 14px 18px; border-right: 1.5px solid var(--color-text); transition: opacity .2s; min-width: 0; }
+  .lineup > div:first-child { padding-left: 0; } .lineup > div:last-child { border-right: 0; padding-right: 0; }
+  .lineup .dim { opacity: .28; }
+  .lu-head { background: var(--c); color: var(--on); padding: 10px 12px; position: relative; overflow: hidden; min-height: 116px; }
+  .lu-head .ini { position: absolute; right: -6px; bottom: -22px; font: 900 96px/1 var(--font-display); opacity: .25; letter-spacing: -4px; }
+  .lu-head b { font: 900 26px/.95 var(--font-display); text-transform: uppercase; display: block; letter-spacing: -1px; }
+  .lu-head em { font: italic 15px var(--font-serif); }
+  .lu-head .cat { color: var(--on); opacity: .8; }
+  .lu-q { font: italic 16px/1.35 var(--font-serif); margin: 12px 0; }
+  .lu-list { margin: 0; padding: 0; list-style: none; counter-reset: c; font: 700 13px/1.3 var(--font-display); }
+  .lu-list li { counter-increment: c; display: grid; grid-template-columns: 20px 1fr auto; gap: 4px; padding: 3px 0; border-bottom: 1px dotted var(--color-border); }
+  .lu-list li::before { content: counter(c); font: 11px var(--font-mono); color: var(--color-text-muted); }
+  .lu-list span { font: 11px var(--font-mono); color: var(--color-text-muted); }
+  .chart { width: 100%; border-collapse: collapse; font-family: var(--font-display); }
+  .chart th { font: 700 9px var(--font-condensed); letter-spacing: 1.5px; text-align: left; border-bottom: 2px solid var(--color-text); padding: 4px 4px; text-transform: uppercase; }
+  .chart td { border-bottom: 1px solid var(--color-text); padding: 5px 4px; vertical-align: middle; }
+  .chart tr.r:hover td { background: var(--color-surface); }
+  .chart .pos { font: 900 26px/1 var(--font-display); width: 40px; letter-spacing: -1px; }
+  .chart .ar { width: 40px; } .chart .ar > * { width: 36px; border: 1px solid var(--color-text); }
+  .chart .nm b { font: 800 14px/1.1 var(--font-display); display: block; }
+  .chart .nm em { font: italic 12px var(--font-serif); color: var(--color-text-muted); }
+  .chart .num { font: 700 13px var(--font-mono); text-align: center; }
+  .chart .who { white-space: nowrap; }
+  .chart th.num { font: 700 9px var(--font-condensed); }
+  .chart-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+  .poster { background: var(--color-surface-2); border: 3px solid var(--color-text); padding: 14px; text-align: center; position: relative; }
+  .poster .top { font: 700 11px var(--font-condensed); letter-spacing: 4px; text-transform: uppercase; }
+  .poster .bout { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin: 10px 0; }
+  .corner { background: var(--c); color: var(--on); padding: 10px 8px; border: 2px solid var(--color-text); min-width: 0; }
+  .corner select { width: 100%; background: transparent; color: inherit; border: 0; font: 900 clamp(20px, 3.2cqi, 34px)/1 var(--font-display); text-transform: uppercase; text-align: center; cursor: pointer; letter-spacing: -1px; }
+  .corner select option { color: #1c1a16; }
+  .corner em { display: block; font: italic 14px var(--font-serif); }
+  .vs { font: 900 40px/1 var(--font-display); font-style: italic; }
+  .tape { width: 100%; border-collapse: collapse; font: 13px var(--font-display); }
+  .tape td { padding: 5px 4px; border-bottom: 1px solid var(--color-text); }
+  .tape td:nth-child(1) { text-align: right; font-weight: 800; width: 38%; }
+  .tape td:nth-child(2) { text-align: center; font: 700 9px var(--font-condensed); letter-spacing: 1.5px; text-transform: uppercase; color: var(--color-text-muted); width: 24%; }
+  .tape td:nth-child(3) { text-align: left; font-weight: 800; width: 38%; }
+  .tape .win { text-decoration: underline 3px var(--color-accent); text-underline-offset: 3px; }
+  .score { font: 900 54px/1 var(--font-display); letter-spacing: -2px; }
+  .score small { display: block; font: 11px var(--font-mono); letter-spacing: 0; color: var(--color-text-muted); }
+  .poster .shared { font: italic 14px/1.4 var(--font-serif); margin-top: 10px; }
+  .multiples { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .mult h4 { margin: 0 0 4px; font: 900 15px var(--font-display); text-transform: uppercase; border-bottom: 4px solid var(--c); padding-bottom: 4px; }
+  .mult p { font: italic 14px/1.35 var(--font-serif); margin: 6px 0 0; }
+  .mult.dim { opacity: .28; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 11px var(--font-mono); margin-bottom: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend svg { border: 1px solid var(--color-text); }
+  @container (max-width: 980px) {
+    .r-feature, .r-half { grid-template-columns: 1fr; }
+    .row > * { border-right: 0; padding-left: 0; padding-right: 0; border-bottom: 1.5px solid var(--color-text); }
+    .row > *:last-child { border-bottom: 0; }
+    .lineup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lineup > div { padding: 14px 10px; } .lineup > div:nth-child(2) { border-right: 0; padding-right: 0; } .lineup > div:nth-child(3) { padding-left: 0; }
+    .multiples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container (max-width: 640px) {
+    .paper { padding: 12px 14px 60px; }
+    .mast h1 { -webkit-text-stroke: 1.2px var(--color-text); }
+    .mast-ears .hide-s { display: none; }
+    .nums { grid-template-columns: repeat(3, 1fr); }
+    .nums div:nth-child(3) { border-right: 0; }
+    .nums div:nth-child(n+4) { border-top: 1.5px solid var(--color-text); }
+    .standfirst { font-size: 17px; }
+    .lineup { grid-template-columns: 1fr; }
+    .lineup > div { padding: 14px 0 !important; border-right: 0; border-bottom: 1.5px solid var(--color-text); }
+    .chart .hide-s { display: none; }
+    .chart .pos { font-size: 20px; width: 28px; }
+    .poster .bout { grid-template-columns: 1fr; }
+    .vs { font-size: 28px; }
+    .multiples { grid-template-columns: 1fr; }
+  }
+
+  /* ================= C: Restyled charts ================= */
+  .an { max-width: 1180px; padding: 22px 32px 70px; margin: 0 auto; }
+  .an h1 { font: 900 clamp(32px, 5cqi, 56px)/1 var(--font-display); text-transform: uppercase; letter-spacing: -2px; margin: 0; }
+  .an .sub { font: italic 17px var(--font-serif); color: var(--color-text-muted); margin: 6px 0 0; }
+  .an h2 { font: 900 13px var(--font-display); text-transform: uppercase; letter-spacing: 2px; border-bottom: 2px solid var(--color-text); padding-bottom: 6px; margin: 36px 0 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .an h2 span { font: 11px var(--font-mono); letter-spacing: 0; text-transform: none; color: var(--color-text-muted); }
+  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .pnl { background: var(--color-surface); border: 2px solid var(--color-text); box-shadow: 6px 6px 0 var(--color-text); padding: 14px 16px; min-width: 0; }
+  .pnl .lab { margin-bottom: 8px; }
+  .pnl h3 { margin: 0 0 10px; font: 900 22px var(--font-display); text-transform: uppercase; letter-spacing: -.5px; display: flex; align-items: center; gap: 8px; }
+  .pnl h3 i { width: 16px; height: 16px; background: var(--c); border: 1.5px solid var(--color-text); }
+  .pnl svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .pnl svg.heat { max-width: 340px; margin: 0 auto; }
+  .heat rect.cell { cursor: pointer; transition: opacity .15s; }
+  .heat g.hc:hover rect.cell { stroke: var(--color-accent); stroke-width: 3; }
+  .pairdetail { margin-top: 10px; font: italic 15px/1.4 var(--font-serif); border-top: 1.5px dashed var(--color-border); padding-top: 10px; }
+  .pairdetail b { font: 800 13px var(--font-display); font-style: normal; }
+  .prof { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; }
+  .prof .full { grid-column: 1 / -1; }
+  .wrapped { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .wcard { border: 2px solid var(--color-text); background: var(--color-surface); box-shadow: 6px 6px 0 var(--color-text); }
+  .wcard .wt { background: var(--c); color: var(--on); padding: 10px 12px; border-bottom: 2px solid var(--color-text); font: 900 20px var(--font-display); text-transform: uppercase; }
+  .wcard .wt small { display: block; font: 10px var(--font-mono); text-transform: none; opacity: .85; }
+  .wcard dl { margin: 0; padding: 10px 12px; display: grid; gap: 8px; }
+  .wcard dt { font: 700 9.5px var(--font-condensed); letter-spacing: 2px; text-transform: uppercase; color: var(--color-text-muted); }
+  .wcard dd { margin: 0; font: 800 15px/1.2 var(--font-display); }
+  .wcard dd em { font: italic 400 13px var(--font-serif); display: block; color: var(--color-text-muted); }
+  .wcard .cnts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--color-text); }
+  .wcard .cnts div { padding: 8px 6px; text-align: center; border-right: 1px solid var(--color-text); font: 900 22px/1 var(--font-display); }
+  .wcard .cnts div:last-child { border-right: 0; }
+  .wcard .cnts small { display: block; font: 9px var(--font-mono); color: var(--color-text-muted); margin-top: 3px; }
+  .tlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 2px solid var(--color-text); background: var(--color-surface); }
+  .tlist > div { padding: 12px 14px; border-right: 1px solid var(--color-text); border-bottom: 1px solid var(--color-text); transition: background .15s; }
+  .tlist > div:hover { background: var(--color-surface-2); }
+  .tlist b { font: 900 26px/1 var(--font-display); letter-spacing: -1px; display: block; }
+  .tlist span { font: 700 13px/1.3 var(--font-display); display: block; margin-top: 4px; }
+  .tlist em { font: italic 13.5px/1.35 var(--font-serif); color: var(--color-text-muted); display: block; margin-top: 2px; }
+  .ser { transition: opacity .2s; }
+  .ser.dim { opacity: .15; }
+  @container (max-width: 980px) { .wrapped { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tlist { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container (max-width: 760px) { .g2 { grid-template-columns: 1fr; } }
+  @container (max-width: 640px) {
+    .an { padding: 16px 14px 60px; }
+    .prof { grid-template-columns: 1fr; }
+    .wrapped { grid-template-columns: 1fr; }
+    .tlist { grid-template-columns: 1fr; }
+    .pnl { box-shadow: 4px 4px 0 var(--color-text); padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="variant-nav">
+  <span class="sketch-name">005 · ANALYTICS</span>
+  <button class="variant-tab active" data-v="a">★ A: Staff picks shelf</button>
+  <button class="variant-tab" data-v="b">B: Music paper</button>
+  <button class="variant-tab" data-v="c">C: Restyled charts</button>
+</div>
+
+<div id="viewport">
+  <div class="topbar">
+    <a class="brand" href="../003-crate-dig/index.html">Warwick Massive Tunage<small>← back to the crates</small></a>
+    <div class="who-filter" id="who-filter"></div>
+  </div>
+  <section class="variant active" id="variant-a"></section>
+  <section class="variant" id="variant-b"></section>
+  <section class="variant" id="variant-c"></section>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="pat-defs"></defs></svg>
+<div class="toast" id="toast"></div>
+
+<script>
+  const S = WMT_SESSIONS;
+  const W = WMTSleeves;
+  const M = WMTMosaic;
+  const NAMES = WMT_CONTRIBUTORS;
+  const esc = W.esc;
+  const P = ["MW", "JG", "JS", "IT"];
+  const first = (w) => (NAMES[w] || w).split(" ")[0];
+  const SN = Object.fromEntries(S.map((s) => [s.n, s]));
+  const cat = (n) => `WMT ${String(n).padStart(3, "0")}`;
+  const yy = (y) => `’${String(Math.round(y)).slice(2)}`;
+  const mmss = (ms) => W.fmtDur(ms);
+  const YEARS = [2021, 2022, 2023, 2024, 2025, 2026];
+  const DECADES = [1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
+  let variant = "a";
+  let focus = null; // person filter (null = everyone)
+
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.classList.remove("show"), 1900);
+  }
+
+  // ---------- Genre clean-up + families ----------
+  const JUNK = new Set(["", "11", "all", "80s", "70s", "60s", "british", "united kingdom", "worldwide", "female vocalists", "drjazzmrfunkmusic"]);
+  const ALIAS = { "hip-hop/rap": "hip-hop", "r&b/soul": "r&b", rnb: "r&b", "singer/songwriter": "singer-songwriter", "funk_add_to_lidarr_batch_4": "funk", "dancehall reggae": "dancehall", alternative: "alternative rock", psychedelic: "psychedelic rock", "punk rock": "punk" };
+  const cleanGenre = (g) => { if (!g) return null; let k = g.toLowerCase().trim(); k = ALIAS[k] || k; return JUNK.has(k) ? null : k; };
+  const FAMS = [
+    { k: "soul", name: "Soul & funk", g: "soul|funk|disco|r&b|northern soul|disco funk|gospel|afrobeat" },
+    { k: "rock", name: "Rock", g: "rock|classic rock|progressive rock|psychedelic rock|hard rock|glam rock|indie|indie rock|britpop|post-punk|punk|garage rock|heavy metal|black metal|stoner rock|space rock|southern rock|gothic rock|madchester|rockabilly|zeuhl|neo-psychedelia|crossover|grunge|alternative rock" },
+    { k: "elec", name: "Electronic", g: "electronic|house|deep house|drum and bass|jungle|idm|techno|detroit techno|dubstep|broken beat|rave|chillout|bass|glitch hop|trip-hop|dance|ambient|downtempo|experimental" },
+    { k: "hiphop", name: "Hip-hop", g: "hip-hop|rap|beatbox" },
+    { k: "jazz", name: "Jazz", g: "jazz|acid jazz|smooth jazz|nu-jazz|instrumental" },
+    { k: "pop", name: "Pop & new wave", g: "pop|new wave|synthpop|indie pop|musicals|comedy|soundtrack" },
+    { k: "folk", name: "Folk & blues", g: "folk|singer-songwriter|blues|country|alt-country|spoken word|acoustic" },
+    { k: "world", name: "Reggae & world", g: "reggae|dub|dancehall|ska|calypso|salsa|cumbia|manguebeat|mpb|sertanejo|bossa nova|brazilian|african|world|french|corridos|welsh|japanese" },
+    { k: "other", name: "Other", g: "" },
+  ];
+  const FAM_OF = {};
+  FAMS.forEach((f) => f.g.split("|").filter(Boolean).forEach((g) => (FAM_OF[g] = f.k)));
+  const famOf = (g) => (g ? FAM_OF[g] || "other" : "other");
+  const FAMN = Object.fromEntries(FAMS.map((f) => [f.k, f.name]));
+
+  // ---------- Flatten ----------
+  const ALL = S.flatMap((s) => s.tracks.map((t) => ({ ...t, n: s.n, yr: +s.date.slice(0, 4), g2: cleanGenre(t.g), fam: famOf(cleanGenre(t.g)) })));
+  const norm = (x) => String(x || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\(.*?\)|\[.*?\]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const count = (arr) => { const m = {}; arr.forEach((x) => { if (x != null) m[x] = (m[x] || 0) + 1; }); return m; };
+  const sortE = (m) => Object.entries(m).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+  // Repeats: same title + artist in more than one session.
+  const REP = new Map();
+  ALL.forEach((t) => { const k = norm(t.t) + "|" + norm(t.a); (REP.get(k) || REP.set(k, []).get(k)).push(t); });
+  const REPEATS = [...REP.values()].filter((v) => new Set(v.map((x) => x.n)).size > 1).sort((a, b) => b.length - a.length || a[0].n - b[0].n);
+
+  // Who picked each artist (for group-unique + all-four).
+  const ARTISTS = {};
+  ALL.forEach((t) => { const a = (ARTISTS[t.a] ||= { by: {}, tracks: [] }); a.by[t.by] = (a.by[t.by] || 0) + 1; a.tracks.push(t); });
+  const GENRE_BY = {};
+  ALL.forEach((t) => { if (t.g2) (GENRE_BY[t.g2] ||= new Set()).add(t.by); });
+
+  // ---------- Per-person profile ----------
+  function profile(p) {
+    const r = ALL.filter((t) => t.by === p);
+    const genres = sortE(count(r.map((t) => t.g2)));
+    const fams = count(r.map((t) => t.fam));
+    const dec = count(r.filter((t) => t.y).map((t) => Math.floor(t.y / 10) * 10));
+    const artistsM = count(r.map((t) => t.a));
+    const top = sortE(artistsM).slice(0, 5).map(([a, c]) => ({ a, c, t: r.find((t) => t.a === a) }));
+    const withY = r.filter((t) => t.y).sort((a, b) => a.y - b.y);
+    const exclusive = sortE(artistsM).filter(([a]) => Object.keys(ARTISTS[a].by).length === 1);
+    const exclGenres = genres.filter(([g]) => GENRE_BY[g].size === 1).map(([g]) => g);
+    const repeats = REPEATS.filter((v) => v.some((t) => t.by === p));
+    const byYear = YEARS.map((y) => {
+      const ry = r.filter((t) => t.yr === y);
+      const ys = ry.filter((t) => t.y).map((t) => t.y);
+      return { y, n: ry.length, avg: ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : null, fams: count(ry.map((t) => t.fam)), tracks: ry };
+    });
+    const ages = withY.map((t) => t.yr - t.y);
+    return {
+      p, r, genres, fams, dec, top, exclusive, exclGenres, repeats, byYear,
+      sig: genres[0]?.[0] || "—",
+      oldest: withY[0], newest: withY.at(-1),
+      median: withY[withY.length >> 1]?.y,
+      longest: [...r].sort((a, b) => (b.d || 0) - (a.d || 0))[0],
+      shortest: r.filter((t) => t.d).sort((a, b) => a.d - b.d)[0],
+      tracks: r.length,
+      artists: Object.keys(artistsM).length,
+      sessions: new Set(r.map((t) => t.n)).size,
+      missed: S.filter((s) => !s.tracks.some((t) => t.by === p)).map((s) => s.n),
+      mins: Math.round(r.reduce((a, t) => a + (t.d || 0), 0) / 60000),
+      avgAge: ages.reduce((a, b) => a + b, 0) / ages.length,
+      fresh: ages.filter((a) => a <= 1).length,
+      leadOffs: S.filter((s) => s.tracks[0]?.by === p).length,
+    };
+  }
+  const PR = Object.fromEntries(P.map((p) => [p, profile(p)]));
+
+  // ---------- Similarity ----------
+  // Blend: 0.4 × genre-proportion cosine + 0.3 × decade-proportion cosine + 0.3 × artist-count cosine.
+  const WEIGHTS = { genre: 0.4, era: 0.3, artist: 0.3 };
+  const props = (m) => { const tot = Object.values(m).reduce((a, b) => a + b, 0) || 1; return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v / tot])); };
+  const cos = (a, b) => { let d = 0, na = 0, nb = 0; for (const k in a) { na += a[k] ** 2; if (b[k]) d += a[k] * b[k]; } for (const k in b) nb += b[k] ** 2; return na && nb ? d / Math.sqrt(na * nb) : 0; };
+  const VEC = Object.fromEntries(P.map((p) => [p, { g: props(count(PR[p].r.map((t) => t.g2))), d: props(PR[p].dec), a: count(PR[p].r.map((t) => t.a)) }]));
+  function pairStats(x, y) {
+    const g = cos(VEC[x].g, VEC[y].g), d = cos(VEC[x].d, VEC[y].d), a = cos(VEC[x].a, VEC[y].a);
+    const shared = Object.entries(ARTISTS).filter(([, v]) => v.by[x] && v.by[y]).map(([name, v]) => ({ a: name, t: v.tracks.find((t) => t.by === x) || v.tracks[0], n: v.by[x] + v.by[y] }))
+      .sort((p, q) => q.n - p.n);
+    // where they part: the family each over-indexes on vs the other
+    const fx = props(PR[x].fams), fy = props(PR[y].fams);
+    const diff = FAMS.filter((f) => f.k !== "other").map((f) => ({ k: f.k, d: (fx[f.k] || 0) - (fy[f.k] || 0) })).sort((p, q) => q.d - p.d);
+    return { x, y, g, d, a, score: WEIGHTS.genre * g + WEIGHTS.era * d + WEIGHTS.artist * a, shared, xMore: diff[0].k, yMore: diff.at(-1).k };
+  }
+  const PAIRS = [];
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) PAIRS.push(pairStats(P[i], P[j]));
+  PAIRS.sort((a, b) => b.score - a.score);
+  const pairOf = (x, y) => (x === y ? null : PAIRS.find((q) => (q.x === x && q.y === y) || (q.x === y && q.y === x)));
+  let PAIR = [PAIRS[0].x, PAIRS[0].y];
+
+  // Wildcard: 1 − cosine(profile, group centroid); profile = 0.5 genre share + 0.5 decade share (as lib/similarity.ts).
+  const pvec = (p) => { const v = {}; for (const k in VEC[p].g) v["g:" + k] = VEC[p].g[k] * 0.5; for (const k in VEC[p].d) v["d:" + k] = VEC[p].d[k] * 0.5; return v; };
+  const CENT = {};
+  P.forEach((p) => { const v = pvec(p); for (const k in v) CENT[k] = (CENT[k] || 0) + v[k] / 4; });
+  const WILD = P.map((p) => ({ p, d: 1 - cos(pvec(p), CENT) })).sort((a, b) => b.d - a.d);
+
+  // ---------- Trivia (all computed) ----------
+  const TRIVIA = (() => {
+    const T = [];
+    const top = REPEATS[0];
+    if (top) {
+      const sameP = new Set(top.map((t) => t.by)).size === 1;
+      T.push({ k: "repeat", who: top[0].by, n: top.at(-1).n, big: `${top.length}×`, head: `“${top[0].t.replace(/\s*\(.*\)/, "")}” — ${top[0].a}`, body: `${sameP ? first(top[0].by) + " has" : "It's been"} picked it in ${top.map((t) => cat(t.n)).join(", ")}. The most-replayed record in the shop.` });
+    }
+    const jsReps = P.map((p) => ({ p, n: PR[p].repeats.filter((v) => v.every((t) => t.by === p)).length })).sort((a, b) => b.n - a.n)[0];
+    T.push({ k: "encore", who: jsReps.p, n: null, big: `${jsReps.n}`, head: `songs ${first(jsReps.p)} has played more than once`, body: `Of the ${REPEATS.length} repeats in the archive, ${jsReps.n} are ${first(jsReps.p)} going back for seconds. Encore merchant.` });
+    // Same title, different song, same session
+    for (const s of S) {
+      const m = {};
+      s.tracks.forEach((t) => (m[norm(t.t)] ||= []).push(t));
+      const hit = Object.values(m).find((v) => v.length > 1 && new Set(v.map((t) => norm(t.a))).size > 1);
+      if (hit) { T.push({ k: "twin", who: hit[1].by, n: s.n, big: "2", head: `Two songs called “${hit[0].t}” in one round`, body: `${cat(s.n)}: ${first(hit[0].by)} played ${hit[0].a}, then ${first(hit[1].by)} played ${hit[1].a}'s.` }); break; }
+    }
+    const cross = REPEATS.find((v) => new Set(v.map((t) => t.by)).size > 1);
+    if (cross) T.push({ k: "cross", who: cross.at(-1).by, n: cross.at(-1).n, big: "↻", head: `“${cross[0].t}” — the only song two people picked`, body: `${first(cross[0].by)} in ${cat(cross[0].n)}, ${first(cross.at(-1).by)} in ${cat(cross.at(-1).n)}. Either homage or nobody was listening.` });
+    const longest = [...ALL].sort((a, b) => (b.d || 0) - (a.d || 0));
+    T.push({ k: "long", who: longest[0].by, n: longest[0].n, big: mmss(longest[0].d), head: `${longest[0].a} — “${longest[0].t}”`, body: `${first(longest[0].by)}'s pick in ${cat(longest[0].n)} is the longest in the archive. Pop the kettle on.` });
+    const cham = [...REPEATS].sort((a, b) => b.reduce((x, t) => x + (t.d || 0), 0) - a.reduce((x, t) => x + (t.d || 0), 0))[0];
+    T.push({ k: "cham", who: cham[0].by, n: cham[0].n, big: mmss(cham.reduce((x, t) => x + (t.d || 0), 0)), head: `of “${cham[0].t}” across ${cham.length} sessions`, body: `${first(cham[0].by)}'s ${cham[0].a} habit, in total. More than a whole session's worth for some of us.` });
+    const short = ALL.filter((t) => t.d).sort((a, b) => a.d - b.d)[0];
+    T.push({ k: "short", who: short.by, n: short.n, big: mmss(short.d), head: `${short.a} — “${short.t}”`, body: `The shortest pick, from ${first(short.by)} in ${cat(short.n)}. In and out.` });
+    const oldest = ALL.filter((t) => t.y).sort((a, b) => a.y - b.y)[0];
+    T.push({ k: "old", who: oldest.by, n: oldest.n, big: `${oldest.y}`, head: `${oldest.a} — “${oldest.t}”`, body: `The oldest record in the shop, dug out by ${first(oldest.by)} for ${cat(oldest.n)}.` });
+    const span = S.map((s) => { const y = s.tracks.filter((t) => t.y).map((t) => t.y); return { s, lo: Math.min(...y), hi: Math.max(...y) }; }).sort((a, b) => b.hi - b.lo - (a.hi - a.lo))[0];
+    T.push({ k: "span", who: null, n: span.s.n, big: `${span.hi - span.lo} yrs`, head: `${cat(span.s.n)} ${span.s.title}`, body: `The widest session: ${span.lo} to ${span.hi} in sixteen picks.` });
+    const four = Object.entries(ARTISTS).filter(([, v]) => Object.keys(v.by).length === 4).map(([a]) => a);
+    if (four.length) T.push({ k: "four", who: null, n: ARTISTS[four[0]].tracks[0].n, big: "4/4", head: four.join(", "), body: `The only artist all four of you have picked: ${ARTISTS[four[0]].tracks.map((t) => `${first(t.by)} (“${t.t}”)`).join(", ")}.` });
+    const fresh = P.map((p) => PR[p]).sort((a, b) => b.fresh - a.fresh);
+    T.push({ k: "fresh", who: fresh[0].p, n: null, big: `${fresh[0].fresh}`, head: `brand-new records from ${first(fresh[0].p)}`, body: `Picks released that year or the year before. ${fresh.slice(1).map((x) => `${first(x.p)} ${x.fresh}`).join(", ")}.` });
+    const missers = P.filter((p) => PR[p].missed.length);
+    const ever = P.filter((p) => !PR[p].missed.length);
+    T.push({ k: "attend", who: missers[0] || null, n: null, big: `${ever.length}/4`, head: "perfect attendance", body: `${ever.map(first).join(", ")} have made all ${S.length}. ${missers.map((p) => `${first(p)} missed ${PR[p].missed.map(cat).join(", ")}`).join("; ")}.` });
+    const once = Object.values(ARTISTS).filter((v) => v.tracks.length === 1).length;
+    T.push({ k: "once", who: null, n: null, big: `${Math.round((once / Object.keys(ARTISTS).length) * 100)}%`, head: "of artists only ever appear once", body: `${once} of ${Object.keys(ARTISTS).length}. This is a group that does not like to repeat itself (Jon excepted).` });
+    const excl = P.map((p) => PR[p]).sort((a, b) => b.exclGenres.length - a.exclGenres.length)[0];
+    T.push({ k: "excl", who: excl.p, n: null, big: `${excl.exclGenres.length}`, head: `genres only ${first(excl.p)} has touched`, body: `${excl.exclGenres.slice(0, 5).join(", ")}…` });
+    const run = S.map((s) => ({ s, m: s.tracks.reduce((a, t) => a + (t.d || 0), 0) })).sort((a, b) => b.m - a.m)[0];
+    T.push({ k: "run", who: null, n: run.s.n, big: `${Math.round(run.m / 60000)} min`, head: `${cat(run.s.n)} ${run.s.title}`, body: "The longest session on record. Somebody brought prog." });
+    let gap = { d: 0 };
+    for (let i = 1; i < S.length; i++) { const d = (new Date(S[i].date) - new Date(S[i - 1].date)) / 864e5; if (d > gap.d) gap = { d, a: S[i - 1], b: S[i] }; }
+    T.push({ k: "gap", who: null, n: gap.b.n, big: `${Math.round(gap.d)} days`, head: `between ${cat(gap.a.n)} and ${cat(gap.b.n)}`, body: "The longest silence. Nobody is pointing fingers." });
+    const lead = P.map((p) => PR[p]).sort((a, b) => b.leadOffs - a.leadOffs)[0];
+    T.push({ k: "lead", who: lead.p, n: null, big: `${lead.leadOffs}`, head: `sessions opened by ${first(lead.p)}`, body: `First pick of the night. ${P.filter((p) => p !== lead.p).map((p) => `${first(p)} ${PR[p].leadOffs}`).join(", ")}.` });
+    return T;
+  })();
+  const TRI = Object.fromEntries(TRIVIA.map((t) => [t.k, t]));
+
+  // ---------- Hand-written copy (numbers come from the data) ----------
+  const pct = (x) => Math.round(x * 100);
+  const decShare = (p, ds) => pct(ds.reduce((a, d) => a + (PR[p].dec[d] || 0), 0) / PR[p].r.filter((t) => t.y).length);
+  const famShare = (p, k) => pct((PR[p].fams[k] || 0) / PR[p].tracks);
+  const NOTES = {
+    MW: () => `The hip-hop and electronic one. Lives in the ’80s and ’90s (<b>${decShare("MW", [1980, 1990])}%</b> of his picks), plays <b>${PR.MW.top[0].a}</b> whenever a brief allows, then ambushes you with <b>Neil Diamond</b>. Officially the group's wildcard.`,
+    JG: () => `The crate digger. Reggae first, then post-punk, folk and jazz in any order. <b>${PR.JG.exclGenres.length}</b> genres nobody else has touched, and the oldest record in the shop (<b>${PR.JG.oldest.y}</b> calypso). Will play <b>${PR.JG.top[0].a}</b> at you.`,
+    JS: () => `Funk and classic rock, no apologies. Jon knows what he likes and plays it again: <b>“Life on Mars”</b> (the Dexter Wansel one) three times, <b>“Chameleon”</b> twice, <b>“Kashmir”</b> twice. Missed ${PR.JS.missed.length} sessions; still made them count.`,
+    IT: () => `Soul and jazz with a prog streak. Iwan is the one actually buying new records (<b>${PR.IT.fresh}</b> picks from the year they were played) and the one who brought an <b>${mmss(PR.IT.longest.d)}</b> bass solo.`,
+  };
+  const LIKELY = { MW: "ambush the theme with Neil Diamond", JG: "play something recorded before the war", JS: "say “I've played this before, but…”", IT: "bring a track that came out last month" };
+  const NICK = { MW: "The Wildcard", JG: "The Digger", JS: "Encore", IT: "Fresh Ears" };
+
+  // ---------- Small helpers ----------
+  const pcls = (p) => `p-${p}`;
+  const chip = (p) => `<span class="who-chip ${p} ${pcls(p)}" data-act="${esc(NAMES[p])}: ${PR[p].tracks} picks across ${PR[p].sessions} sessions">${p}</span>`;
+  const art = (t, size) => { const u = t && M.artUrl(SN[t.n], t, size); return u ? `<img class="art" src="${u}" alt="" loading="lazy">` : `<span class="noart">${t && t.yt ? "▶ YT" : "♪"}</span>`; };
+  const openAct = (t) => `Open session ${cat(t.n)} — “${t.t}” (${t.a})`;
+  const shown = () => (focus ? [focus] : P);
+
+  // SVG hatch patterns per family, in each contributor's ink and in plain ink.
+  function buildPatterns() {
+    const inks = { MW: "var(--ink-mw)", JG: "var(--ink-jg)", JS: "var(--ink-js)", IT: "var(--ink-it)", ink: "var(--color-text)" };
+    let out = "";
+    for (const [who, c] of Object.entries(inks)) {
+      const st = `style="stroke:${c};fill:none"`, fl = `style="fill:${c}"`;
+      const def = {
+        soul: `<rect width="6" height="6" ${fl}/>`,
+        rock: `<path d="M-1 7 L7 -1 M-1 1 L1 -1 M5 7 L7 5" ${st} stroke-width="1.6"/>`,
+        elec: `<circle cx="3" cy="3" r="1.4" ${fl}/>`,
+        hiphop: `<path d="M-1 7 L7 -1 M-1 -1 L7 7" ${st} stroke-width="1.2"/>`,
+        jazz: `<path d="M0 1.5 H6 M0 4.5 H6" ${st} stroke-width="1.3"/>`,
+        pop: `<path d="M1.5 0 V6 M4.5 0 V6" ${st} stroke-width="1.3"/>`,
+        folk: `<path d="M-1 -1 L7 7" ${st} stroke-width=".9"/>`,
+        world: `<rect width="3" height="3" ${fl}/><rect x="3" y="3" width="3" height="3" ${fl}/>`,
+        other: `<rect width="6" height="6" style="fill:var(--color-surface-2)"/>`,
+      };
+      for (const [k, body] of Object.entries(def)) out += `<pattern id="h-${who}-${k}" width="6" height="6" patternUnits="userSpaceOnUse">${body}</pattern>`;
+    }
+    document.getElementById("pat-defs").innerHTML = out;
+  }
+  const swatch = (who, k) => `<svg width="16" height="12"><rect width="16" height="12" fill="url(#h-${who}-${k})"/></svg>`;
+  const famLegend = (who = "ink") => `<div class="legend">${FAMS.map((f) => `<span>${swatch(who, f.k)}${f.name}</span>`).join("")}</div>`;
+
+  // Seeded wobble so "hand-drawn" strokes are stable between renders.
+  function rng(seed) { let a = seed | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  let R = rng(7);
+  const j = (amt = 1.4) => (R() - 0.5) * 2 * amt;
+  const roughLine = (x1, y1, x2, y2, amt = 1.2) => `M${(x1 + j(amt)).toFixed(1)} ${(y1 + j(amt)).toFixed(1)} Q${((x1 + x2) / 2 + j(amt * 1.6)).toFixed(1)} ${((y1 + y2) / 2 + j(amt * 1.6)).toFixed(1)} ${(x2 + j(amt)).toFixed(1)} ${(y2 + j(amt)).toFixed(1)}`;
+  const roughRect = (x, y, w, h, amt = 1) => [roughLine(x, y, x + w, y, amt), roughLine(x + w, y, x + w, y + h, amt), roughLine(x + w, y + h, x, y + h, amt), roughLine(x, y + h, x, y, amt)].join(" ");
+  const roughPoly = (pts, amt = 1.2, close = false) => { let d = ""; for (let i = 0; i < pts.length - (close ? 0 : 1); i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; d += roughLine(a[0], a[1], b[0], b[1], amt) + " "; } return d; };
+
+  // Stacked family columns by year (used in B and C): hatch in the person's ink.
+  function famColumns(p, w = 260, h = 150, rough = false) {
+    const pr = PR[p], cw = (w - 46) / 6, pad = 6;
+    let svg = `<svg viewBox="0 0 ${w} ${h + 34}" role="img" aria-label="${esc(first(p))}'s genre mix by year">`;
+    pr.byYear.forEach((yb, i) => {
+      const x = 44 + i * cw;
+      if (!yb.n) { svg += `<text x="${x + cw / 2}" y="${h - 4}" text-anchor="middle" font-size="9" class="t-muted">—</text>`; }
+      let y0 = h;
+      FAMS.forEach((f) => {
+        const c = yb.fams[f.k] || 0;
+        if (!c) return;
+        const bh = (c / yb.n) * (h - 4);
+        y0 -= bh;
+        svg += `<rect x="${x + pad / 2}" y="${y0.toFixed(1)}" width="${cw - pad}" height="${bh.toFixed(1)}" fill="url(#h-${p}-${f.k})"/>`;
+        svg += rough ? `<path d="${roughRect(x + pad / 2, y0, cw - pad, bh, 0.6)}" class="s-ink" stroke-width="1"/>` : `<rect x="${x + pad / 2}" y="${y0.toFixed(1)}" width="${cw - pad}" height="${bh.toFixed(1)}" class="s-ink" stroke-width=".8"/>`;
+      });
+      svg += `<text x="${x + cw / 2}" y="${h + 14}" text-anchor="middle" font-size="10" font-weight="700">${yy(yb.y)}</text>`;
+      svg += `<text x="${x + cw / 2}" y="${h + 28}" text-anchor="middle" font-size="9" class="t-muted">${yb.avg ? "~" + yy(yb.avg) : ""}</text>`;
+    });
+    svg += `<text x="0" y="${h + 14}" font-size="8" class="t-muted">year</text><text x="0" y="${h + 28}" font-size="8" class="t-muted">avg rel.</text>`;
+    svg += `<path d="${rough ? roughLine(40, h, w, h, 0.5) : `M40 ${h} H${w}`}" class="s-ink" stroke-width="2"/></svg>`;
+    return svg;
+  }
+  const trendLine = (p) => {
+    const ys = PR[p].byYear.filter((b) => b.avg);
+    const a = ys[0].avg, b = ys.at(-1).avg, d = b - a;
+    const dir = Math.abs(d) < 3 ? "holding steady" : d > 0 ? "getting newer" : "digging further back";
+    return { a, b, d, dir, txt: `${dir}: average release ${yy(a)} in ${ys[0].y} → ${yy(b)} in ${ys.at(-1).y}` };
+  };
+
+  // =====================================================================
+  // A: Staff picks shelf
+  // =====================================================================
+  function renderA() {
+    const el = document.getElementById("variant-a");
+    const ps = shown();
+    const [x, y] = PAIR;
+    const pr = pairOf(x, y);
+    const maxDec = Math.max(...P.flatMap((p) => Object.values(PR[p].dec)));
+    const card = (p) => {
+      const d = PR[p];
+      const wildRank = WILD.findIndex((w) => w.p === p) + 1;
+      const sticks = [
+        d.repeats.length >= 3 ? { c: "y", big: `${d.repeats.length}×`, s: "REPEATS" } : null,
+        p === TRI.old.who ? { c: "", big: `${d.oldest.y}`, s: "OLDEST IN SHOP" } : null,
+        p === TRI.long.who ? { c: "y", big: mmss(d.longest.d), s: "LONGEST PICK" } : null,
+        wildRank === 1 ? { c: "", big: "#1", s: "WILDCARD" } : null,
+        p === TRI.fresh.who ? { c: "", big: `${d.fresh}`, s: "NEW RELEASES" } : null,
+        p === TRI.lead.who ? { c: "p", big: `${d.leadOffs}`, s: "LEAD-OFFS" } : null,
+        { c: "p", big: `${d.sessions}/${S.length}`, s: "SESSIONS" },
+      ].filter(Boolean).slice(0, 3);
+      return `<article class="card ${pcls(p)}">
+        <div class="card-top"><div><div class="sp">STAFF PICK · ${esc(NAMES[p].toUpperCase())}</div><h2>${esc(first(p))} recommends</h2></div>
+          <div class="tag-price"><small>SIGNATURE</small>${esc(d.sig)}</div></div>
+        <div class="stickers">${sticks.map((s, i) => `<div class="stk ${s.c}" style="--r:${[-9, 7, -4][i]}deg">${s.big}<small>${s.s}</small></div>`).join("")}</div>
+        <div class="card-body with-st">
+          <p class="note">${NOTES[p]()}</p>
+          <div><div class="lab">Top of ${esc(first(p))}'s pile</div>
+            <div class="sleeves">${d.top.map((a) => `<div class="slv" data-act="${esc(openAct(a.t))}"><div class="frame">${art(a.t, 200)}</div><b>${esc(a.a)}</b><span>×${a.c}</span></div>`).join("")}</div></div>
+          <div><div class="lab">Filed under</div><div class="tags">${d.genres.slice(0, 6).map(([g, c], i) => `<span class="stag ${i === 0 ? "sig" : ""}">${esc(g)}<i>${c}</i></span>`).join("")}</div></div>
+          <div class="shape-row">
+            <div class="shape"><div class="lab">Taste shape <span class="lab-k">— dashed: the shop average</span></div>${radar(p, true)}</div>
+            <div class="era-col"><div class="lab">Which decade they shop in</div>
+              <div class="era">${DECADES.map((dc) => `<div title="${dc}s: ${d.dec[dc] || 0}" style="height:${((d.dec[dc] || 0) / maxDec) * 100}%"></div>`).join("")}</div>
+              <div class="era-l">${DECADES.map((dc) => `<span>${yy(dc)}</span>`).join("")}</div></div>
+          </div>
+          <div class="likely"><b>MOST LIKELY TO…</b><em>${esc(LIKELY[p])}</em></div>
+          <div class="foot">${d.tracks} picks · ${d.artists} artists · ${d.mins} min · ${d.oldest.y}–${d.newest.y}</div>
+        </div></article>`;
+    };
+    const opts = (sel) => P.map((p) => `<option value="${p}" ${p === sel ? "selected" : ""}>${esc(first(p))}</option>`).join("");
+    const pairBlock = pr ? `
+      <div class="overlap-big">${pct(pr.score)}%<small>taste overlap · ${PAIRS.indexOf(pr) + 1} of 6</small></div>
+      <div class="parts">
+        <span>genre</span><span class="bar"><i style="width:${pct(pr.g)}%"></i></span><span>${pct(pr.g)}</span>
+        <span>era</span><span class="bar"><i style="width:${pct(pr.d)}%"></i></span><span>${pct(pr.d)}</span>
+        <span>artists</span><span class="bar"><i style="width:${pct(pr.a)}%"></i></span><span>${pct(pr.a)}</span>
+      </div>
+      <p class="bridge">${esc(first(pr.x))} brings more <b>${esc(FAMN[pr.xMore].toLowerCase())}</b>; ${esc(first(pr.y))} brings more <b>${esc(FAMN[pr.yMore].toLowerCase())}</b>. ${pr.shared.length ? `They meet at ${pr.shared.length} artist${pr.shared.length > 1 ? "s" : ""}:` : "They have never picked the same artist."}</p>
+      <div class="mini-slv">${pr.shared.slice(0, 8).map((s) => `<div data-act="${esc(openAct(s.t))}">${art(s.t, 120)}<b>${esc(s.a)}</b></div>`).join("")}</div>` : `<p class="bridge">Pick two different people.</p>`;
+    el.innerHTML = `<div class="shop">
+      <div class="shop-sign"><h1>Staff picks</h1><p>Four staff, ${ALL.length} recommendations, ${S.length} sessions since ${S[0].date.slice(0, 4)}. Ask at the counter.</p></div>
+      <div class="staff ${ps.length === 1 ? "one" : ""}">${ps.map(card).join("")}</div>
+
+      <div class="sec-h">Shelf dividers <span>who sits next to whom · blend: 40% genre, 30% era, 30% shared artists</span></div>
+      <div class="dividers">
+        <div class="divider ${pcls(x)}">
+          <div class="tab"><span style="background:var(--ink-${x.toLowerCase()});color:${x === "JS" ? "#1c1a16" : "#f3ecdf"}">${x}</span><span style="background:var(--ink-${y.toLowerCase()});color:${y === "JS" ? "#1c1a16" : "#f3ecdf"}">${y}</span></div>
+          <div class="iflike">If you like <select class="pick" id="a-x">${opts(x)}</select> try <select class="pick" id="a-y">${opts(y)}</select></div>
+          ${pairBlock}
+        </div>
+        <div>
+          <div class="pairlist">${PAIRS.map((q) => `<div class="pairrow ${pr === q ? "on" : ""}" data-pair="${q.x},${q.y}"><span class="pp">${chip(q.x)}${chip(q.y)}</span><span class="meter"><i style="width:${pct(q.score)}%"></i></span><span class="pc">${pct(q.score)}%</span></div>`).join("")}</div>
+          <div class="wbin"><h3>The wildcard bin</h3><div class="cat">furthest from the group's average genre + era profile</div>
+            <ol>${WILD.map((w, i) => `<li class="${pcls(w.p)}"><span class="n">${i + 1}</span>${chip(w.p)}<span>${esc(first(w.p))}${i === 0 ? " ← the wildcard" : i === 3 ? " ← centre of gravity" : ""}</span><span class="d">${(w.d * 100).toFixed(1)}</span></li>`).join("")}</ol></div>
+        </div>
+      </div>
+
+      <div class="sec-h">The year shelf <span>top genre family each year · avg release year · a few of the picks</span></div>
+      <div class="yshelf">${YEARS.map((yr) => { const c = M.YEAR_COLOURS[yr]; return `<div class="ycol"><div class="ytab" style="background:${c.bg};color:${c.fg}">${yr}</div>
+        ${ps.map((p) => { const b = PR[p].byYear.find((q) => q.y === yr); if (!b.n) return `<div class="yspine ${pcls(p)}"><i></i><div><b>${esc(first(p))}</b><span class="cat">no picks</span></div></div>`; const tf = sortE(b.fams)[0][0];
+          return `<div class="yspine ${pcls(p)}"><i></i><div><b>${esc(first(p))}</b><em>${esc(FAMN[tf])}</em><br><span class="cat">${b.n} picks · avg ${yy(b.avg)}</span><div class="ycovers">${b.tracks.slice(0, ps.length === 1 ? 5 : 4).map((t) => `<span data-act="${esc(openAct(t))}" title="${esc(t.t)} — ${esc(t.a)}">${art(t, 60)}</span>`).join("")}</div></div></div>`; }).join("")}
+        </div>`; }).join("")}</div>
+      <div class="trend">${ps.map((p) => { const tr = trendLine(p); return `<div class="${pcls(p)}"><b>${esc(first(p))} is ${tr.dir}</b>${yy(tr.a)} → ${yy(tr.b)} average release year, ${tr.d > 0 ? "+" : ""}${Math.round(tr.d)} years.</div>`; }).join("")}</div>
+
+      <div class="sec-h">Bargain bin trivia <span>click a sticker to open the session</span></div>
+      <div class="wall">${TRIVIA.filter((t) => !focus || !t.who || t.who === focus).map((t, i) => `<div class="tri ${t.who ? pcls(t.who) : ""}" style="--r:${[-1.2, 0.8, -0.5, 1.1, -0.9, 0.4][i % 6]}deg" ${t.n ? `data-act="Open session ${cat(t.n)} — ${esc(SN[t.n].title)}"` : ""}><span class="dot"></span><div class="big">${esc(t.big)}</div><div class="hd">${esc(t.head)}</div><p>${esc(t.body)}</p></div>`).join("")}</div>
+    </div>`;
+    const setPair = () => { PAIR = [el.querySelector("#a-x").value, el.querySelector("#a-y").value]; renderA(); };
+    el.querySelector("#a-x").onchange = setPair;
+    el.querySelector("#a-y").onchange = setPair;
+  }
+
+  // =====================================================================
+  // B: Music paper
+  // =====================================================================
+  let chartWho = null;
+  function renderB() {
+    const el = document.getElementById("variant-b");
+    const wc = WILD[0], wp = PR[wc.p];
+    const sigOthers = Math.max(...P.filter((p) => p !== wc.p).map((p) => PR[p].genres.find(([g]) => g === wp.sig)?.[1] || 0));
+    const ratio = (wp.genres[0][1] / Math.max(1, sigOthers)).toFixed(1);
+    const totalMin = Math.round(ALL.reduce((a, t) => a + (t.d || 0), 0) / 60000);
+    const last = S.at(-1);
+    const [x, y] = PAIR;
+    const pr = pairOf(x, y);
+    // chart: top 10 artists (by picks, then pickers, then first appearance)
+    const pool = chartWho ? PR[chartWho].r : ALL;
+    const am = {};
+    pool.forEach((t) => { const a = (am[t.a] ||= { a: t.a, picks: 0, sessions: new Set(), by: new Set(), first: t, last: t }); a.picks++; a.sessions.add(t.n); a.by.add(t.by); if (t.n < a.first.n) a.first = t; if (t.n > a.last.n) a.last = t; });
+    const top10 = Object.values(am).sort((p, q) => q.picks - p.picks || q.by.size - p.by.size || p.first.n - q.first.n).slice(0, 10);
+    const tape = pr ? [
+      ["Picks", PR[x].tracks, PR[y].tracks, 1],
+      ["Artists", PR[x].artists, PR[y].artists, 1],
+      ["Signature", PR[x].sig, PR[y].sig, 0],
+      ["Median year", PR[x].median, PR[y].median, 0],
+      ["Oldest pick", PR[x].oldest.y, PR[y].oldest.y, -1],
+      ["Longest pick", mmss(PR[x].longest.d), mmss(PR[y].longest.d), PR[x].longest.d > PR[y].longest.d ? "x" : "y"],
+      ["New releases", PR[x].fresh, PR[y].fresh, 1],
+      ["Repeats", PR[x].repeats.length, PR[y].repeats.length, 1],
+      ["Lead-offs", PR[x].leadOffs, PR[y].leadOffs, 1],
+    ] : [];
+    const win = (row) => { const [, a, b, m] = row; if (m === "x" || m === "y") return m; if (!m || a === b) return ""; return (m > 0 ? a > b : a < b) ? "x" : "y"; };
+    const opts = (sel) => P.map((p) => `<option value="${p}" ${p === sel ? "selected" : ""}>${esc(first(p))}</option>`).join("");
+    const dim = (p) => (focus && focus !== p ? "dim" : "");
+    el.innerHTML = `<div class="paper">
+      <header class="mast">
+        <div class="mast-ears"><span>${cat(last.n)} · ${W.monthYear(last).toUpperCase()}</span><span class="hide-s">THE ANALYTICS ISSUE</span><span>33p · EVERY FEW MONTHS</span></div>
+        <h1>The Tunage</h1>
+        <div class="strap"><span>Incorporating Warwick Massive Tunage</span><span>·</span><span>Four pickers. One wildcard.</span></div>
+      </header>
+      <div class="nums">
+        <div><b>${ALL.length}</b><span>picks</span></div>
+        <div><b>${S.length}</b><span>sessions</span></div>
+        <div><b>${Object.keys(ARTISTS).length}</b><span>artists</span></div>
+        <div><b>${Math.round(totalMin / 60)}h</b><span>of music</span></div>
+        <div><b>${REPEATS.length}</b><span>repeat offences</span></div>
+      </div>
+
+      <div class="row r-feature">
+        <article class="${pcls(wc.p)}">
+          <span class="kicker">Feature · who's the wildcard?</span>
+          <h2 class="hl">It's ${esc(first(wc.p))}. <em>Of course it's ${esc(first(wc.p))}.</em></h2>
+          <p class="standfirst">We measured each picker against the group's average genre-and-era profile. One of them is further out than the rest, and he brought Neil Diamond.</p>
+          <div class="byline">By the Tunage stats desk · ${ALL.length} picks analysed</div>
+          <div class="cols">
+            <p>${esc(first(wc.p))}'s signature genre is <b>${esc(wp.sig)}</b>, which he picks ${ratio}× as often as anyone else in the group. ${decShare(wc.p, [1980, 1990])}% of his records come from the ’80s and ’90s, and he has never picked anything older than ${wp.oldest.y}.</p>
+            <div class="wrank">${WILD.map((w, i) => `<div class="${pcls(w.p)}"><span class="cat">${i + 1}</span><b>${esc(first(w.p))}</b><i style="width:${(w.d / WILD[0].d) * 100}%"></i><s>${(w.d * 100).toFixed(1)}</s></div>`).join("")}</div>
+            <p>He's not alone out there. <b>${esc(first(WILD[1].p))}</b> runs him close (${(WILD[1].d * 100).toFixed(1)} against ${(wc.d * 100).toFixed(1)}), mostly by owning ${PR[WILD[1].p].exclGenres.length} genres nobody else will touch: ${esc(PR[WILD[1].p].exclGenres.slice(0, 3).join(", "))}.</p>
+            <div class="pull">${esc(first(WILD[3].p))} is the centre of gravity. Average him out and you get the group.</div>
+            <p>At the other end, <b>${esc(first(WILD[3].p))}</b> sits closest to the group average (${(WILD[3].d * 100).toFixed(1)}). Funk, soul, a bit of classic rock: the median Tunage session in one person.</p>
+            <p>The closest pair is <b>${esc(first(PAIRS[0].x))} and ${esc(first(PAIRS[0].y))}</b> at ${pct(PAIRS[0].score)}% overlap. The furthest apart are <b>${esc(first(PAIRS.at(-1).x))} and ${esc(first(PAIRS.at(-1).y))}</b> at ${pct(PAIRS.at(-1).score)}%. Nobody, it turns out, shares many artists: the highest artist overlap between any two of you is ${pct(Math.max(...PAIRS.map((q) => q.a)))}%.</p>
+          </div>
+        </article>
+        <aside>
+          <h3 class="col-h">Needle drops<small>Gossip, figures and other things we found in the crates</small></h3>
+          <ul class="gossip">${TRIVIA.filter((t) => !focus || !t.who || t.who === focus).slice(0, 9).map((t) => `<li class="clicky" ${t.n ? `data-act="Open session ${cat(t.n)} — ${esc(SN[t.n].title)}"` : `data-act="${esc(t.head)}"`}><b>${esc(t.big)}</b> ${esc(t.head)}. ${esc(t.body)} ${t.n ? `<span class="n">${cat(t.n)}</span>` : ""}</li>`).join("")}</ul>
+        </aside>
+      </div>
+
+      <div class="sec-h">The line-up <span>who each of them is as a picker</span></div>
+      <div class="lineup">${P.map((p) => { const d = PR[p]; return `<div class="${pcls(p)} ${dim(p)}">
+        <div class="lu-head"><span class="ini">${p}</span><span class="cat">${d.tracks} PICKS · ${d.sessions} SESSIONS</span><b>${esc(NAMES[p])}</b><em>“${esc(NICK[p])}”</em></div>
+        <p class="lu-q">${NOTES[p]()}</p>
+        <div class="lab">Signature: ${esc(d.sig)}</div>
+        <ol class="lu-list">${d.top.map((a) => `<li data-act="${esc(openAct(a.t))}">${esc(a.a)}<span>×${a.c}</span></li>`).join("")}</ol>
+      </div>`; }).join("")}</div>
+
+      <div class="row r-half">
+        <section>
+          <h3 class="col-h">The WMT chart<small>Top 10 artists · “sessions” is weeks on chart</small></h3>
+          <div class="chart-tabs"><button class="chip ${!chartWho ? "on" : ""}" data-chart="">Everyone</button>${P.map((p) => `<button class="chip p ${pcls(p)} ${chartWho === p ? "on" : ""}" data-chart="${p}"><span class="sw"></span>${esc(first(p))}</button>`).join("")}</div>
+          <table class="chart"><thead><tr><th>Pos</th><th></th><th>Artist</th><th>Picked by</th><th class="num">Picks</th><th class="num hide-s">Sessions</th><th class="hide-s">First in</th></tr></thead>
+          <tbody>${top10.map((a, i) => `<tr class="r clicky" data-act="${esc(openAct(a.first))}"><td class="pos">${i + 1}</td><td class="ar">${art(a.first, 80)}</td><td class="nm"><b>${esc(a.a)}</b><em>“${esc(a.first.t)}”</em></td><td class="who">${[...a.by].map(chip).join("")}</td><td class="num">${a.picks}</td><td class="num hide-s">${a.sessions.size}</td><td class="cat hide-s">${cat(a.first.n)}</td></tr>`).join("")}</tbody></table>
+        </section>
+        <section>
+          <h3 class="col-h">Head to head<small>Pick two corners</small></h3>
+          <div class="poster">
+            <div class="top">The Tunage presents · ${cat(last.n + 1)} · live over Teams</div>
+            <div class="bout">
+              <div class="corner ${pcls(x)}"><select id="b-x" aria-label="Red corner">${opts(x)}</select><em>“${esc(NICK[x])}”</em></div>
+              <div class="vs">vs</div>
+              <div class="corner ${pcls(y)}"><select id="b-y" aria-label="Blue corner">${opts(y)}</select><em>“${esc(NICK[y])}”</em></div>
+            </div>
+            ${pr ? `<div class="score">${pct(pr.score)}%<small>taste overlap · genre ${pct(pr.g)} · era ${pct(pr.d)} · artists ${pct(pr.a)}</small></div>
+            <table class="tape">${tape.map((row) => { const w = win(row); return `<tr><td class="${w === "x" ? "win" : ""}">${esc(String(row[1]))}</td><td>${row[0]}</td><td class="${w === "y" ? "win" : ""}">${esc(String(row[2]))}</td></tr>`; }).join("")}</table>
+            <div class="shared">${esc(first(x))} brings the ${esc(FAMN[pr.xMore].toLowerCase())}, ${esc(first(y))} brings the ${esc(FAMN[pr.yMore].toLowerCase())}. ${pr.shared.length ? `Common ground: ${pr.shared.slice(0, 6).map((s) => esc(s.a)).join(", ")}.` : "No common ground at all."}</div>` : `<div class="shared">A picker can't fight themselves. Pick someone else.</div>`}
+          </div>
+        </section>
+      </div>
+
+      <div class="sec-h">Taste over time <span>genre mix per year, average release year underneath</span></div>
+      ${famLegend("ink")}
+      <div class="multiples">${P.map((p) => { const tr = trendLine(p); return `<div class="mult ${pcls(p)} ${dim(p)}"><h4>${esc(first(p))}</h4>${famColumns(p)}<p>${esc(first(p))} is ${tr.txt}.</p></div>`; }).join("")}</div>
+    </div>`;
+    el.querySelectorAll("[data-chart]").forEach((b) => (b.onclick = () => { chartWho = b.dataset.chart || null; renderB(); }));
+    const setPair = () => { PAIR = [el.querySelector("#b-x").value, el.querySelector("#b-y").value]; renderB(); };
+    el.querySelector("#b-x").onchange = setPair;
+    el.querySelector("#b-y").onchange = setPair;
+  }
+
+  // =====================================================================
+  // C: Restyled charts (current page structure, hand-drawn SVG)
+  // =====================================================================
+  function heatmap() {
+    R = rng(11);
+    const cs = 64, o = 44, scores = PAIRS.map((q) => q.score), lo = Math.min(...scores), hi = Math.max(...scores);
+    let s = `<svg class="heat" viewBox="0 0 ${o + cs * 4 + 4} ${o + cs * 4 + 4}" role="img" aria-label="Pairwise overlap heatmap">`;
+    P.forEach((p, i) => {
+      s += `<g class="${pcls(p)}"><rect x="${o + i * cs + cs / 2 - 14}" y="8" width="28" height="22" class="f-c"/><text x="${o + i * cs + cs / 2}" y="23" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--on)">${p}</text>`;
+      s += `<rect x="6" y="${o + i * cs + cs / 2 - 11}" width="28" height="22" class="f-c"/><text x="20" y="${o + i * cs + cs / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--on)">${p}</text></g>`;
+    });
+    P.forEach((a, i) => P.forEach((b, k) => {
+      const x = o + k * cs, y = o + i * cs;
+      if (i === k) { s += `<rect x="${x + 2}" y="${y + 2}" width="${cs - 4}" height="${cs - 4}" fill="url(#h-ink-folk)"/><path d="${roughRect(x + 2, y + 2, cs - 4, cs - 4, 0.8)}" class="s-ink" stroke-width="1.5"/>`; return; }
+      const q = pairOf(a, b), v = (q.score - lo) / (hi - lo || 1), sel = (PAIR[0] === a && PAIR[1] === b) || (PAIR[0] === b && PAIR[1] === a);
+      s += `<g class="hc" data-pair="${a},${b}"><rect class="cell f-ink" x="${x + 2}" y="${y + 2}" width="${cs - 4}" height="${cs - 4}" style="opacity:${(0.12 + v * 0.8).toFixed(2)}"/>`;
+      s += `<path d="${roughRect(x + 2, y + 2, cs - 4, cs - 4, 0.8)}" class="s-ink" stroke-width="${sel ? 3.5 : 1.5}" ${sel ? 'style="stroke:var(--color-accent)"' : ""}/>`;
+      s += `<text x="${x + cs / 2}" y="${y + cs / 2 + 5}" text-anchor="middle" font-size="14" font-weight="700" style="fill:${v > 0.45 ? "var(--color-bg)" : "var(--color-text)"}">${pct(q.score)}</text></g>`;
+    }));
+    return s + "</svg>";
+  }
+  function wildBars() {
+    R = rng(21);
+    const w = 420, rh = 42, max = WILD[0].d;
+    let s = `<svg viewBox="0 0 ${w} ${WILD.length * rh + 26}" role="img" aria-label="Wildcard ranking">`;
+    WILD.forEach((x, i) => {
+      const y = i * rh + 6, bw = (x.d / max) * (w - 190);
+      s += `<g class="${pcls(x.p)}"><text x="0" y="${y + 20}" font-size="12" font-weight="700">${i + 1}. ${esc(first(x.p))}</text>`;
+      s += `<rect x="78" y="${y + 4}" width="${bw}" height="24" fill="url(#h-${x.p}-rock)"/><path d="${roughRect(78, y + 4, bw, 24, 1)}" class="s-ink" stroke-width="2"/>`;
+      s += `<text x="${86 + bw}" y="${y + 21}" font-size="11">${(x.d * 100).toFixed(1)}${i === 0 ? " ← wildcard" : ""}</text></g>`;
+    });
+    s += `<path d="${roughLine(78, 2, 78, WILD.length * rh + 8, 0.6)}" class="s-ink" stroke-width="2"/><text x="78" y="${WILD.length * rh + 22}" font-size="9" class="t-muted">distance from group average (×100)</text></svg>`;
+    return s;
+  }
+  function radar(p, ghost = false) {
+    R = rng(P.indexOf(p) * 97 + 3);
+    const ax = FAMS.filter((f) => f.k !== "other"), cx = 130, cy = 118, rad = 78;
+    const shares = (q) => ax.map((f) => (PR[q].fams[f.k] || 0) / PR[q].tracks);
+    const max = Math.max(...P.flatMap(shares));
+    const pt = (i, v) => { const a = -Math.PI / 2 + (i / ax.length) * Math.PI * 2; return [cx + Math.cos(a) * rad * v, cy + Math.sin(a) * rad * v]; };
+    let s = `<svg viewBox="-34 0 328 236" role="img" aria-label="${esc(first(p))} genre radar">`;
+    [0.33, 0.66, 1].forEach((r) => (s += `<path d="${roughPoly(ax.map((_, i) => pt(i, r)), 0.6, true)}" class="s-muted" stroke-width="1" stroke-dasharray="3 3"/>`));
+    ax.forEach((f, i) => { const [x, y] = pt(i, 1); const [lx, ly] = pt(i, 1.2); s += `<path d="${roughLine(cx, cy, x, y, 0.4)}" class="s-muted" stroke-width="1"/><text x="${lx}" y="${ly + 3}" text-anchor="${lx < cx - 5 ? "end" : lx > cx + 5 ? "start" : "middle"}" font-size="8.5">${esc(f.name.split(" ")[0])}</text>`; });
+    if (ghost) {
+      const avg = ax.map((_, i) => P.reduce((n, q) => n + shares(q)[i], 0) / P.length);
+      s += `<polygon points="${avg.map((v, i) => pt(i, v / max).join(",")).join(" ")}" fill="none" class="s-ink" stroke-width="1.2" stroke-dasharray="4 3" opacity=".55"/>`;
+    }
+    const pts = shares(p).map((v, i) => pt(i, v / max));
+    s += `<polygon points="${pts.map((q) => q.join(",")).join(" ")}" class="f-c" style="opacity:.28"/>`;
+    s += `<path d="${roughPoly(pts, 1, true)}" class="s-c" stroke-width="2.5" stroke-linejoin="round"/>`;
+    s += `<path d="${roughPoly(pts, 1.4, true)}" class="s-ink" stroke-width=".8" opacity=".6"/>`;
+    pts.forEach((q) => (s += `<circle cx="${q[0]}" cy="${q[1]}" r="2.6" class="f-ink"/>`));
+    return s + "</svg>";
+  }
+  function eraBars(p) {
+    R = rng(P.indexOf(p) * 31 + 5);
+    const w = 260, h = 110, bw = (w - 10) / DECADES.length, max = Math.max(...P.flatMap((q) => Object.values(PR[q].dec)));
+    let s = `<svg viewBox="0 0 ${w} ${h + 20}" role="img" aria-label="${esc(first(p))} era bars">`;
+    DECADES.forEach((d, i) => {
+      const v = PR[p].dec[d] || 0, bh = (v / max) * (h - 14), x = 6 + i * bw;
+      if (v) s += `<rect x="${x + 3}" y="${h - bh}" width="${bw - 6}" height="${bh}" class="f-c"/><path d="${roughRect(x + 3, h - bh, bw - 6, bh, 0.8)}" class="s-ink" stroke-width="1.6"/><text x="${x + bw / 2}" y="${h - bh - 4}" text-anchor="middle" font-size="9">${v}</text>`;
+      s += `<text x="${x + bw / 2}" y="${h + 14}" text-anchor="middle" font-size="9" class="t-muted">${yy(d)}</text>`;
+    });
+    return s + `<path d="${roughLine(2, h, w, h, 0.5)}" class="s-ink" stroke-width="2"/></svg>`;
+  }
+  function artistBars(p) {
+    R = rng(P.indexOf(p) * 13 + 9);
+    const w = 520, rh = 26, top = PR[p].top, max = top[0].c;
+    let s = `<svg viewBox="0 0 ${w} ${top.length * rh + 4}" role="img" aria-label="${esc(first(p))} top artists">`;
+    top.forEach((a, i) => {
+      const y = i * rh + 2, bw = (a.c / 3) * (w - 230);
+      s += `<g class="clicky" data-act="${esc(openAct(a.t))}"><text x="0" y="${y + 16}" font-size="11" font-weight="700">${esc(a.a.length > 24 ? a.a.slice(0, 23) + "…" : a.a)}</text>`;
+      s += `<rect x="180" y="${y + 4}" width="${bw}" height="16" fill="url(#h-${p}-soul)"/><path d="${roughRect(180, y + 4, bw, 16, 0.8)}" class="s-ink" stroke-width="1.6"/><text x="${188 + bw}" y="${y + 16}" font-size="10">×${a.c}</text></g>`;
+    });
+    return s + "</svg>";
+  }
+  function timeLines() {
+    R = rng(41);
+    const w = 640, h = 240, l = 46, r = 64, t = 14, b = 30, lo = 1980, hi = 2010;
+    const X = (yr) => l + ((yr - 2021) / 5) * (w - l - r), Y = (v) => t + (1 - (v - lo) / (hi - lo)) * (h - t - b);
+    let s = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Average release year by session year">`;
+    for (let v = lo; v <= hi; v += 10) s += `<path d="${roughLine(l, Y(v), w - r, Y(v), 0.5)}" class="s-muted" stroke-width="1" stroke-dasharray="3 4"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="10" class="t-muted">${v}</text>`;
+    YEARS.forEach((yr) => (s += `<text x="${X(yr)}" y="${h - 8}" text-anchor="middle" font-size="10" font-weight="700">${yr}</text>`));
+    s += `<path d="${roughLine(l, h - b, w - r, h - b, 0.5)} ${roughLine(l, t, l, h - b, 0.5)}" class="s-ink" stroke-width="2"/>`;
+    const order = focus ? [...P.filter((p) => p !== focus), focus] : P;
+    order.forEach((p) => {
+      const pts = PR[p].byYear.filter((q) => q.avg).map((q) => [X(q.y), Y(q.avg)]);
+      const lastPt = pts.at(-1), avg = PR[p].byYear.filter((q) => q.avg).at(-1).avg;
+      s += `<g class="ser ${pcls(p)} ${focus && focus !== p ? "dim" : ""}"><path d="${roughPoly(pts, 1.2)}" class="s-c" stroke-width="3" stroke-linecap="round"/>`;
+      pts.forEach((q) => (s += `<rect x="${q[0] - 4}" y="${q[1] - 4}" width="8" height="8" class="f-c s-ink" style="stroke:var(--color-text);fill:var(--c)" stroke-width="1.5"/>`));
+      s += `<text x="${lastPt[0] + 10}" y="${lastPt[1] + 4}" font-size="11" font-weight="700" style="fill:var(--c)">${p} ${yy(avg)}</text></g>`;
+    });
+    return s + "</svg>";
+  }
+  function renderC() {
+    const el = document.getElementById("variant-c");
+    const ps = shown();
+    const pr = pairOf(PAIR[0], PAIR[1]);
+    const unique = (p) => { const e = PR[p].exclusive[0]; return e ? { v: e[0], c: e[1] } : null; };
+    el.innerHTML = `<div class="an">
+      <h1>Analytics</h1><p class="sub">The current page, same sections, reskinned for the shop. Cheapest to build on shadcn + Recharts.</p>
+
+      <h2>Group overview <span>click a cell to compare a pair</span></h2>
+      <div class="g2">
+        <div class="pnl"><div class="lab">Who overlaps most (pairwise taste similarity, %)</div>${heatmap()}
+          ${pr ? `<div class="pairdetail"><b>${esc(first(pr.x))} × ${esc(first(pr.y))}: ${pct(pr.score)}%</b> — genre ${pct(pr.g)}, era ${pct(pr.d)}, artists ${pct(pr.a)}. ${esc(first(pr.x))} leans ${esc(FAMN[pr.xMore].toLowerCase())}, ${esc(first(pr.y))} leans ${esc(FAMN[pr.yMore].toLowerCase())}. ${pr.shared.length ? `Shared: ${pr.shared.slice(0, 5).map((q) => esc(q.a)).join(", ")}.` : ""}</div>` : ""}</div>
+        <div class="pnl"><div class="lab">The wildcard (furthest from the group average)</div>${wildBars()}
+          <div class="pairdetail">${esc(first(WILD[0].p))} is the wildcard; ${esc(first(WILD[3].p))} is the most typical picker. Blend for overlap: 40% genre, 30% era, 30% artists.</div></div>
+      </div>
+
+      <h2>Taste profiles <span>shared axes, so the four are comparable</span></h2>
+      <div class="g2">${ps.map((p) => `<div class="pnl ${pcls(p)}"><h3><i></i>${esc(first(p))}</h3>
+        <div class="prof"><div><div class="lab">Genre family</div>${radar(p)}</div><div><div class="lab">Era</div>${eraBars(p)}</div>
+        <div class="full"><div class="lab">Top artists</div>${artistBars(p)}</div></div></div>`).join("")}</div>
+
+      <h2>Over time <span>new section: average release year of each person's picks, per year</span></h2>
+      <div class="pnl">${timeLines()}</div>
+      <div style="height:18px"></div>
+      ${famLegend("ink")}
+      <div class="g2">${ps.map((p) => `<div class="pnl ${pcls(p)}"><h3><i></i>${esc(first(p))} <span class="cat" style="text-transform:none;letter-spacing:0">${esc(trendLine(p).dir)}</span></h3>${(R = rng(P.indexOf(p) + 60), famColumns(p, 300, 130, true))}</div>`).join("")}</div>
+
+      <h2>Wrapped <span>headline stats and standout picks</span></h2>
+      <div class="wrapped">${ps.map((p) => { const d = PR[p], u = unique(p); return `<div class="wcard ${pcls(p)}"><div class="wt">${esc(first(p))}<small>${esc(NAMES[p])}</small></div><dl>
+        <dt>Signature genre</dt><dd>${esc(d.sig)}</dd>
+        <dt>Top artist</dt><dd>${esc(d.top[0].a)}<em>×${d.top[0].c}</em></dd>
+        <dt>Only they picked</dt><dd>${u ? `${esc(u.v)}<em>×${u.c}, nobody else</em>` : "—"}</dd>
+        <dt>Era range</dt><dd>${d.oldest.y} – ${d.newest.y}<em>${esc(d.oldest.a)} → ${esc(d.newest.a)}</em></dd>
+        <dt>Repeated picks</dt><dd>${d.repeats.length ? d.repeats.map((v) => `${esc(v[0].t.replace(/\s*\(.*\)/, ""))} <em>${v.map((t) => cat(t.n)).join(", ")}</em>`).join("") : "None. Disciplined."}</dd>
+      </dl><div class="cnts"><div>${d.tracks}<small>tracks</small></div><div>${d.artists}<small>artists</small></div><div>${d.sessions}<small>sessions</small></div></div></div>`; }).join("")}</div>
+
+      <h2>Trivia <span>new section</span></h2>
+      <div class="tlist">${TRIVIA.filter((t) => !focus || !t.who || t.who === focus).map((t) => `<div class="clicky ${t.who ? pcls(t.who) : ""}" ${t.n ? `data-act="Open session ${cat(t.n)} — ${esc(SN[t.n].title)}"` : `data-act="${esc(t.head)}"`} style="${t.who ? "border-top:5px solid var(--c)" : ""}"><b>${esc(t.big)}</b><span>${esc(t.head)}</span><em>${esc(t.body)}</em></div>`).join("")}</div>
+    </div>`;
+  }
+
+  // ---------- Shared wiring ----------
+  function renderFilter() {
+    document.getElementById("who-filter").innerHTML = `<span class="lbl">SHOW</span><button class="chip ${!focus ? "on" : ""}" data-focus="">Everyone</button>${P.map((p) => `<button class="chip p ${pcls(p)} ${focus === p ? "on" : ""}" data-focus="${p}"><span class="sw"></span>${esc(first(p))}</button>`).join("")}`;
+    document.querySelectorAll("[data-focus]").forEach((b) => (b.onclick = () => { focus = b.dataset.focus || null; render(); }));
+  }
+  function render() {
+    renderFilter();
+    ({ a: renderA, b: renderB, c: renderC })[variant]();
+  }
+  document.addEventListener("click", (e) => {
+    const pairEl = e.target.closest("[data-pair]");
+    if (pairEl) { PAIR = pairEl.dataset.pair.split(","); render(); toast(`Comparing ${first(PAIR[0])} and ${first(PAIR[1])}`); return; }
+    const a = e.target.closest("[data-act]");
+    if (a) toast(a.dataset.act);
+  });
+  document.querySelectorAll(".variant-tab").forEach((tab) => (tab.onclick = () => {
+    document.querySelectorAll(".variant-tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".variant").forEach((v) => v.classList.remove("active"));
+    tab.classList.add("active");
+    variant = tab.dataset.v;
+    document.getElementById("variant-" + variant).classList.add("active");
+    render();
+  }));
+  buildPatterns();
+  WMTToolbar.mount({});
+  M.ready.then(render);
+</script>
+</body>
+</html>
