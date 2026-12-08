@@ -43,6 +43,7 @@ export interface AppleLibrarySong {
           isrc?: string;
           releaseDate?: string;
           genreNames?: string[];
+          artwork?: { url?: string; width?: number; height?: number };
         };
       }>;
     };
@@ -156,6 +157,7 @@ export interface AppleCatalogSong {
     isrc?: string;
     releaseDate?: string;
     genreNames?: string[];
+    artwork?: { url?: string; width?: number; height?: number };
   };
 }
 
@@ -233,4 +235,49 @@ export async function fetchCatalogSong(
   }
   const body = (await res.json()) as { data?: AppleCatalogSong[] };
   return body.data?.[0] ?? null;
+}
+
+/** Non-2xx Apple Music API response. Carries status and path only, never a token. */
+export class AppleHttpError extends Error {
+  readonly status: number;
+  readonly retryAfterSeconds: number | null;
+
+  constructor(status: number, path: string, retryAfterSeconds: number | null) {
+    super(`Apple Music API ${status} on ${path}`);
+    this.name = "AppleHttpError";
+    this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+/**
+ * Looks up catalog songs by ID (one request, at most 100 ids; callers chunk)
+ * using only the developer token. IDs the storefront does not carry are simply
+ * absent from the result. Non-2xx throws AppleHttpError (no token in message).
+ */
+export async function fetchCatalogSongsByIdDevToken(
+  ids: string[],
+  devToken: string,
+): Promise<AppleCatalogSong[]> {
+  if (ids.length === 0) return [];
+  if (ids.length > CATALOG_IDS_CHUNK) {
+    throw new Error(`At most ${CATALOG_IDS_CHUNK} ids per request`);
+  }
+  if (!ids.every((id) => /^\d+$/.test(id))) {
+    throw new Error("Invalid catalog song id");
+  }
+  const path = `/catalog/${APPLE_STOREFRONT}/songs?ids=${ids.join(",")}`;
+  const res = await fetch(`${AM_BASE}${path}`, {
+    headers: { Authorization: `Bearer ${devToken}` },
+  });
+  if (!res.ok) {
+    const raw = Number(res.headers.get("retry-after"));
+    throw new AppleHttpError(
+      res.status,
+      path.split("?")[0],
+      Number.isFinite(raw) && raw > 0 ? raw : null,
+    );
+  }
+  const body = (await res.json()) as { data?: AppleCatalogSong[] };
+  return body.data ?? [];
 }

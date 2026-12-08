@@ -121,6 +121,7 @@ export const tracks = sqliteTable("tracks", {
   releaseYear: integer("release_year"),
   durationMs: integer("duration_ms"),
   youtubeUrl: text("youtube_url"), // nullable — Finding 2; fallback tracks only
+  artworkUrl: text("artwork_url"), // Apple artwork template with {w}x{h}; null for YouTube-only / not yet backfilled
 });
 
 export const sessionTracks = sqliteTable("session_tracks", {
