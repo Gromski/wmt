@@ -167,3 +167,19 @@ export function trendLine(rows: WallRow[], initials: string): TrendLine | null {
         : "digging further back";
   return { kind, a, b, fromYear, toYear };
 }
+
+export type TriviaSticker = {
+  key: string;
+  /** Initials of the person the fact belongs to, or null for a group fact. */
+  who: string | null;
+  /** Session the sticker opens, or null when the fact is not about one. */
+  sessionNumber: number | null;
+  big: string;
+  head: string;
+  body: string;
+};
+
+// RED skeleton (05-14 Task 2): the implementation lands in the GREEN commit.
+export function trivia(_rows: WallRow[]): TriviaSticker[] {
+  return [];
+}
