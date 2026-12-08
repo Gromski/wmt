@@ -17,6 +17,7 @@ label-house frame.
 - `themes/night.css` — "Shop (night)"
 - `themes/wmt-data.js` — real data from `data/archive.db` + hand-written sleeve titles
 - `themes/wmt-artwork.js` — album artwork URLs (iTunes Lookup, gb) keyed session-position
+- `themes/mosaic.js` — shared mosaic sleeve renderer (003 winner), Canvas 2D
 - `themes/sleeves.js` — generative sleeve renderer (label / generative / zine)
 - `themes/toolbar.js` — theme, sleeve style, viewport, annotate
 
@@ -27,3 +28,4 @@ label-house frame.
 | 001 | sleeve-identity | What does a session's sleeve look like? | A: Label house | identity, sleeve, typography, generative |
 | 002 | browse-sessions | How to browse 33 sessions; does 3D earn it? | B: 3D crate | browse, threejs, catalogue, search |
 | 003 | crate-dig | Three crates + year dividers; how real artwork sits on label-house sleeves | A: Mosaic | browse, threejs, crate, artwork, dividers |
+| 004 | session-release | What should opening a single session feel like? | C: On the turntable | session, release, tracklist, gatefold, turntable |
