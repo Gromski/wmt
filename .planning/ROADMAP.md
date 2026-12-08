@@ -163,7 +163,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Import Pipeline | 3/3 | Complete   | 2026-07-14 |
 | 3. Archive Browsing | 6/6 | Complete | 2026-08-11 |
 | 4. Analytics | 4/4 | Complete   | 2026-08-13 |
-| 5. Record-shop redesign | 5/14 | In Progress | - |
+| 5. Record-shop redesign | 6/14 | In Progress | - |
 
 ### Phase 5: Record-shop redesign
 
@@ -198,7 +198,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
      - a card per person with a taste-shape radar against the dashed shop average;
      - shelf-divider head-to-heads and a wildcard bin, with stats unchanged from `lib/similarity.ts`;
      - a year shelf and a trivia sticker wall.
-**Plans:** 5/14 plans executed
+**Plans:** 6/14 plans executed
 
 Plans:
 **Wave 1** *(05-01 and 05-02 are independent; 05-02's blocking probe gates only 05-02 and 05-03)*
@@ -213,7 +213,7 @@ Plans:
 - [x] 05-05-PLAN.md — 3D crate core: three@0.187.0 (D-17, D-20), three two-year crates as the default /sessions view with grid fallback (D-14), arrow-key flicking, leak-free lifecycle
 
 **Wave 4** *(blocked on Wave 3)*
-- [ ] 05-06-PLAN.md — Crate controls: pull-up and tracklist panel with Open this record, wheel/drag/swipe, year chips, Latest (D-13), info card, a11y
+- [x] 05-06-PLAN.md — Crate controls: pull-up and tracklist panel with Open this record, wheel/drag/swipe, year chips, Latest (D-13), info card, a11y
 - [ ] 05-07-PLAN.md — Shelf, table and timeline restyle (D-15), masthead, ?q= search, prerendered shelf, shop empty states
 
 **Wave 5** *(blocked on Wave 4)*
