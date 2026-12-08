@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
 status: executing
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-12-08T16:09:34.022Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-12-08T16:13:42.709Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 05 execution started
-state_head: a4059f93c316524627cb4c13ba4f04fe738d597f
+state_head: 33bfb76637443fdf8a1d06374ede569a1e280441
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 31
-  completed_plans: 18
+  completed_plans: 19
 milestone_name: milestone
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 ## Current Position
 
 Phase: 05 (Record-shop redesign) — EXECUTING
-Plan: 2 of 14
+Plan: 3 of 14
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 05 execution started
 
@@ -77,6 +77,7 @@ Progress: [██████████] 100%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 05 P01 | 25 min | 3 tasks | 14 files |
+| Phase 05 P02 | 15 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -126,6 +127,8 @@ Recent decisions affecting current work:
 - [Phase ?]: buildSharedGenreAxis: overlap ranked by group-total desc (cap 10) + 1 unique per person, excludes Unspecified, deterministic tie-break by genre name
 - [Phase 05]: 05-01: Archivo loaded with weight [400, 900] (range form rejected by next/font types); no 2027 year colour chosen, yearColors(2027) throws until the user picks one
 - [Phase 05]: 05-01: year colours live only in lib/year-colors.ts (not CSS tokens); PRINT_INK day hexes are the canvas/SVG source and are locked to globals.css by lib/contrast.test.ts
+- [Phase 05]: 05-02: artwork backfill is a local admin-only script (no HTTP endpoint); only mzstatic {w}x{h} templates stored, sized at render
+- [Phase 05]: 05-02: import captures artwork from catalog relationship, then recovery, then one batched top-up; schema applied with drizzle-kit push
 
 ### Pending Todos
 
@@ -154,6 +157,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T16:09:33.889Z
-Stopped at: Completed 05-01-PLAN.md
+Last session: 2026-12-08T16:13:42.572Z
+Stopped at: Completed 05-02-PLAN.md
 Resume file: None

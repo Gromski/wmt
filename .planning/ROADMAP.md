@@ -163,7 +163,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Import Pipeline | 3/3 | Complete   | 2026-07-14 |
 | 3. Archive Browsing | 6/6 | Complete | 2026-08-11 |
 | 4. Analytics | 4/4 | Complete   | 2026-08-13 |
-| 5. Record-shop redesign | 1/14 | In Progress | - |
+| 5. Record-shop redesign | 2/14 | In Progress | - |
 
 ### Phase 5: Record-shop redesign
 
@@ -198,12 +198,12 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
      - a card per person with a taste-shape radar against the dashed shop average;
      - shelf-divider head-to-heads and a wildcard bin, with stats unchanged from `lib/similarity.ts`;
      - a year shelf and a trivia sticker wall.
-**Plans:** 1/14 plans executed
+**Plans:** 2/14 plans executed
 
 Plans:
 **Wave 1** *(05-01 and 05-02 are independent; 05-02's blocking probe gates only 05-02 and 05-03)*
 - [x] 05-01-PLAN.md — Theme foundation: paper-and-ink tokens, four next/font families (D-10), shop nav, D-11/D-12/D-19 colours with a contrast test, printed-panel shadcn primitives
-- [ ] 05-02-PLAN.md — Artwork data: [BLOCKING] Apple artwork probe + tracks.artwork_url push, non-destructive backfill script, refreshed snapshot, import capture (D-07, D-09)
+- [x] 05-02-PLAN.md — Artwork data: [BLOCKING] Apple artwork probe + tracks.artwork_url push, non-destructive backfill script, refreshed snapshot, import capture (D-07, D-09)
 
 **Wave 2** *(blocked on Wave 1)*
 - [ ] 05-03-PLAN.md — Mosaic sleeves: D-06 title derive (33-theme tests), Canvas 2D sleeve cache (D-08), sleeves on the grid and session page
