@@ -2,7 +2,7 @@
 sketch: 003
 name: crate-dig
 question: "Three crates with year dividers — and how should real Apple Music artwork sit on a label-house sleeve?"
-winner: null
+winner: "A — Mosaic"
 tags: [browse, threejs, 3d, crate, artwork, label-house, dividers]
 builds_on: [001-A label house, 002-B 3D crate]
 ---

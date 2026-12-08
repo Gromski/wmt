@@ -26,4 +26,4 @@ label-house frame.
 |---|------|----------------|--------|------|
 | 001 | sleeve-identity | What does a session's sleeve look like? | A: Label house | identity, sleeve, typography, generative |
 | 002 | browse-sessions | How to browse 33 sessions; does 3D earn it? | B: 3D crate | browse, threejs, catalogue, search |
-| 003 | crate-dig | Three crates + year dividers; how real artwork sits on label-house sleeves | — | browse, threejs, crate, artwork, dividers |
+| 003 | crate-dig | Three crates + year dividers; how real artwork sits on label-house sleeves | A: Mosaic | browse, threejs, crate, artwork, dividers |
