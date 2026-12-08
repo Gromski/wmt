@@ -14,12 +14,9 @@ import { useMemo, useState } from "react";
 
 import { ContributorChip } from "@/components/ContributorChip";
 import { CrateView } from "@/components/crate/CrateView";
-import {
-  lengthLabel,
-  SessionCard,
-  type SessionCardPayload,
-} from "@/components/SessionCard";
+import { lengthLabel, type SessionCardPayload } from "@/components/SessionCard";
 import { SessionTimeline } from "@/components/SessionTimeline";
+import { ShelfView } from "@/components/shelf/ShelfView";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -29,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const FALLBACK_NOTICE =
@@ -40,7 +38,7 @@ type SortDirection = "asc" | "desc";
 
 const VIEW_OPTIONS: { value: View; label: string; icon: typeof LayoutGrid }[] =
   [
-    { value: "crate", label: "Crates", icon: Disc3 },
+    { value: "crate", label: "Crate", icon: Disc3 },
     { value: "grid", label: "Grid", icon: LayoutGrid },
     { value: "table", label: "Table", icon: Rows3 },
     { value: "timeline", label: "Timeline", icon: CalendarClock },
@@ -159,28 +157,28 @@ export function ArchiveClient({
             className="h-10 w-full rounded-md border border-border bg-card py-2 pr-3 pl-9 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-1 self-start sm:self-auto">
+        <ToggleGroup
+          type="single"
+          aria-label="View"
+          value={view}
+          onValueChange={(next) => {
+            // Radix reports "" when the pressed item is pressed again: keep the view.
+            if (!isView(next)) return;
+            setFallbackNotice(false);
+            setView(next);
+          }}
+          className="self-start sm:self-auto"
+        >
           {VIEW_OPTIONS.map((option) => {
             const Icon = option.icon;
-            const active = view === option.value;
             return (
-              <Button
-                key={option.value}
-                type="button"
-                variant={active ? "default" : "ghost"}
-                size="sm"
-                onClick={() => {
-                  setFallbackNotice(false);
-                  setView(option.value);
-                }}
-                aria-pressed={active}
-              >
-                <Icon className="h-4 w-4" />
+              <ToggleGroupItem key={option.value} value={option.value}>
+                <Icon className="hidden sm:block" />
                 {option.label}
-              </Button>
+              </ToggleGroupItem>
             );
           })}
-        </div>
+        </ToggleGroup>
       </div>
 
       {filtered.length === 0 ? (
@@ -213,11 +211,7 @@ export function ArchiveClient({
               {FALLBACK_NOTICE}
             </p>
           )}
-          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((session) => (
-              <SessionCard key={session.sessionNumber} session={session} />
-            ))}
-          </div>
+          <ShelfView sessions={filtered} />
         </>
       ) : view === "timeline" ? (
         <SessionTimeline sessions={filtered} />

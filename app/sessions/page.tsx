@@ -2,11 +2,14 @@ import { desc, eq } from "drizzle-orm";
 import { Suspense } from "react";
 
 import { ArchiveClient } from "@/components/ArchiveClient";
+import { Masthead } from "@/components/Masthead";
 import type { SessionCardPayload } from "@/components/SessionCard";
+import { ShelfView } from "@/components/shelf/ShelfView";
 import * as schema from "@/db/schema";
 import { db } from "@/lib/db";
 import { sumDurations } from "@/lib/duration";
 import { buildSleeveSession, type SleeveInput } from "@/lib/sleeve-layout";
+import { buildStrapline } from "@/lib/strapline";
 
 // Public RSC — no auth gate (D-01). Loads all sessions plus a per-session
 // contributor chip list (two-query merge per PATTERNS.md to avoid a large
@@ -111,14 +114,19 @@ export default async function SessionsPage() {
     };
   });
 
+  const strapline = buildStrapline(
+    sessions.map((s) => ({
+      sessionNumber: s.sessionNumber,
+      year: s.sleeve.year,
+    })),
+  );
+
   return (
-    <main className="mx-auto max-w-[1120px] px-6 pt-12">
-      <h1 className="text-[20px] font-semibold leading-tight">Sessions</h1>
-      <Suspense
-        fallback={
-          <div className="mt-8 text-muted-foreground">Loading sessions…</div>
-        }
-      >
+    <main className="@container mx-auto max-w-[1120px] px-6 pt-12">
+      <Masthead title="Warwick Massive Tunage" strapline={strapline} />
+      {/* ArchiveClient reads the search params, so the prerendered HTML is this
+          fallback: the shelf as plain links, usable before JavaScript runs. */}
+      <Suspense fallback={<ShelfView sessions={sessions} />}>
         <ArchiveClient sessions={sessions} />
       </Suspense>
     </main>
