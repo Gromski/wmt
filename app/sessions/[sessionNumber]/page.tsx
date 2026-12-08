@@ -5,6 +5,7 @@ import { DeckClient, type DeckTrack } from "@/components/deck/DeckClient";
 import * as schema from "@/db/schema";
 import { type ArtistTagRow, buildArtistGenreMap } from "@/lib/analytics";
 import { db } from "@/lib/db";
+import { listenLink, roundPrompts } from "@/lib/release";
 import { buildRepeatIndex, repeatKey } from "@/lib/repeats";
 import { buildSleeveSession } from "@/lib/sleeve-layout";
 import { MONTHS } from "@/lib/sleeve-title";
@@ -143,6 +144,8 @@ export default async function SessionDetailPage({
       youtubeUrl: r.youtubeUrl,
       initials: r.contributorInitials,
       pickerName: r.contributorName,
+      // Validated here, once: only numeric Apple ids and https YouTube hosts.
+      listen: listenLink({ appleId: r.appleId, youtubeUrl: r.youtubeUrl }),
       repeats:
         pickersByKey.get(repeatKey(r.title ?? "", r.artistName ?? "")) ?? [],
     }));
@@ -162,6 +165,12 @@ export default async function SessionDetailPage({
       youtubeUrl: t.youtubeUrl,
     })),
   });
+
+  // One prompt per round, only when the theme splits cleanly into that many.
+  const roundCount = Math.ceil(
+    Math.min(tracks.length, 4 * sleeve.roundSize) / sleeve.roundSize,
+  );
+  const prompts = roundPrompts(first.theme, roundCount);
 
   const dateLong =
     dateMs === null
@@ -192,6 +201,7 @@ export default async function SessionDetailPage({
           colors: sleeve.colors,
           yearText: yearTextColor(sleeve.year),
           roundSize: sleeve.roundSize,
+          prompts,
           attributionPending: !first.attributionParsed,
           tracks,
         }}

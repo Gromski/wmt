@@ -1,8 +1,17 @@
 "use client";
 
-import { type CSSProperties, useState } from "react";
+import Link from "next/link";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { armDegrees, positionLine } from "@/lib/release";
+import { catalogueNumber } from "@/lib/sleeve-title";
 import type { YearColors } from "@/lib/year-colors";
 import { Deck } from "./Deck";
 import { NowPlaying } from "./NowPlaying";
@@ -23,6 +32,8 @@ export type DeckTrack = {
   youtubeUrl: string | null;
   initials: string | null;
   pickerName: string | null;
+  /** Validated outbound link (lib/release listenLink), or null. */
+  listen: { label: string; href: string } | null;
   /** Other sessions that picked the same title + artist. */
   repeats: { sessionNumber: number; initials: string | null }[];
 };
@@ -39,22 +50,22 @@ export type DeckSession = {
   colors: YearColors;
   yearText: string;
   roundSize: number;
+  /** One prompt per round, or null when the theme does not split cleanly. */
+  prompts: string[] | null;
   attributionPending: boolean;
   tracks: DeckTrack[];
 };
 
-function listenFor(t: DeckTrack): { label: string; href: string } | null {
-  if (t.appleId && /^\d+$/.test(t.appleId)) {
-    return {
-      label: "Listen on Apple Music",
-      href: `https://music.apple.com/gb/song/${t.appleId}`,
-    };
-  }
-  if (t.youtubeUrl?.startsWith("https://")) {
-    return { label: "Listen on YouTube", href: t.youtubeUrl };
-  }
-  return null;
+/** Demo pacing: each pick gets a few seconds while the deck spins. */
+const SPIN_MS = 4000;
+
+function subscribeReducedMotion(onChange: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
 }
+const reducedMotionNow = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const CTRL =
   "inline-flex min-h-[44px] min-w-[44px] items-center justify-center border-2 border-foreground bg-card px-3 font-bold text-base hover:bg-foreground hover:text-background";
@@ -64,11 +75,77 @@ export function DeckClient({ session }: { session: DeckSession }) {
   const n = tracks.length;
   const [index, setIndex] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    reducedMotionNow,
+    () => false,
+  );
+
+  const toggleSpin = useCallback(() => {
+    if (spinning) {
+      setSpinning(false);
+      return;
+    }
+    // Spinning from the run-out starts the record again from the top.
+    if (index >= n - 1) setIndex(0);
+    setSpinning(true);
+  }, [spinning, index, n]);
+
+  // Spin steps one pick per SPIN_MS and stops after the last pick. Stepping
+  // never plays audio: it only moves the arm and swaps the centre label.
+  useEffect(() => {
+    if (!spinning) return;
+    const id = window.setTimeout(() => {
+      if (index >= n - 1) setSpinning(false);
+      else setIndex(index + 1);
+    }, SPIN_MS);
+    return () => window.clearTimeout(id);
+  }, [spinning, index, n]);
+
+  // Space toggles spin, left/right step. Native behaviour wins when focus is
+  // on a control or in a form field (Space on a button must stay a click).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "ArrowLeft") {
+        setIndex((i) => Math.max(0, i - 1));
+      } else if (e.key === "ArrowRight") {
+        setIndex((i) => Math.min(n - 1, i + 1));
+      } else if (e.key === " " && !target?.closest("button, a, summary")) {
+        e.preventDefault();
+        toggleSpin();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [n, toggleSpin]);
 
   const track = tracks[index] ?? tracks[0];
-  const armDeg =
-    spinning || index > 0 ? 31 + (index / Math.max(1, n - 1)) * 20 : 0;
+  const armDeg = spinning || index > 0 ? armDegrees(index, n) : 0;
   const youtubeOnly = !track.artworkUrl && Boolean(track.youtubeUrl);
+  const roundIdx = Math.floor((track.position - 1) / session.roundSize);
+  const prompt = roundIdx < 4 ? (session.prompts?.[roundIdx] ?? null) : null;
+
+  const repeatNote =
+    track.repeats.length > 0 ? (
+      <>
+        {"\u21BB also picked in "}
+        {track.repeats.map((r, i) => (
+          <span key={`${r.sessionNumber}-${r.initials}`}>
+            {i > 0 ? ", " : ""}
+            <Link
+              href={`/sessions/${r.sessionNumber}`}
+              className="underline underline-offset-2"
+            >
+              {catalogueNumber(r.sessionNumber)}
+            </Link>
+            {r.initials ? ` (${r.initials})` : ""}
+          </span>
+        ))}
+      </>
+    ) : null;
 
   const controls = (
     <div className="flex items-center gap-2">
@@ -79,16 +156,27 @@ export function DeckClient({ session }: { session: DeckSession }) {
         disabled={index === 0}
         onClick={() => setIndex((i) => Math.max(0, i - 1))}
       >
-        {"⏮"}
+        {"\u23EE"}
       </button>
-      <button
-        type="button"
-        className={CTRL}
-        aria-pressed={spinning}
-        onClick={() => setSpinning((s) => !s)}
-      >
-        {spinning ? "Pause" : "Spin"}
-      </button>
+      {spinning ? (
+        <button
+          type="button"
+          aria-label="Pause"
+          className={CTRL}
+          onClick={toggleSpin}
+        >
+          Pause
+        </button>
+      ) : (
+        <button
+          type="button"
+          aria-label="Spin through picks"
+          className={CTRL}
+          onClick={toggleSpin}
+        >
+          Spin
+        </button>
+      )}
       <button
         type="button"
         aria-label="Next pick"
@@ -96,7 +184,7 @@ export function DeckClient({ session }: { session: DeckSession }) {
         disabled={index >= n - 1}
         onClick={() => setIndex((i) => Math.min(n - 1, i + 1))}
       >
-        {"⏭"}
+        {"\u23ED"}
       </button>
     </div>
   );
@@ -123,15 +211,20 @@ export function DeckClient({ session }: { session: DeckSession }) {
               catalogue={session.catalogue}
               armDeg={armDeg}
               spinning={spinning}
-              reducedMotion={false}
+              reducedMotion={reducedMotion}
               youtubeOnly={youtubeOnly}
             />
             <NowPlaying
               track={track}
-              positionLine={`TRACK ${index + 1} OF ${n}`}
-              prompt={null}
-              repeatNote={null}
-              listen={listenFor(track)}
+              positionLine={positionLine(
+                index,
+                n,
+                track.position,
+                session.roundSize,
+              )}
+              prompt={prompt}
+              repeatNote={repeatNote}
+              listen={track.listen}
               controls={controls}
               progress={(index + 1) / n}
             />
@@ -141,6 +234,7 @@ export function DeckClient({ session }: { session: DeckSession }) {
               tracks={tracks}
               index={index}
               roundSize={session.roundSize}
+              prompts={session.prompts}
               onSelect={setIndex}
               noArt={tracks.every((t) => !t.artworkUrl)}
               attributionPending={session.attributionPending}
