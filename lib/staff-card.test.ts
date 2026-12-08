@@ -49,21 +49,21 @@ function row(
 
 const ALL: WallRow[] = [
   // MW
-  row(1, 1, "MW", "Song A1", "Art1", 1985, 240000, "House", ART),
-  row(2, 1, "MW", "Song A1", "Art1", 1985, 240000, "House"),
-  row(3, 2, "MW", "Song A2", "Art1", 1990, 180000, "Techno"),
-  row(6, 1, "MW", "Alpha", "Art2", 1982, 300000, "Funk"),
+  row(1, 1, "MW", "Song A1", "Aardvark", 1985, 240000, "House", ART),
+  row(2, 1, "MW", "Song A1", "Aardvark", 1985, 240000, "House"),
+  row(3, 2, "MW", "Song A2", "Aardvark", 1990, 180000, "Techno"),
+  row(6, 1, "MW", "Alpha", "Bonobo", 1982, 300000, "Funk"),
   // JG
   row(1, 2, "JG", "Calypso Old", "Lord K", 1940, 300000, "World"),
-  row(2, 2, "JG", "B2", "Art3", 1965, 200000, "Reggae"),
-  row(3, 3, "JG", "B3", "Art3", 1966, 220000, "Reggae"),
+  row(2, 2, "JG", "B2", "Cobra", 1965, 200000, "Reggae"),
+  row(3, 3, "JG", "B3", "Cobra", 1966, 220000, "Reggae"),
   // JS
-  row(1, 3, "JS", "Long Jam", "Art9", 1975, 720000, "Rock"),
-  row(2, 3, "JS", "Short", "Art9", 1976, 100000, "Rock"),
+  row(1, 3, "JS", "Long Jam", "Ibex", 1975, 720000, "Rock"),
+  row(2, 3, "JS", "Short", "Ibex", 1976, 100000, "Rock"),
   // IT
-  row(6, 2, "IT", "New One", "Art5", 2022, 200000, "Jazz"),
-  row(7, 1, "IT", "Recent", "Art6", 2021, 210000, "Jazz"),
-  row(7, 2, "IT", "Old", "Art6", 1970, 210000, "Jazz"),
+  row(6, 2, "IT", "New One", "Dingo", 2022, 200000, "Jazz"),
+  row(7, 1, "IT", "Recent", "Egret", 2021, 210000, "Jazz"),
+  row(7, 2, "IT", "Old", "Egret", 1970, 210000, "Jazz"),
 ];
 
 const forPerson = (initials: string) =>
@@ -127,7 +127,7 @@ function base(overrides: Partial<StaffFacts> = {}): StaffFacts {
     signatureGenre: "Funk",
     topFamilies: [{ family: "Soul & funk", pct: 40 }],
     topDecades: [{ decade: "1970s", pct: 50 }],
-    topArtist: "Art1",
+    topArtist: "Aardvark",
     topArtistCount: 1,
     exclusiveGenres: [],
     filedUnder: [],
@@ -141,7 +141,7 @@ const label = (s: { big: string; label: string }) => `${s.big} ${s.label}`;
 
 function run() {
   // ---- buildStaffFacts ----
-  const mw = factsFor("MW", "House", "Art1", 1);
+  const mw = factsFor("MW", "House", "Aardvark", 1);
   assert.equal(mw.picks, 4);
   assert.equal(mw.artists, 2);
   assert.equal(mw.minutes, 16);
@@ -154,7 +154,7 @@ function run() {
   assert.equal(mw.repeats, 1); // "Song A1" in sessions 1 and 2
   assert.equal(mw.wildcardRank, 1);
   assert.equal(mw.signatureGenre, "House");
-  assert.equal(mw.topArtist, "Art1");
+  assert.equal(mw.topArtist, "Aardvark");
   assert.equal(mw.topArtistCount, 3);
   assert.equal(mw.oldestPickInShop, false);
   assert.equal(mw.freshPicks, 0);
@@ -178,25 +178,25 @@ function run() {
   ]);
   // Cover = the first artwork template found for that artist.
   assert.deepEqual(mw.topArtists, [
-    { artist: "Art1", count: 3, artworkUrl: ART },
-    { artist: "Art2", count: 1, artworkUrl: null },
+    { artist: "Aardvark", count: 3, artworkUrl: ART },
+    { artist: "Bonobo", count: 1, artworkUrl: null },
   ]);
   assert.equal(mw.decadeCounts["1980"], 3);
   assert.equal(mw.decadeCounts["1990"], 1);
 
-  const jg = factsFor("JG", "Reggae", "Art3", 2);
+  const jg = factsFor("JG", "Reggae", "Cobra", 2);
   assert.equal(jg.oldestPickInShop, true); // 1940 is the archive's oldest
   assert.equal(jg.oldest, 1940);
   assert.equal(jg.leadOffs, 0);
   assert.equal(jg.mostLeadOffsInShop, false);
 
-  const js = factsFor("JS", "Rock", "Art9", 3);
+  const js = factsFor("JS", "Rock", "Ibex", 3);
   assert.equal(js.longestPickInShop, true); // 12:00 Long Jam
   assert.equal(js.longestPickMs, 720000);
   assert.equal(js.minutes, 14); // 820000 ms rounds to 14
   assert.equal(js.repeats, 0);
 
-  const it = factsFor("IT", "Jazz", "Art6", 4);
+  const it = factsFor("IT", "Jazz", "Egret", 4);
   // Fresh = release year >= the session's year minus one.
   assert.equal(it.freshPicks, 2);
   assert.equal(it.freshestInShop, true);
@@ -264,7 +264,7 @@ function run() {
   const text = note.map((s) => s.map((seg) => seg.text).join("")).join(" ");
   assert.ok(note.length >= 2, "a note has several sentences");
   assert.ok(text.includes("House"), "names the signature genre");
-  assert.ok(text.includes("Art1"), "names the top artist");
+  assert.ok(text.includes("Aardvark"), "names the top artist");
 
   // Every number in the output is a number in the facts.
   for (const f of [mw, jg, js, it]) {
