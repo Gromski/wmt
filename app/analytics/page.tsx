@@ -1,6 +1,7 @@
 import { HeadToHead } from "@/components/analytics/HeadToHead";
 import { StaffCard } from "@/components/analytics/StaffCard";
 import { WildcardBin } from "@/components/analytics/WildcardBin";
+import { YearShelf, type YearTrend } from "@/components/analytics/YearShelf";
 import { getAnalyticsData } from "@/lib/analytics";
 import {
   FAMILIES,
@@ -8,8 +9,10 @@ import {
   sharedMax,
   shopAverage,
 } from "@/lib/genre-families";
+import { trendLine, yearShelf } from "@/lib/shelf-stats";
 import { divergenceRanking, pairBreakdown } from "@/lib/similarity";
 import { buildStaffFacts } from "@/lib/staff-card";
+import { firstName } from "@/lib/utils";
 import { getWallRows } from "@/lib/wall-data";
 import { computeWrappedStats } from "@/lib/wrapped";
 
@@ -134,6 +137,15 @@ export default async function AnalyticsPage() {
     ...factsByPerson.flatMap((f) => Object.values(f?.decadeCounts ?? {})),
   );
 
+  // Year shelf: one column per session year, a trend line per person.
+  const yearColumns = yearShelf(wallRows);
+  const trends: YearTrend[] = contributors.flatMap((c) => {
+    const trend = trendLine(wallRows, c.initials);
+    return trend
+      ? [{ initials: c.initials, firstName: firstName(c.name), trend }]
+      : [];
+  });
+
   const recommendations = data.attributedRows.length;
   const sessionCount = new Set(data.attributedRows.map((r) => r.sessionNumber))
     .size;
@@ -178,6 +190,8 @@ export default async function AnalyticsPage() {
       <HeadToHead people={people} pairs={pairs}>
         <WildcardBin ranking={ranking} />
       </HeadToHead>
+
+      <YearShelf columns={yearColumns} trends={trends} />
     </main>
   );
 }
