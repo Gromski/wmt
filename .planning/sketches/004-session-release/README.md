@@ -57,9 +57,10 @@ Use ‹ › or the dropdown to change session; ← → also change session in A 
   plinth, a strobe-dot platter rim, the 45 adaptor well, the power knob with its red light, start · stop,
   33/45 with an LED that lights while spinning, the strobe lamp, a pitch fader with a blue light, and an
   S-shaped tonearm on a round base with counterweight, cue lever and arm rest. The record spins; the
-  sheen stays still. In a 750×560 viewBox the platter is centred at (290,272) with radius 206, sized so the corner
-  controls and the arm base clear it. The tonearm pivots at (566,160): it rests at 0° and walks from the
-  lead-in groove (34°) to the run-out (51°) across the picks.
+  sheen stays still. In a 750×560 viewBox the platter is centred at (314,270) with radius 226. The arm assembly and
+  pitch fader sit hard right so the platter can be as large as possible while every control clears it by
+  at least 14 units. The tonearm pivots at (600,150): it rests at 0° and walks from the lead-in groove (31°)
+  to the run-out (51°) across the picks.
 - **Liner notes from the gatefold (B):** the brief has moved into a printed liner-notes card with a
   year-coloured drop cap and a summary per picker (picks, minutes, first artists).
 - **Mobile:** below 640px it's a single column with a smaller deck and the now-playing block (88px
