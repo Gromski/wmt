@@ -50,11 +50,13 @@ export function LinerNotes({
         <ul className="mt-3 grid gap-1.5">
           {lines.map((line) => (
             <li key={line.initials} className="flex items-start gap-2 text-sm">
-              <ContributorChip
-                initials={line.initials}
-                name={line.name}
-                size={24}
-              />
+              <span className="flex w-9 shrink-0">
+                <ContributorChip
+                  initials={line.initials}
+                  name={line.name}
+                  size={24}
+                />
+              </span>
               <span className="min-w-0 pt-0.5">
                 {`${line.picks} ${line.picks === 1 ? "pick" : "picks"} · ${line.minutes} min · ${line.artists.join(", ")}…`}
               </span>
