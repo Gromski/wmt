@@ -54,8 +54,8 @@
 - **Container queries, not media queries.** `#viewport { container-type: inline-size }` and
   `@container (max-width: …)` throughout, so the layout responds to the content column (and to the
   sketch toolbar's Phone/Tablet preview), not to the window.
-- **Kept for later:** the gatefold opening (B) could become the transition when a record is pulled
-  from the crate.
+- **The gatefold became the transition (sketch 006).** On the first open of a session, the record
+  arrives through the 004-B gatefold opened on the page. See `crate-to-deck-transition.md`.
 
 ## CSS Patterns
 ```css
@@ -143,8 +143,8 @@ server-side helpers.
 - **The Discogs release page (A) as the main view.** It's the quickest way to scan "what did Jon
   pick?", but it reads as a database entry. Its facts block (label, cat №, format, years spanned) can
   still feed the liner notes.
-- **The gatefold (B) on every visit.** The novelty wore off by the third session. Keep it only as a
-  possible crate-to-session transition.
+- **The gatefold (B) on every visit.** The novelty wore off by the third session. It's used only as the
+  crate-to-deck transition (006), and only in the ritual on first open.
 - **Pretending to play.** No waveform, no scrubbing, no volume. The deck steps through picks, and
   listening links out.
 - **`@media` for this layout.** It sees the window, not the column, so previews and embedded
