@@ -1,7 +1,8 @@
 ---
 phase: "05"
 slug: "record-shop-redesign"
-status: draft
+status: approved
+reviewed_at: "2026-12-08"
 shadcn_initialized: true
 preset: "baKhJQ (radix-nova, zinc) — retained; tokens overridden in app/globals.css, never re-initialised"
 created: "2026-12-08"
@@ -285,8 +286,8 @@ Copy hygiene for the checker: all CTAs are verb + noun; no "Submit", "OK", "Clic
 
 ### Sleeve (everywhere)
 Per `sleeves-and-artwork.md`: Canvas 2D at 512px from a 300-unit space; 4×4 mosaic of the session's Apple Music covers (160px art) in top-left 225×225, each tile with a 4px strip in the picker's colour; vertical title spine (x 225–300) in Archivo 900 fitted with `measureText`, reading bottom→top, ≤2 lines; footer band (brand in Narrow, `WMT nnn` in Mono, rule, 24px pick-order squares, date right-aligned). Tile fallbacks: YouTube-only → `▶ YT` tile in picker colour; missing art → picker colour + position label; <16 tracks → year-accent 25% empty tiles (+ `{n} TRACKS` stamp). Wait for `document.fonts.load` of `900 100px Archivo`, `400 10px "Archivo Narrow"`, `400 10px "Space Mono"` before first paint. Sleeve frame: 2px ink border, `--shadow-chip` in grids; hover `translateY(-3px) rotate(-1.5deg)` (disabled under reduced motion). Sleeve title = `sessions.sleeve_title`; if null, fall back to `theme` truncated to 40 chars at a word boundary. Alt text on `<canvas>`/exported `<img>`: `Sleeve for WMT {nnn}: {sleeve title}`.
-Undated session: inherits the year (and colour) of the nearest earlier dated session; footer date reads `TBD`.
-Year colours beyond 2026: cycle the six-entry table in order (2027 = 2021's colours, …). Flagged as a default.
+Every session is dated (33/33 in the archive). A newly imported session gets its date in the admin date table, so the public sleeve has no undated treatment.
+Year colours beyond 2026: **no cycling** (user decision, 2026-12-08). A new year's colour (bg / fg / accent) is chosen and added to the year-colour table when that year's first session is imported. Until then the build must fail loudly (a missing-colour error in the import or build), not silently reuse another year's colours.
 
 ### `/sessions/[n]` — on the turntable (sketch 004)
 - **Layout**: `.tt-page` two columns (`minmax(380px,1.15fr) minmax(300px,.85fr)`, gap 32px, page padding 24px 32px 64px, max 1280px) → one column at container ≤900px (padding 16px).
@@ -340,7 +341,7 @@ Re-theme through the token layer and the printed-panel `Card`. Keep every existi
 
 > State coverage resolved against the ui-consideration probe taxonomy (empty / loading / error / populated / partial / overflow / zero-one-many / long-text). Copy for empty/error states is in **Copywriting Contract**; rows reference it rather than restating it.
 
-Applicable state considerations resolved: 15 covered, 4 backstop, 3 unresolved
+Applicable state considerations resolved: 19 covered, 6 backstop, 1 dismissed, 1 unresolved (probe run 2026-12-08 over 7 surfaces, 45 considerations; rows group them by surface)
 
 | Category | Element(s) | Status | Resolution / Reason |
 |----------|------------|--------|---------------------|
@@ -355,15 +356,20 @@ Applicable state considerations resolved: 15 covered, 4 backstop, 3 unresolved
 | populated | crate at 33+ sessions (list-collection) | 🧪 backstop | Three crates of ~11 records each is the tuned depth; visual check at 33 sessions and again with a 4th crate |
 | partial | session with <16 tracks (S32 has 12) (list-collection) | ✅ covered | Empty tiles tinted year-accent 25% with `{n} TRACKS` stamp; deck arm formula uses actual `n`; running-order header reads `12 picks` |
 | partial | session without description (static-content) | ✅ covered | Liner notes omit the paragraph; picker lines and footer remain |
-| partial | session with no date (static-content) | ⚠ unresolved | Sleeve inherits the previous dated session's year colour and reads `TBD`; confirm this is acceptable versus a neutral kraft undated sleeve |
+| partial | session with no date (static-content) | ✗ dismissed | All 33 sessions are dated; dates are required and entered in the admin date table on import (user, 2026-12-08). No undated sleeve treatment |
 | partial | YouTube-only track (media) | ✅ covered | `▶ YT` tile, year-colour centre label, `YT` in place of a duration, Listen opens YouTube |
 | overflow | sleeve title (static-content) | ✅ covered | Fitted by canvas `measureText` to ≤2 lines; falls back to truncated theme at 40 chars |
 | overflow | year shelf / running order (list-collection) | 🧪 backstop | Year shelf scrolls horizontally in a focusable region; running order is a natural page-length list |
 | zero-one-many | single-person filter / one session in a year (list-collection) | ✅ covered | Single staff card is 720px wide; a year with one session still gets a divider and `1 session` (singular) |
-| zero-one-many | year colours past 2026 (list-collection) | ⚠ unresolved | Default cycles the six colours in order; the crate adds a 4th crate for 2027–28. Confirm before the next season |
+| zero-one-many | year colours past 2026 (list-collection) | ⚠ unresolved | Deferred by the user: choose a new colour when the first 2027 session arrives. No cycling. A missing year colour must fail loudly at import or build; planner must treat the 2027 colour as an open input |
 | long-text | theme / description in Fraunces (static-content) | ✅ covered | Wraps; the info card and tracklist panel scroll internally, never clip |
 | long-text | artist / title in running order (list-collection) | 🧪 backstop | Two-line clamp with ellipsis, full text in `title`/tooltip; visual check with the longest titles |
-| long-text | picker note numbers (static-content) | ⚠ unresolved | Notes are templated from data; planner to decide whether generated copy reviewed by hand or fully templated for new sessions |
+| long-text | staff-card notes (static-content) | ✅ covered | **Fully templated** from the stats (user, 2026-12-08). No hand-written note copy or nicknames ship. Sentences are built from data phrases (signature genre, dominant decades with %, top artist, exclusive-genre count, oldest pick, repeats, fresh picks) so they stay true as sessions are added. "Most likely to…" is templated from the same facts |
+| long-text | liner notes in the on-page gatefold (static-content) | ✅ covered | The liner-notes side scrolls on its own while the gatefold waits (focusable scroll region with `tabIndex=0`, an `aria-label`, and a fade at the bottom edge when more text is below). Never clipped (user, 2026-12-08). Clicking the scroll region scrolls it and does not continue the transition; the cue button and Enter/Space continue |
+| loading | gatefold artwork (overlay) | ✅ covered | The gatefold uses the sleeve canvas already painted in the crate; cover images that haven't loaded keep their picker-colour tiles. The transition never waits on artwork |
+| overflow / long-text | site nav on phones, long user name (nav) | 🧪 backstop | Nav right cluster collapses to icon-only (theme, account) under 640px container; signed-in name truncates with ellipsis at 16ch with full name in `title`; visual check at 375px |
+| loading / error | auth state in nav (nav) | ✅ covered | Public pages render signed-out chrome by default (prerendered); the Sign in / Sign out button is the only auth-dependent element and keeps its 44px footprint while session resolves (no layout shift) |
+| all states | admin dashboard (form / table) | 🧪 backstop | Restyle only: every existing empty/loading/error/progress state from Phases 1–3 is kept verbatim; visual regression check of import progress, date table and link overrides in both themes |
 | loading | analytics (list-collection) | ✅ covered | Static prerender means no client loading state; radar renders after hydration with a same-size skeleton to avoid layout shift |
 | error | transition prefetch miss (interactive-control) | ✅ covered | If the session route isn't ready, fall back to Snappy without the morph pairing; never block on it |
 
