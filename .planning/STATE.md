@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 5
+current_phase: 05
 current_phase_name: Record-shop redesign
 status: executing
-stopped_at: Phase 5 context gathered
-last_updated: "2026-12-08T15:46:48.085Z"
-last_activity: 2026-12-07
-last_activity_desc: "Completed quick task 261207-lcc: Manual Apple Music link overrides"
-state_head: fd68d7e3f9e7216506eb15f61be0ae3a115bc835
+stopped_at: Completed 05-01-PLAN.md
+last_updated: "2026-12-08T16:09:34.022Z"
+last_activity: 2026-12-08
+last_activity_desc: Phase 05 execution started
+state_head: a4059f93c316524627cb4c13ba4f04fe738d597f
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 31
-  completed_plans: 17
+  completed_plans: 18
 milestone_name: milestone
 ---
 
@@ -24,14 +24,14 @@ milestone_name: milestone
 See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Interrogate 31 sessions of curated music to surface who each person really is as a music-chooser — and how the group compares
-**Current focus:** Phase 04 — analytics
+**Current focus:** Phase 05 — Record-shop redesign
 
 ## Current Position
 
-Phase: 5 (Record-shop redesign) — READY TO EXECUTE
-Plan: 3 of 3
+Phase: 05 (Record-shop redesign) — EXECUTING
+Plan: 2 of 14
 Status: Ready to execute
-Last activity: 2026-12-07 - Completed quick task 261207-lcc: Manual Apple Music link overrides
+Last activity: 2026-12-08 — Phase 05 execution started
 
 Progress: [██████████] 100%
 
@@ -72,6 +72,11 @@ Progress: [██████████] 100%
 | Phase 04-analytics P02 | 35m | 2 tasks | 5 files |
 | Phase 04 P03 | 25min | 2 tasks | 4 files |
 | Phase 04-analytics P04 | 25min | 2 tasks | 4 files |
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 05 P01 | 25 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -119,6 +124,8 @@ Recent decisions affecting current work:
 - [Phase ?]: Genre-exclusivity fallback excludes the Unspecified bucket from eligibility for the Wrapped-card group-unique pick — Prevents contributors sharing only untagged/Unspecified genre from falsely registering as each other's exclusive pick
 - [Phase ?]: groupUniquePick ranks a contributor's exclusive candidates by their own track count for that value — Surfaces the most-repeated exclusive artist/genre rather than an arbitrary match when multiple exclusive candidates exist
 - [Phase ?]: buildSharedGenreAxis: overlap ranked by group-total desc (cap 10) + 1 unique per person, excludes Unspecified, deterministic tie-break by genre name
+- [Phase 05]: 05-01: Archivo loaded with weight [400, 900] (range form rejected by next/font types); no 2027 year colour chosen, yearColors(2027) throws until the user picks one
+- [Phase 05]: 05-01: year colours live only in lib/year-colors.ts (not CSS tokens); PRINT_INK day hexes are the canvas/SVG source and are locked to globals.css by lib/contrast.test.ts
 
 ### Pending Todos
 
@@ -147,6 +154,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T14:26:08.854Z
-Stopped at: Phase 5 context gathered
-Resume file: .planning/phases/05-record-shop-redesign/05-CONTEXT.md
+Last session: 2026-12-08T16:09:33.889Z
+Stopped at: Completed 05-01-PLAN.md
+Resume file: None
