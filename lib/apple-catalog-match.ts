@@ -7,6 +7,7 @@ import {
   APPLE_STOREFRONT,
   type AppleCatalogSong,
 } from "@/lib/apple-music-client";
+import { extractArtworkTemplate } from "@/lib/artwork";
 
 export type MissingCatalogTrack = {
   key: number;
@@ -28,6 +29,7 @@ export type CatalogRecovery = {
   matchedArtist: string;
   matchedAlbum: string | null;
   url: string;
+  artworkUrl: string | null;
 };
 
 /** Wire shape of the `appleIdRecovery` field on the SSE complete event. */
@@ -334,6 +336,7 @@ function recoveryFromSong(
     matchedArtist: attrs?.artistName ?? track.artistName,
     matchedAlbum: attrs?.albumName ?? track.albumName,
     url: appleSongUrl(song.id),
+    artworkUrl: extractArtworkTemplate(attrs?.artwork),
   };
 }
 

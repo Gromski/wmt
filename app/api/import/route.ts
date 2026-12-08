@@ -23,6 +23,7 @@ import {
   searchCatalogSongs,
 } from "@/lib/apple-music-client";
 import { buildAppleTagRows, writeArtistTags } from "@/lib/artist-tags";
+import { artworkByAppleId, extractArtworkTemplate } from "@/lib/artwork";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fetchArtistTags, isLastfmEnabled } from "@/lib/lastfm-client";
@@ -184,6 +185,7 @@ interface ImportPlan {
       appleId: string | null;
       genreNames: string[]; // Apple catalog genreNames — fallback artist genres (quick 261206-vex); not a tracks column
       youtubeUrl: string | null;
+      artworkUrl: string | null; // Apple artwork template ({w}x{h}); null for YouTube-only
       attributionInitials: string | null; // null = round-robin; non-null = explicit named-contributor override (BROWSE-03)
     }>;
   }>;
@@ -277,6 +279,8 @@ export async function POST(request: Request) {
         const overrideRows = await db.select().from(schema.appleLinkOverrides);
         const overrideIndex = indexOverrides(overrideRows);
         const usedOverrideIds = new Set<number>();
+        let artworkFromCatalog = 0;
+        let artworkFromRecovery = 0;
 
         // Fetch tracks for each session playlist sequentially
         for (let i = 0; i < sessionPlaylists.length; i++) {
@@ -430,6 +434,13 @@ export async function POST(request: Request) {
             const releaseYear = releaseDate
               ? Number(releaseDate.slice(0, 4)) || null
               : (overrideFields?.releaseYear ?? recovered?.releaseYear ?? null);
+            // Artwork precedence: catalog relationship, then recovery. Manual link
+            // overrides carry no artwork; the top-up pass below fills those.
+            const catalogArtwork = extractArtworkTemplate(
+              catalogItem?.attributes?.artwork,
+            );
+            if (catalogArtwork) artworkFromCatalog++;
+            else if (recovered?.artworkUrl) artworkFromRecovery++;
 
             return {
               title: item.attributes.name,
@@ -451,6 +462,7 @@ export async function POST(request: Request) {
                 [],
               releaseYear,
               youtubeUrl: null as string | null,
+              artworkUrl: catalogArtwork ?? recovered?.artworkUrl ?? null,
               attributionInitials: null as string | null,
             };
           });
@@ -503,6 +515,7 @@ export async function POST(request: Request) {
                 appleId: null,
                 genreNames: [],
                 youtubeUrl: fallback.youtubeUrl,
+                artworkUrl: null,
                 attributionInitials:
                   placement.kind === "bonus" ? fallback.initials : null,
               };
@@ -559,6 +572,56 @@ export async function POST(request: Request) {
           }
         }
 
+        // Artwork top-up: manual link overrides (and any catalog track whose
+        // relationship lacked artwork) get cover art from one batched catalog
+        // lookup. A failure leaves them null; scripts/backfill-artwork.ts can
+        // fill them later. Replace-all would otherwise wipe artwork_url.
+        let artworkToppedUp = 0;
+        const missingArtworkIds = Array.from(
+          new Set(
+            plan.sessionPlans.flatMap((sp) =>
+              sp.tracks.flatMap((t) =>
+                t.artworkUrl === null && t.appleId ? [t.appleId] : [],
+              ),
+            ),
+          ),
+        );
+        if (missingArtworkIds.length > 0) {
+          try {
+            const topUp = artworkByAppleId(
+              await fetchCatalogSongs(
+                missingArtworkIds,
+                devToken,
+                musicUserToken,
+              ),
+            );
+            for (const sp of plan.sessionPlans) {
+              for (const t of sp.tracks) {
+                if (t.artworkUrl !== null || !t.appleId) continue;
+                const found = topUp.get(t.appleId);
+                if (found) {
+                  t.artworkUrl = found;
+                  artworkToppedUp++;
+                }
+              }
+            }
+          } catch (err) {
+            console.log(
+              `[import] artwork top-up failed: ${err instanceof Error ? err.message : "unknown error"}`,
+            );
+          }
+        }
+        const artworkStillMissing = plan.sessionPlans.reduce(
+          (n, sp) =>
+            n +
+            sp.tracks.filter((t) => t.appleId !== null && t.artworkUrl === null)
+              .length,
+          0,
+        );
+        console.log(
+          `[import] artwork: ${artworkFromCatalog} from catalog relationship, ${artworkFromRecovery} recovered, ${artworkToppedUp} topped up, ${artworkStillMissing} still missing`,
+        );
+
         // Emit structural marker so DB write phase can proceed
         send({
           type: "progress",
@@ -593,6 +656,7 @@ export async function POST(request: Request) {
               durationMs: track.durationMs ?? undefined,
               isrc: track.isrc ?? undefined,
               youtubeUrl: track.youtubeUrl ?? undefined,
+              artworkUrl: track.artworkUrl ?? undefined,
             });
             trackMeta.push({
               planSessionIndex: sessionIdx,
