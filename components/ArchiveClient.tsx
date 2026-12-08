@@ -18,6 +18,7 @@ import { lengthLabel, type SessionCardPayload } from "@/components/SessionCard";
 import { SessionTimeline } from "@/components/SessionTimeline";
 import { ShelfView } from "@/components/shelf/ShelfView";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { authClient } from "@/lib/auth-client";
 
 const FALLBACK_NOTICE =
   "The 3D crates couldn't start on this device, so here's the shelf instead.";
@@ -53,6 +55,32 @@ function isView(value: string | null): value is View {
   );
 }
 
+/** A 44px column-sort button; the active sort is marked in ink, not colour. */
+function SortButton({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex h-11 items-center gap-1 text-foreground uppercase ${
+        active ? "underline decoration-2 underline-offset-4" : ""
+      }`}
+    >
+      {label}
+      <ArrowUpDown
+        className={`h-3.5 w-3.5 ${active ? "text-foreground" : "text-muted-foreground"}`}
+      />
+    </button>
+  );
+}
+
 /**
  * Client island for the /sessions archive. Extends the Plan 02 grid-only
  * island with a grid/table/timeline view toggle (URL-persisted via ?view=)
@@ -69,13 +97,28 @@ export function ArchiveClient({
   const rawView = searchParams.get("view");
   const chosenView: View = isView(rawView) ? rawView : "crate";
 
-  const [query, setQuery] = useState("");
+  const { data: authSession } = authClient.useSession();
+
+  // The query lives in local state for responsive typing and is mirrored to
+  // ?q= so a search can be shared and survives a refresh. It is only compared
+  // against strings and rendered as escaped text (T-05-14).
+  const [query, setQueryState] = useState(() => searchParams.get("q") ?? "");
   const [fallbackNotice, setFallbackNotice] = useState(false);
-  // A search shows its matches on the flat shelf; clearing it restores the crate.
+  // A search shows its matches on the flat shelf; clearing it restores the crate
+  // (the chosen view in ?view= is left alone, so there is nothing to remember).
   const view: View =
     chosenView === "crate" && query.trim() !== "" ? "grid" : chosenView;
   const [sortKey, setSortKey] = useState<SortKey>("sessionNumber");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+
+  function setQuery(next: string) {
+    setQueryState(next);
+    const params = new URLSearchParams(searchParams.toString());
+    if (next.trim() === "") params.delete("q");
+    else params.set("q", next);
+    const qs = params.toString();
+    router.replace(qs ? `/sessions?${qs}` : "/sessions", { scroll: false });
+  }
 
   function setView(v: View) {
     const params = new URLSearchParams(searchParams.toString());
@@ -95,6 +138,8 @@ export function ArchiveClient({
     if (!q) return sessions;
     return sessions.filter((s) => {
       if (s.theme.toLowerCase().includes(q)) return true;
+      if (s.sleeve.title.replace("\n", " ").toLowerCase().includes(q))
+        return true;
       if (s.contributors.some((c) => c.name.toLowerCase().includes(q)))
         return true;
       if (s.artistNames.some((a) => a.toLowerCase().includes(q))) return true;
@@ -131,16 +176,16 @@ export function ArchiveClient({
 
   if (sessions.length === 0) {
     return (
-      <TooltipProvider>
-        <div className="mt-12 text-center">
-          <h2 className="text-[20px] font-semibold leading-tight">
-            No sessions yet
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Sessions will appear here once the archive has been imported.
-          </p>
-        </div>
-      </TooltipProvider>
+      <div className="mt-12 border-2 border-foreground bg-card p-8 text-center shadow-panel">
+        <h2 className="font-black text-[20px] uppercase leading-tight">
+          The crates are empty
+        </h2>
+        <p className="mx-auto mt-2 max-w-[48ch] text-sm text-muted-foreground">
+          {authSession?.user
+            ? "Nothing has been imported yet. An admin can sync from Apple Music on the dashboard."
+            : "Nothing has been imported yet. Check back after the next session."}
+        </p>
+      </div>
     );
   }
 
@@ -149,12 +194,13 @@ export function ArchiveClient({
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:min-w-[280px] sm:max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
+          <Input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by theme, person, or artist"
-            className="h-10 w-full rounded-md border border-border bg-card py-2 pr-3 pl-9 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            aria-label="Search by theme, person, or artist"
+            className="pl-9"
           />
         </div>
         <ToggleGroup
@@ -182,13 +228,13 @@ export function ArchiveClient({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-12 text-center">
-          <h2 className="text-[20px] font-semibold leading-tight">
-            No matching sessions
+        <div className="mt-12 border-2 border-foreground bg-card p-8 text-center shadow-panel">
+          <h2 className="font-black text-[20px] uppercase leading-tight">
+            No records match
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            No sessions match &ldquo;{query}&rdquo;. Try a different theme,
-            person, or artist.
+          <p className="mx-auto mt-2 max-w-[48ch] text-sm text-muted-foreground">
+            Nothing in the racks matches &ldquo;{query}&rdquo;. Try a theme, a
+            person, or an artist.
           </p>
           <Button
             type="button"
@@ -216,45 +262,30 @@ export function ArchiveClient({
       ) : view === "timeline" ? (
         <SessionTimeline sessions={filtered} />
       ) : (
-        <div className="mt-8 rounded-lg border border-border bg-card">
+        <div className="mt-8 border-2 border-foreground bg-card shadow-panel">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[60px] text-right">
-                  <button
-                    type="button"
+                <TableHead className="w-[84px]">
+                  <SortButton
+                    label="No"
+                    active={sortKey === "sessionNumber"}
                     onClick={() => toggleSort("sessionNumber")}
-                    className="inline-flex items-center gap-1 text-foreground"
-                  >
-                    No
-                    <ArrowUpDown
-                      className={`h-3.5 w-3.5 ${sortKey === "sessionNumber" ? "text-primary" : "text-muted-foreground"}`}
-                    />
-                  </button>
+                  />
                 </TableHead>
                 <TableHead>
-                  <button
-                    type="button"
+                  <SortButton
+                    label="Theme"
+                    active={sortKey === "theme"}
                     onClick={() => toggleSort("theme")}
-                    className="inline-flex items-center gap-1 text-foreground"
-                  >
-                    Theme
-                    <ArrowUpDown
-                      className={`h-3.5 w-3.5 ${sortKey === "theme" ? "text-primary" : "text-muted-foreground"}`}
-                    />
-                  </button>
+                  />
                 </TableHead>
-                <TableHead className="w-[180px]">
-                  <button
-                    type="button"
+                <TableHead className="w-[150px]">
+                  <SortButton
+                    label="Date"
+                    active={sortKey === "date"}
                     onClick={() => toggleSort("date")}
-                    className="inline-flex items-center gap-1 text-foreground"
-                  >
-                    Date
-                    <ArrowUpDown
-                      className={`h-3.5 w-3.5 ${sortKey === "date" ? "text-primary" : "text-muted-foreground"}`}
-                    />
-                  </button>
+                  />
                 </TableHead>
                 <TableHead>Contributors</TableHead>
                 <TableHead className="w-[90px]">Length</TableHead>
@@ -262,47 +293,40 @@ export function ArchiveClient({
             </TableHeader>
             <TableBody>
               {sortedForTable.map((session) => {
-                const dateLabel = session.date
-                  ? new Date(session.date).toLocaleDateString("en-GB", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })
-                  : "Date TBD";
+                const href = `/sessions/${session.sessionNumber}`;
+                const sleeveTitle = session.sleeve.title.replace("\n", " ");
                 return (
                   <TableRow key={session.sessionNumber} className="group">
-                    <TableCell className="text-right text-muted-foreground">
+                    <TableCell className="font-mono text-[12px]">
                       <Link
-                        href={`/sessions/${session.sessionNumber}`}
-                        className="block focus-visible:outline-none"
+                        href={href}
+                        className="block whitespace-nowrap py-2"
                       >
-                        {session.sessionNumber}
+                        {session.sleeve.catalogue}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="max-w-[28rem]">
+                      <Link href={href} className="block py-1">
+                        <span className="block truncate font-black text-[14px]">
+                          {sleeveTitle}
+                        </span>
+                        <span
+                          className="block truncate font-serif text-[13px] text-muted-foreground italic"
+                          title={session.theme}
+                        >
+                          {session.theme}
+                        </span>
+                      </Link>
+                    </TableCell>
+                    <TableCell className="font-mono text-[12px]">
+                      <Link href={href} className="block py-2">
+                        {session.sleeve.dateLabel}
                       </Link>
                     </TableCell>
                     <TableCell>
                       <Link
-                        href={`/sessions/${session.sessionNumber}`}
-                        className="block truncate text-foreground focus-visible:outline-none"
-                      >
-                        {session.theme}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link
-                        href={`/sessions/${session.sessionNumber}`}
-                        className={
-                          session.date
-                            ? "block text-foreground focus-visible:outline-none"
-                            : "block text-muted-foreground focus-visible:outline-none"
-                        }
-                      >
-                        {dateLabel}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link
-                        href={`/sessions/${session.sessionNumber}`}
-                        className="flex items-center gap-1 focus-visible:outline-none"
+                        href={href}
+                        className="flex items-center gap-1 py-2"
                       >
                         {session.contributors.map((c) => (
                           <ContributorChip
@@ -314,11 +338,8 @@ export function ArchiveClient({
                         ))}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      <Link
-                        href={`/sessions/${session.sessionNumber}`}
-                        className="block focus-visible:outline-none"
-                      >
+                    <TableCell className="font-mono text-[12px] text-muted-foreground tabular-nums">
+                      <Link href={href} className="block py-2">
                         {lengthLabel(
                           session.totalDurationMs,
                           session.hasUnknownLength,
