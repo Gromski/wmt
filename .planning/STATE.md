@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
 status: executing
-stopped_at: Completed 05-10-PLAN.md
-last_updated: "2026-12-08T17:16:28.160Z"
+stopped_at: Completed 05-11-PLAN.md
+last_updated: "2026-12-08T17:29:22.048Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 05 execution started
-state_head: cdd676d3e2d4dec60fd54593625484606b1ebe04
+state_head: ce641778d1ed379fc9b9360fa2b77dd26b3bc55a
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 31
-  completed_plans: 27
+  completed_plans: 28
 milestone_name: milestone
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 ## Current Position
 
 Phase: 05 (Record-shop redesign) — EXECUTING
-Plan: 11 of 14
+Plan: 12 of 14
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 05 execution started
 
@@ -86,6 +86,7 @@ Progress: [██████████] 100%
 | Phase 05 P08 | 35 min | 2 tasks | 10 files |
 | Phase 05 P09 | 20 min | 2 tasks | 7 files |
 | Phase 05 P10 | 30 min | 2 tasks | 11 files |
+| Phase 05 P11 | 12 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -150,6 +151,9 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-10: deck disc is upright and the disc-arc image-pair keyframes end at a full 360deg turn (not the sketch's 300deg), so the live disc and the morph's last frame match; SVG record spins from 0deg
 - [Phase 05]: 05-10: crate-to-deck arrival hand-off is module memory (setArrival/peekArrival/clearArrival) read in a lazy useState initialiser; mode and flight length travel via the arrival mode and --disc-fly-ms
 - [Phase 05]: 05-10: the disc rises a full sleeve height clear of the DOM sleeve before the push, because the browser snapshots the named disc on its own and occluded parts would pop
+- [Phase 05]: 05-11: the ritual's disc is a sibling of the gatefold in the overlay layer, clipped to the part above the sleeve top edge and released as it lifts off, so the view-transition snapshot is whole with no pop
+- [Phase 05]: 05-11: a cancelled ritual does not mark the session opened; markOpened runs when navigation starts (FlightOverlay onNavigate / Gatefold onContinue); Gatefold holds no timers, the give-up timer lives in CrateView
+- [Phase 05]: 05-11: a would-be ritual degrades to snappy without a projected sleeve rect or liner data
 
 ### Pending Todos
 
@@ -178,6 +182,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T17:16:28.011Z
-Stopped at: Completed 05-10-PLAN.md
+Last session: 2026-12-08T17:29:21.902Z
+Stopped at: Completed 05-11-PLAN.md
 Resume file: None
