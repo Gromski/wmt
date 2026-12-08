@@ -198,9 +198,36 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
      - a card per person with a taste-shape radar against the dashed shop average;
      - shelf-divider head-to-heads and a wildcard bin, with stats unchanged from `lib/similarity.ts`;
      - a year shelf and a trivia sticker wall.
-**Plans:** 0 plans
+**Plans:** 11 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 5 to break down)
+**Wave 1**
+- [ ] 05-01-PLAN.md — Theme foundation: paper-and-ink tokens, four next/font families (D-10), shop nav, D-11/D-12/D-19 colours with a contrast test, printed-panel shadcn primitives
+- [ ] 05-02-PLAN.md — Artwork data: [BLOCKING] Apple artwork probe + tracks.artwork_url push, non-destructive backfill script, refreshed snapshot, import capture (D-07, D-09)
+
+**Wave 2** *(blocked on Wave 1)*
+- [ ] 05-03-PLAN.md — Mosaic sleeves: D-06 title derive (33-theme tests), Canvas 2D sleeve cache (D-08), sleeves on the grid and session page
+- [ ] 05-04-PLAN.md — Admin & auth restyle: Staff entrance sign-in, panel toasts, dashboard inputs and error rows
+
+**Wave 3** *(blocked on Wave 2)*
+- [ ] 05-05-PLAN.md — 3D crate: three@0.187.0 (D-17, D-20), three two-year crates as the default /sessions view with grid fallback (D-14), controls, tracklist panel, a11y
+
+**Wave 4** *(blocked on Wave 3)*
+- [ ] 05-06-PLAN.md — Shelf, table and timeline restyle (D-15), masthead, ?q= search, prerendered shelf, shop empty states
+
+**Wave 5** *(blocked on Wave 4)*
+- [ ] 05-07-PLAN.md — Deck: SL-1210 SVG turntable session page, rounds/prompts/BONUS, liner notes, phone bar, no audio (D-13)
+
+**Wave 6** *(blocked on Wave 5)*
+- [ ] 05-08-PLAN.md — Crate-to-deck transition: ViewTransition disc morph, snappy (~1.2s) and reduced cross-fade, fallbacks
+
+**Wave 7** *(blocked on Wave 6)*
+- [ ] 05-09-PLAN.md — Gatefold ritual: on-page gatefold that waits for a click, automatic ritual/snappy/reduced mode memory
+
+**Wave 8** *(blocked on Wave 7)*
+- [ ] 05-10-PLAN.md — Staff-picks wall: shop sign, staff cards with taste-shape radar vs shop average, templated facts
+
+**Wave 9** *(blocked on Wave 8)*
+- [ ] 05-11-PLAN.md — Wall completion: D-18 overlap head-to-heads, wildcard bin, year shelf, trivia wall, Show filter, retire old components (D-16)
 
 **UI hint**: yes
