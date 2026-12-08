@@ -17,7 +17,9 @@ import {
   buildProfileVector,
   cosineSimilarity,
   divergenceRanking,
+  type PairVectors,
   PROFILE_WEIGHTS,
+  pairBreakdown,
   pairwiseSimilarity,
   SIMILARITY_WEIGHTS,
 } from "./similarity";
@@ -58,37 +60,107 @@ function run() {
     assert.equal(cosineSimilarity(a, b), cosineSimilarity(b, a));
   }
 
-  // pairwiseSimilarity blends artist/genre cosines by SIMILARITY_WEIGHTS and
-  // stays within [0,1]
+  // Phase 5 D-18: pair overlap = 0.4 x cos(genre) + 0.3 x cos(decade) +
+  // 0.3 x cos(artist counts). The weights, the blend, the extremes and the
+  // breakdown are all pinned here, in the same change as the formula.
   {
-    assert.deepEqual(SIMILARITY_WEIGHTS, { artist: 0.7, genre: 0.3 });
+    assert.deepEqual(SIMILARITY_WEIGHTS, { genre: 0.4, era: 0.3, artist: 0.3 });
 
-    const aArtist = { Beatles: 2 };
-    const aGenre = { Rock: 2 };
-    const bArtist = { Beatles: 2 };
-    const bGenre = { Jazz: 2 }; // disjoint genre, identical artist
+    const base: PairVectors = {
+      artistVector: { Beatles: 2 },
+      genreVector: { Rock: 2 },
+      decadeProportions: { "1960s": 1 },
+    };
 
-    const score = pairwiseSimilarity(aArtist, aGenre, bArtist, bGenre);
-    const expected =
-      SIMILARITY_WEIGHTS.artist * cosineSimilarity(aArtist, bArtist) +
-      SIMILARITY_WEIGHTS.genre * cosineSimilarity(aGenre, bGenre);
-    assert.equal(score, expected);
-    assert.equal(score, SIMILARITY_WEIGHTS.artist); // 0.7*1 + 0.3*0
-    assert.ok(score >= 0 && score <= 1);
+    // identical artist, disjoint genre, disjoint decade -> only the artist
+    // weight contributes (0.3)
+    const artistOnly: PairVectors = {
+      artistVector: { Beatles: 2 },
+      genreVector: { Jazz: 2 },
+      decadeProportions: { "1990s": 1 },
+    };
+    assert.ok(Math.abs(pairwiseSimilarity(base, artistOnly) - 0.3) < 1e-9);
+
+    // identical vectors -> 1
+    assert.ok(Math.abs(pairwiseSimilarity(base, base) - 1) < 1e-9);
+
+    // fully disjoint -> 0
+    const disjoint: PairVectors = {
+      artistVector: { Blur: 1 },
+      genreVector: { Jazz: 1 },
+      decadeProportions: { "1990s": 1 },
+    };
+    assert.equal(pairwiseSimilarity(base, disjoint), 0);
+
+    // identical genre only -> 0.4; identical decade only -> 0.3
+    const genreOnly: PairVectors = {
+      artistVector: { Blur: 1 },
+      genreVector: { Rock: 5 },
+      decadeProportions: { "1990s": 1 },
+    };
+    assert.ok(Math.abs(pairwiseSimilarity(base, genreOnly) - 0.4) < 1e-9);
+    const eraOnly: PairVectors = {
+      artistVector: { Blur: 1 },
+      genreVector: { Jazz: 1 },
+      decadeProportions: { "1960s": 0.5 },
+    };
+    assert.ok(Math.abs(pairwiseSimilarity(base, eraOnly) - 0.3) < 1e-9);
+
+    // symmetric and bounded
+    const a: PairVectors = {
+      artistVector: { Beatles: 3, Blur: 1 },
+      genreVector: { Rock: 3, Pop: 1 },
+      decadeProportions: { "1960s": 0.75, "1990s": 0.25 },
+    };
+    const b: PairVectors = {
+      artistVector: { Beatles: 1, Bowie: 2 },
+      genreVector: { Rock: 1, Pop: 2 },
+      decadeProportions: { "1960s": 0.3, "1970s": 0.7 },
+    };
+    assert.equal(pairwiseSimilarity(a, b), pairwiseSimilarity(b, a));
+    const score = pairwiseSimilarity(a, b);
+    assert.ok(score > 0 && score < 1);
+
+    // pairBreakdown: the per-dimension cosines, weighted, sum to the score
+    const parts = pairBreakdown(a, b);
+    assert.equal(parts.genre, cosineSimilarity(a.genreVector, b.genreVector));
+    assert.equal(
+      parts.era,
+      cosineSimilarity(a.decadeProportions, b.decadeProportions),
+    );
+    assert.equal(
+      parts.artist,
+      cosineSimilarity(a.artistVector, b.artistVector),
+    );
+    assert.ok(
+      Math.abs(
+        SIMILARITY_WEIGHTS.genre * parts.genre +
+          SIMILARITY_WEIGHTS.era * parts.era +
+          SIMILARITY_WEIGHTS.artist * parts.artist -
+          parts.score,
+      ) < 1e-9,
+    );
+    assert.equal(parts.score, score);
   }
 
   // buildOverlapMatrix: symmetric NxN, diagonal = 1
   {
-    const contribs: {
-      artistVector: Record<string, number>;
-      genreVector: Record<string, number>;
-    }[] = [
-      { artistVector: { Beatles: 3 }, genreVector: { Rock: 3 } },
+    const contribs: PairVectors[] = [
+      {
+        artistVector: { Beatles: 3 },
+        genreVector: { Rock: 3 },
+        decadeProportions: { "1960s": 1 },
+      },
       {
         artistVector: { Beatles: 1, Blur: 2 },
         genreVector: { Rock: 1, Pop: 2 },
+        decadeProportions: { "1960s": 0.33, "1990s": 0.67 },
       },
-      { artistVector: { Bowie: 4 }, genreVector: { Rock: 4 } },
+      {
+        artistVector: { Bowie: 4 },
+        genreVector: { Rock: 4 },
+        decadeProportions: { "1970s": 1 },
+      },
     ];
     const matrix = buildOverlapMatrix(contribs);
 
@@ -100,7 +172,11 @@ function run() {
         assert.ok(matrix[i][j] >= 0 && matrix[i][j] <= 1);
       }
     }
+    assert.equal(matrix[0][1], pairwiseSimilarity(contribs[0], contribs[1]));
   }
+
+  // D-18 leaves the wildcard maths untouched.
+  assert.deepEqual(PROFILE_WEIGHTS, { genre: 0.5, era: 0.5 });
 
   // buildProfileVector: hand-computed check with an explicit `weights` arg
   {
