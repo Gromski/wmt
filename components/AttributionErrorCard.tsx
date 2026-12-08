@@ -101,14 +101,8 @@ export function AttributionErrorCard({
   }
 
   return (
-    <Alert
-      className="border-l-4"
-      style={{
-        borderLeftColor: "#b45309",
-        backgroundColor: "oklch(0.145 0 0 / 40%)",
-      }}
-    >
-      <AlertCircle className="h-4 w-4" style={{ color: "#fbbf24" }} />
+    <Alert className="border-l-4 border-l-destructive">
+      <AlertCircle className="h-4 w-4 text-destructive" />
       <AlertTitle>{visible.length} sessions need manual attribution</AlertTitle>
       <AlertDescription>
         These sessions did not contain a recognisable initials string. Assign
@@ -120,8 +114,7 @@ export function AttributionErrorCard({
           return (
             <div
               key={e.id}
-              className="rounded-md border p-4"
-              style={{ borderColor: "rgba(180, 83, 9, 0.4)" }}
+              className="rounded-[4px] border-[1.5px] border-foreground border-l-4 border-l-destructive p-4"
             >
               <p className="text-sm font-semibold">
                 Session {e.sessionNumber} &mdash; &ldquo;{e.theme}&rdquo;

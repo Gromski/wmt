@@ -163,7 +163,7 @@ export function AppleLinkOverridesCard({
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !saving) save(row);
                       }}
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-50"
+                      className="h-11 w-full rounded-[4px] border-[1.5px] border-input bg-card px-3 text-sm disabled:cursor-wait disabled:opacity-50"
                     />
                     <Button
                       disabled={saving || value.trim() === ""}
@@ -210,8 +210,9 @@ export function AppleLinkOverridesCard({
                   </div>
                 </div>
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
+                  className="text-destructive hover:text-destructive"
                   disabled={removingId === row.id}
                   onClick={() => remove(row)}
                   aria-busy={removingId === row.id}

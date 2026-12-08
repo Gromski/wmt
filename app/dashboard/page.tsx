@@ -138,7 +138,7 @@ export default async function DashboardPage() {
 
   return (
     <main className="mx-auto max-w-[640px] px-6 pt-12">
-      <h1 className="text-[28px] font-semibold leading-tight">
+      <h1 className="text-[28px] font-black uppercase leading-tight tracking-[-0.02em]">
         Warwick Massive Tunage
       </h1>
 

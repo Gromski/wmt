@@ -95,7 +95,7 @@ export function SessionDateTable({ rows }: { rows: SessionDateRow[] }) {
                 const state = states[r.id] ?? "default";
                 return (
                   <TableRow key={r.id}>
-                    <TableCell className="text-right text-muted-foreground">
+                    <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
                       {r.sessionNumber}
                     </TableCell>
                     <TableCell className="truncate max-w-0">
@@ -119,7 +119,7 @@ export function SessionDateTable({ rows }: { rows: SessionDateRow[] }) {
                           }}
                           disabled={state === "saving"}
                           placeholder="Pick a date"
-                          className={`flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${state === "error" ? "border-destructive" : "border-input"} ${state === "saving" ? "opacity-50 cursor-wait" : ""}`}
+                          className={`h-11 w-full rounded-[4px] border-[1.5px] bg-card px-3 font-mono text-sm ${state === "error" ? "border-destructive" : "border-input"} ${state === "saving" ? "opacity-50 cursor-wait" : ""}`}
                         />
                         {state === "saved" && (
                           <Check className="h-4 w-4 shrink-0 text-green-500" />
