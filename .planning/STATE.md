@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
 status: executing
-stopped_at: Completed 05-09-PLAN.md
-last_updated: "2026-12-08T17:04:58.639Z"
+stopped_at: Completed 05-10-PLAN.md
+last_updated: "2026-12-08T17:16:28.160Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 05 execution started
-state_head: 8f850af086b530691b88fb6521500dbf0b467580
+state_head: cdd676d3e2d4dec60fd54593625484606b1ebe04
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 31
-  completed_plans: 26
+  completed_plans: 27
 milestone_name: milestone
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 ## Current Position
 
 Phase: 05 (Record-shop redesign) — EXECUTING
-Plan: 10 of 14
+Plan: 11 of 14
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 05 execution started
 
@@ -85,6 +85,7 @@ Progress: [██████████] 100%
 | Phase 05 P07 | 28 min | 2 tasks | 12 files |
 | Phase 05 P08 | 35 min | 2 tasks | 10 files |
 | Phase 05 P09 | 20 min | 2 tasks | 7 files |
+| Phase 05 P10 | 30 min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -146,6 +147,9 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-08: Spin/Pause is a same-type ternary so focus survives the toggle; Spin from the run-out restarts at pick 1
 - [Phase 05]: 05-09: root app/not-found.tsx serves unknown sessions under dynamicParams=false; path read via useSyncExternalStore to avoid a hydration mismatch
 - [Phase 05]: 05-09: deck container breakpoint unified to @max-[641px] across bar, NowPlaying controls and deck tilt
+- [Phase 05]: 05-10: deck disc is upright and the disc-arc image-pair keyframes end at a full 360deg turn (not the sketch's 300deg), so the live disc and the morph's last frame match; SVG record spins from 0deg
+- [Phase 05]: 05-10: crate-to-deck arrival hand-off is module memory (setArrival/peekArrival/clearArrival) read in a lazy useState initialiser; mode and flight length travel via the arrival mode and --disc-fly-ms
+- [Phase 05]: 05-10: the disc rises a full sleeve height clear of the DOM sleeve before the push, because the browser snapshots the named disc on its own and occluded parts would pop
 
 ### Pending Todos
 
@@ -174,6 +178,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T17:04:58.492Z
-Stopped at: Completed 05-09-PLAN.md
+Last session: 2026-12-08T17:16:28.011Z
+Stopped at: Completed 05-10-PLAN.md
 Resume file: None
