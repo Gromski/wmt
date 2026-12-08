@@ -5,10 +5,12 @@
 // default export. Public API accepts Record<string, number> (serialisation-
 // agnostic across the RSC boundary) and converts to Map internally.
 
-// [ASSUMED — post-UAT tuning knob, RESEARCH A2] D-04 locks "blended, weighted
-// toward artists"; the exact 0.7/0.3 split is a recommendation, not a locked
-// number. One-line change here retunes every pairwise/overlap score.
-export const SIMILARITY_WEIGHTS = { artist: 0.7, genre: 0.3 } as const;
+// Phase 5 D-18 (supersedes Phase 4 D-04's artist-weighted 0.7/0.3): pair
+// overlap = 0.4 x cos(genre) + 0.3 x cos(decade) + 0.3 x cos(artist counts),
+// the blend validated in sketch 005. This is the one sanctioned statistic
+// change in the phase; the wildcard maths below is untouched.
+// biome-ignore format: keep the D-18 weights greppable on one line
+export const SIMILARITY_WEIGHTS = { genre: 0.4, era: 0.3, artist: 0.3 } as const;
 
 // [ASSUMED — post-UAT tuning knob, RESEARCH A3] D-06 locks "genre/era profile"
 // as the divergence input; the exact blend ratio is a recommendation. LIVE:
@@ -48,32 +50,46 @@ export function cosineSimilarity(
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
+/** The three vectors a pair overlap is built from. */
+export type PairVectors = {
+  artistVector: Record<string, number>;
+  genreVector: Record<string, number>;
+  decadeProportions: Record<string, number>;
+};
+
 /**
- * Blend of artist-vector cosine and genre-vector cosine per
- * SIMILARITY_WEIGHTS (D-04: weighted toward artists). Bounded in [0, 1].
+ * Per-dimension cosines for a pair plus their SIMILARITY_WEIGHTS blend
+ * (D-18). Cosine is scale-invariant, so genre counts and decade proportions
+ * give the same value as shares would. Every part and the score are in [0, 1].
  */
-export function pairwiseSimilarity(
-  aArtist: Record<string, number>,
-  aGenre: Record<string, number>,
-  bArtist: Record<string, number>,
-  bGenre: Record<string, number>,
-): number {
-  return (
-    SIMILARITY_WEIGHTS.artist * cosineSimilarity(aArtist, bArtist) +
-    SIMILARITY_WEIGHTS.genre * cosineSimilarity(aGenre, bGenre)
-  );
+export function pairBreakdown(
+  a: PairVectors,
+  b: PairVectors,
+): { genre: number; era: number; artist: number; score: number } {
+  const genre = cosineSimilarity(a.genreVector, b.genreVector);
+  const era = cosineSimilarity(a.decadeProportions, b.decadeProportions);
+  const artist = cosineSimilarity(a.artistVector, b.artistVector);
+  return {
+    genre,
+    era,
+    artist,
+    score:
+      SIMILARITY_WEIGHTS.genre * genre +
+      SIMILARITY_WEIGHTS.era * era +
+      SIMILARITY_WEIGHTS.artist * artist,
+  };
+}
+
+/** Blended pair overlap per SIMILARITY_WEIGHTS (D-18). Bounded in [0, 1]. */
+export function pairwiseSimilarity(a: PairVectors, b: PairVectors): number {
+  return pairBreakdown(a, b).score;
 }
 
 /**
  * NxN symmetric overlap matrix. matrix[i][j] = pairwiseSimilarity between
  * contributors[i] and contributors[j]; diagonal forced to 1 (self-overlap).
  */
-export function buildOverlapMatrix(
-  contribs: {
-    artistVector: Record<string, number>;
-    genreVector: Record<string, number>;
-  }[],
-): number[][] {
+export function buildOverlapMatrix(contribs: PairVectors[]): number[][] {
   const n = contribs.length;
   const matrix: number[][] = Array.from({ length: n }, () =>
     Array.from({ length: n }, () => 0),
@@ -81,15 +97,7 @@ export function buildOverlapMatrix(
 
   for (let i = 0; i < n; i++) {
     for (let j = i; j < n; j++) {
-      const score =
-        i === j
-          ? 1
-          : pairwiseSimilarity(
-              contribs[i].artistVector,
-              contribs[i].genreVector,
-              contribs[j].artistVector,
-              contribs[j].genreVector,
-            );
+      const score = i === j ? 1 : pairwiseSimilarity(contribs[i], contribs[j]);
       matrix[i][j] = score;
       matrix[j][i] = score;
     }
