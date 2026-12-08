@@ -43,3 +43,18 @@ export function artworkUrl(template: string, size: number): string {
     .replaceAll("{c}", "bb")
     .replaceAll("{f}", "jpg");
 }
+
+/**
+ * Maps catalog song id to a validated artwork template, skipping songs whose
+ * artwork is missing or fails the allow-list.
+ */
+export function artworkByAppleId(
+  songs: { id: string; attributes?: { artwork?: AppleArtwork } }[],
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const song of songs) {
+    const template = extractArtworkTemplate(song.attributes?.artwork);
+    if (template !== null) map.set(song.id, template);
+  }
+  return map;
+}
