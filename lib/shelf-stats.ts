@@ -539,7 +539,7 @@ export function trivia(rows: WallRow[]): TriviaSticker[] {
     }${missers
       .map((p) => {
         const missed = sessions.filter((n) => !attended.get(p)?.has(n));
-        return ` ${first(p)} missed ${joinList(missed.map((n) => `session ${n}`))}.`;
+        return ` ${first(p)} missed ${plural(missed.length, "session", "sessions")} ${joinList(missed.map(String))}.`;
       })
       .join("")}`,
   });
