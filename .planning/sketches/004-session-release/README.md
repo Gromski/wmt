@@ -53,8 +53,12 @@ Use ‹ › or the dropdown to change session; ← → also change session in A 
 
 ## Outcome
 **Winner: C, On the turntable.** Refinements after review:
-- **Tone arm:** lengthened to 70% of the deck. It rests at 6°, then drops onto the outer groove (27°) for
-  the first pick and walks to the run-out (40°) by the last, so it now sits on the record.
+- **Deck redrawn after a Technics SL-1210 (unbranded, "WMT DECKS"):** one SVG with a silver brushed
+  plinth, a strobe-dot platter rim, the 45 adaptor well, the power knob with its red light, start · stop,
+  33/45 with an LED that lights while spinning, the strobe lamp, a pitch fader with a blue light, and an
+  S-shaped tonearm on a round base with counterweight, cue lever and arm rest. The record spins; the
+  sheen stays still. The tonearm pivots at (548,170) in a 750×560 viewBox: it rests at 0° and walks from
+  the lead-in groove (26°) to the run-out (45°) across the picks.
 - **Liner notes from the gatefold (B):** the brief has moved into a printed liner-notes card with a
   year-coloured drop cap and a summary per picker (picks, minutes, first artists).
 - **Mobile:** below 640px it's a single column with a smaller deck and the now-playing block (88px
