@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { ARTWORK_SIZES, artworkUrl } from "@/lib/artwork";
 import type { YearColors } from "@/lib/year-colors";
@@ -27,7 +27,9 @@ for (let y = 306; y <= 446; y += 10) {
  * text node is React-escaped (T-05-15). The record group spins only while
  * `spinning` and never under reduced motion; the sheen sits above it and stays
  * still. The centre label is the current pick's cover, or a year-colour label
- * with the catalogue number when that pick has no art.
+ * with the catalogue number when that pick has no art. During a crate-to-deck
+ * arrival the record is hidden and `overlay` (the HTML flight disc) sits in
+ * its place until it lands.
  */
 export function Deck({
   coverTemplate,
@@ -37,6 +39,9 @@ export function Deck({
   spinning,
   reducedMotion,
   youtubeOnly = false,
+  hideRecord = false,
+  armMs = 1100,
+  overlay = null,
 }: {
   coverTemplate: string | null;
   colors: YearColors;
@@ -45,6 +50,12 @@ export function Deck({
   spinning: boolean;
   reducedMotion: boolean;
   youtubeOnly?: boolean;
+  /** Hides the SVG record while the HTML flight disc stands in for it. */
+  hideRecord?: boolean;
+  /** Tonearm cue length; the crate-to-deck arrival scales it. */
+  armMs?: number;
+  /** Rendered over the platter inside the same tilt as the SVG (the flight disc). */
+  overlay?: ReactNode;
 }) {
   // useId output can carry characters (":") that are awkward inside url(#...).
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -54,7 +65,7 @@ export function Deck({
 
   return (
     <div
-      className="deck-wrap"
+      className="deck-wrap relative"
       style={{ perspective: "1600px" }}
       data-spinning={spinning ? "true" : "false"}
     >
@@ -186,6 +197,7 @@ export function Deck({
           style={{
             transformOrigin: `${CX}px ${CY}px`,
             animation: animate ? "deck-spin 1.8s linear infinite" : undefined,
+            visibility: hideRecord ? "hidden" : undefined,
           }}
         >
           <circle cx={CX} cy={CY} r="199" fill="#111" />
@@ -414,7 +426,7 @@ export function Deck({
             transform: `translate(600px, 150px) rotate(${armDeg}deg)`,
             transition: reducedMotion
               ? "none"
-              : "transform 1.1s cubic-bezier(.3,.7,.2,1)",
+              : `transform ${armMs}ms cubic-bezier(.3,.7,.2,1)`,
           }}
         >
           <line
@@ -490,6 +502,11 @@ export function Deck({
           <circle cx="0" cy="0" r="5" fill="#6a6a66" />
         </g>
       </svg>
+      {overlay ? (
+        <div className="pointer-events-none absolute inset-0 [transform-origin:50%_100%] [transform:rotateX(12deg)] @max-[641px]:[transform:rotateX(6deg)]">
+          {overlay}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -1,14 +1,25 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CrateChrome,
   type CrateSessionInfo,
 } from "@/components/crate/CrateChrome";
 import { TracklistPanel } from "@/components/crate/TracklistPanel";
 import type { SessionCardPayload } from "@/components/SessionCard";
+import {
+  type ArrivalMode,
+  clearArrival,
+  setArrival,
+} from "@/components/transition/FlightDisc";
+import {
+  FlightOverlay,
+  type FlightRect,
+} from "@/components/transition/FlightOverlay";
+import { ARTWORK_SIZES, artworkUrl } from "@/lib/artwork";
 import { groupIntoCrates, latestPosition } from "@/lib/crates";
+import type { SleeveSession } from "@/lib/sleeve-layout";
 import type { CrateSceneHandle, CrateSceneState } from "./crate-scene";
 
 /**
@@ -65,16 +76,61 @@ export function CrateView({
   const selectedNumber =
     selected?.kind === "record" ? selected.sessionNumber : null;
 
-  // Prepares the session route for the later shared-element transition. Held
-  // back briefly so a rapid flick does not prefetch every record it passes.
+  // Prepares the session route for the shared-element transition and warms the
+  // cover the flying disc wears as its label. Held back briefly so a rapid flick
+  // does not prefetch every record it passes.
   useEffect(() => {
     if (selectedNumber === null) return;
-    const id = window.setTimeout(
-      () => router.prefetch(`/sessions/${selectedNumber}`),
-      200,
-    );
+    const cover = model.sleeves.get(selectedNumber)?.tracks[0]?.artwork;
+    const id = window.setTimeout(() => {
+      router.prefetch(`/sessions/${selectedNumber}`);
+      if (cover) {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.src = artworkUrl(cover, ARTWORK_SIZES.hero);
+      }
+    }, 200);
     return () => window.clearTimeout(id);
-  }, [selectedNumber, router]);
+  }, [selectedNumber, router, model.sleeves]);
+
+  // The record being flown to the deck, or null. While set, the overlay owns
+  // the disc and a second open is ignored.
+  const [flight, setFlight] = useState<{
+    session: SleeveSession;
+    mode: ArrivalMode;
+    fromRect: FlightRect;
+  } | null>(null);
+
+  const openRecord = useCallback(
+    (sessionNumber: number) => {
+      if (flight) return;
+      const session = model.sleeves.get(sessionNumber);
+      const container = containerRef.current;
+      if (!session || !container) return;
+      // The tracklist's first cover is where the disc starts (05-10 task 2
+      // replaces this with the projected 3D sleeve).
+      const cover = container.querySelector("aside ol li > :nth-child(2)");
+      const rect = cover?.getBoundingClientRect();
+      if (!rect) return;
+      setArrival({ sessionNumber, mode: "snappy" });
+      setFlight({
+        session,
+        mode: "snappy",
+        fromRect: {
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+        },
+      });
+    },
+    [flight, model.sleeves],
+  );
+
+  const abandonFlight = useCallback(() => {
+    clearArrival();
+    setFlight(null);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -172,8 +228,17 @@ export function CrateView({
           panelNumber === null ? null : (model.sleeves.get(panelNumber) ?? null)
         }
         open={sel.pulled}
+        onOpen={openRecord}
         onPutBack={() => handleRef.current?.putBack()}
       />
+      {flight && (
+        <FlightOverlay
+          session={flight.session}
+          fromRect={flight.fromRect}
+          mode={flight.mode}
+          onDone={abandonFlight}
+        />
+      )}
     </div>
   );
 }

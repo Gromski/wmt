@@ -1,7 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
 import { Button } from "@/components/ui/button";
 import { ARTWORK_SIZES, artworkUrl } from "@/lib/artwork";
 import { printInk } from "@/lib/contributor-colors";
@@ -12,20 +10,21 @@ import { positionLabel, type SleeveSession } from "@/lib/sleeve-layout";
  * that slides in from the right, scrolls on its own and opens the session. It
  * reads `session.sleeve.tracks`, the one track array per session, so every
  * pick (bonus picks beyond 16 included) is listed and the page payload is
- * unchanged. All text is rendered as React text; cover URLs come only from
+ * unchanged. Opening is the parent's job: it flies the disc onto the deck. All text is rendered as React text; cover URLs come only from
  * artworkUrl() on templates that passed the mzstatic allow-list (T-05-27).
  */
 export function TracklistPanel({
   session,
   open,
+  onOpen,
   onPutBack,
 }: {
   session: SleeveSession | null;
   open: boolean;
+  /** Open the record on the deck (CrateView runs the crate-to-deck flight). */
+  onOpen: (sessionNumber: number) => void;
   onPutBack: () => void;
 }) {
-  const router = useRouter();
-
   return (
     <aside
       aria-label={session ? `Tracklist for ${session.catalogue}` : "Tracklist"}
@@ -50,9 +49,7 @@ export function TracklistPanel({
               <Button
                 type="button"
                 className="text-base font-black"
-                onClick={() =>
-                  router.push(`/sessions/${session.sessionNumber}`)
-                }
+                onClick={() => onOpen(session.sessionNumber)}
               >
                 Open this record
               </Button>

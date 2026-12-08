@@ -5,10 +5,16 @@ import {
   type CSSProperties,
   useCallback,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 
+import {
+  clearArrival,
+  FlightDisc,
+  peekArrival,
+} from "@/components/transition/FlightDisc";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { armDegrees, linerNoteLines, positionLine } from "@/lib/release";
 import { catalogueNumber } from "@/lib/sleeve-title";
@@ -69,6 +75,14 @@ function subscribeReducedMotion(onChange: () => void) {
 const reducedMotionNow = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Tonearm cue length, and the share-morph length, per arrival mode (ritual x1, snappy x0.6). */
+const CUE_MS = { ritual: 1100, snappy: 660, reduced: 1100 } as const;
+const FLIGHT_MS = { ritual: 700, snappy: 420, reduced: 0 } as const;
+/** Slack after the morph before the deck lands the record on its own. */
+const LAND_SLACK_MS = 250;
+/** Reveal stagger between now-playing and the running order. */
+const REVEAL_STAGGER_MS = 120;
+
 const CTRL =
   "inline-flex min-h-[44px] min-w-[44px] items-center justify-center border-2 border-foreground bg-card px-3 font-bold text-base hover:bg-foreground hover:text-background";
 
@@ -82,6 +96,76 @@ export function DeckClient({ session }: { session: DeckSession }) {
     reducedMotionNow,
     () => false,
   );
+
+  // Crate-to-deck arrival (05-10). Read once per mount from the in-memory
+  // hand-off: on a direct load or a prerender it is null and the record is
+  // simply seated. `flying` means the HTML disc stands in for the record until
+  // it lands; reduced motion arrives seated and still, with a 200ms fade.
+  const [arrival] = useState(() => peekArrival(session.sessionNumber));
+  const flying = arrival !== null && arrival.mode !== "reduced";
+  const arrivalMode = arrival?.mode ?? "reduced";
+  // flying (disc in transit) -> landed (record spins, arm cues) -> revealed.
+  const [phase, setPhase] = useState<"flying" | "landed" | "revealed">(
+    flying ? "flying" : "revealed",
+  );
+  const discRef = useRef<HTMLDivElement>(null);
+  const landedRef = useRef(false);
+  const revealTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    clearArrival();
+    return () => window.clearTimeout(revealTimer.current);
+  }, []);
+
+  // The record has landed: swap the disc for the SVG record and start it
+  // spinning (the arm cues from rest), then reveal the page after the cue.
+  // Idempotent, so the morph's finish and the fallback timer can both call it.
+  const land = useCallback(() => {
+    if (landedRef.current) return;
+    landedRef.current = true;
+    setPhase("landed");
+    setSpinning(true);
+    revealTimer.current = window.setTimeout(
+      () => setPhase("revealed"),
+      CUE_MS[arrivalMode],
+    );
+  }, [arrivalMode]);
+
+  // Never block on the morph: without view transitions the disc drops in on its
+  // own, and in every case a timer lands the record if no share event arrives.
+  useEffect(() => {
+    if (!flying) return;
+    let anim: Animation | undefined;
+    let wait = FLIGHT_MS[arrivalMode] + LAND_SLACK_MS;
+    if (!("startViewTransition" in document)) {
+      wait = 420;
+      anim = discRef.current?.animate(
+        [
+          { transform: "translateY(-40px) scale(1.05)", opacity: 0 },
+          { transform: "none", opacity: 1 },
+        ],
+        { duration: 420, easing: "cubic-bezier(.3,.7,.2,1)" },
+      );
+    }
+    const id = window.setTimeout(land, wait);
+    return () => {
+      window.clearTimeout(id);
+      anim?.cancel();
+    };
+  }, [flying, arrivalMode, land]);
+
+  // Hidden until the record lands and the arm has cued; then now-playing, then
+  // the running order, 120ms apart. Never shown before the disc lands.
+  const reveal = (delayMs: number): CSSProperties | undefined => {
+    if (!flying) return undefined;
+    const shown = phase === "revealed";
+    return {
+      opacity: shown ? 1 : 0,
+      transition: "opacity 300ms ease-out",
+      transitionDelay: shown ? `${delayMs}ms` : "0ms",
+      pointerEvents: shown ? undefined : "none",
+    };
+  };
 
   const toggleSpin = useCallback(() => {
     if (spinning) {
@@ -207,7 +291,9 @@ export function DeckClient({ session }: { session: DeckSession }) {
 
   return (
     <TooltipProvider>
-      <div className="@container w-full">
+      <div
+        className={`@container w-full${arrival?.mode === "reduced" ? " deck-fade-in" : ""}`}
+      >
         <div
           className="tt-page mx-auto grid max-w-[1280px] gap-8 p-4 pb-16 @min-[901px]:grid-cols-[minmax(380px,1.15fr)_minmax(300px,.85fr)] @min-[901px]:px-8 @min-[901px]:pt-6 @min-[901px]:pb-16"
           style={{ "--year": session.yearText } as CSSProperties}
@@ -229,23 +315,47 @@ export function DeckClient({ session }: { session: DeckSession }) {
               spinning={spinning}
               reducedMotion={reducedMotion}
               youtubeOnly={youtubeOnly}
+              hideRecord={flying && phase === "flying"}
+              armMs={CUE_MS[arrivalMode]}
+              overlay={
+                flying && phase === "flying" ? (
+                  <FlightDisc
+                    ref={discRef}
+                    sessionNumber={session.sessionNumber}
+                    cover={tracks[0]?.artworkUrl ?? null}
+                    colors={session.colors}
+                    catalogue={session.catalogue}
+                    youtubeOnly={
+                      !tracks[0]?.artworkUrl && Boolean(tracks[0]?.youtubeUrl)
+                    }
+                    onLand={land}
+                    style={{
+                      left: "15.33%",
+                      top: "12.68%",
+                      width: "53.07%",
+                    }}
+                  />
+                ) : null
+              }
             />
-            <NowPlaying
-              track={track}
-              positionLine={positionLine(
-                index,
-                n,
-                track.position,
-                session.roundSize,
-              )}
-              prompt={prompt}
-              repeatNote={repeatNote}
-              listen={track.listen}
-              controls={controls}
-              progress={(index + 1) / n}
-            />
+            <div style={reveal(0)}>
+              <NowPlaying
+                track={track}
+                positionLine={positionLine(
+                  index,
+                  n,
+                  track.position,
+                  session.roundSize,
+                )}
+                prompt={prompt}
+                repeatNote={repeatNote}
+                listen={track.listen}
+                controls={controls}
+                progress={(index + 1) / n}
+              />
+            </div>
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0" style={reveal(REVEAL_STAGGER_MS)}>
             <RunningOrder
               tracks={tracks}
               index={index}
