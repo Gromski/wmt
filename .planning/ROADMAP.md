@@ -163,7 +163,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Import Pipeline | 3/3 | Complete   | 2026-07-14 |
 | 3. Archive Browsing | 6/6 | Complete | 2026-08-11 |
 | 4. Analytics | 4/4 | Complete   | 2026-08-13 |
-| 5. Record-shop redesign | 11/14 | In Progress | - |
+| 5. Record-shop redesign | 12/14 | In Progress | - |
 
 ### Phase 5: Record-shop redesign
 
@@ -198,7 +198,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
      - a card per person with a taste-shape radar against the dashed shop average;
      - shelf-divider head-to-heads and a wildcard bin, with stats unchanged from `lib/similarity.ts`;
      - a year shelf and a trivia sticker wall.
-**Plans:** 11/14 plans executed
+**Plans:** 12/14 plans executed
 
 Plans:
 **Wave 1** *(05-01 and 05-02 are independent; 05-02's blocking probe gates only 05-02 and 05-03)*
@@ -229,7 +229,7 @@ Plans:
 - [x] 05-11-PLAN.md — Gatefold ritual: on-page gatefold that waits for a click, automatic ritual/snappy/reduced mode memory
 
 **Wave 9** *(blocked on Wave 8)*
-- [ ] 05-12-PLAN.md — Staff-picks wall: shop sign, staff cards with taste-shape radar vs shop average, templated facts
+- [x] 05-12-PLAN.md — Staff-picks wall: shop sign, staff cards with taste-shape radar vs shop average, templated facts
 
 **Wave 10** *(blocked on Wave 9)*
 - [ ] 05-13-PLAN.md — Shelf dividers: D-18 overlap head-to-heads, pair list, bridge sentence, wildcard bin
