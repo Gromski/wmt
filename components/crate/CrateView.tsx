@@ -1,9 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-
+import { TracklistPanel } from "@/components/crate/TracklistPanel";
 import type { SessionCardPayload } from "@/components/SessionCard";
-import { groupIntoCrates } from "@/lib/crates";
+import { groupIntoCrates, latestPosition } from "@/lib/crates";
+import type { CrateSceneHandle, CrateSceneState } from "./crate-scene";
 
 /**
  * The 3D crate dig. three.js lives in ./crate-scene and is reached only through
@@ -20,6 +22,8 @@ export function CrateView({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const handleRef = useRef<CrateSceneHandle | null>(null);
+  const router = useRouter();
   const [ready, setReady] = useState(false);
 
   // Latest callback without re-running the scene effect when its identity changes.
@@ -38,6 +42,29 @@ export function CrateView({
     const sleeves = new Map(sessions.map((s) => [s.sessionNumber, s.sleeve]));
     return { crates, sleeves };
   }, [sessions]);
+
+  const [sel, setSel] = useState<CrateSceneState>(() => ({
+    ...latestPosition(model.crates),
+    pulled: false,
+  }));
+  // The session whose tracklist the panel shows: the last record pulled up, so
+  // the panel keeps its contents while it slides back out.
+  const [panelNumber, setPanelNumber] = useState<number | null>(null);
+
+  const selected = model.crates[sel.crate]?.items[sel.item];
+  const selectedNumber =
+    selected?.kind === "record" ? selected.sessionNumber : null;
+
+  // Prepares the session route for the later shared-element transition. Held
+  // back briefly so a rapid flick does not prefetch every record it passes.
+  useEffect(() => {
+    if (selectedNumber === null) return;
+    const id = window.setTimeout(
+      () => router.prefetch(`/sessions/${selectedNumber}`),
+      200,
+    );
+    return () => window.clearTimeout(id);
+  }, [selectedNumber, router]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -67,7 +94,14 @@ export function CrateView({
           crates: model.crates,
           sessions: model.sleeves,
           reducedMotion,
-          onChange: () => {},
+          onChange: (state) => {
+            if (disposed) return;
+            setSel(state);
+            if (state.pulled) {
+              const item = model.crates[state.crate]?.items[state.item];
+              if (item?.kind === "record") setPanelNumber(item.sessionNumber);
+            }
+          },
           onFail: (reason) => fail(reason),
           onReady: () => {
             if (!disposed) setReady(true);
@@ -79,6 +113,7 @@ export function CrateView({
           return;
         }
         handle = created;
+        handleRef.current = created;
       } catch {
         // Chunk-load error or a failure while building the scene.
         fail("chunk");
@@ -89,6 +124,7 @@ export function CrateView({
       disposed = true;
       handle?.dispose();
       handle = undefined;
+      handleRef.current = null;
     };
   }, [model]);
 
@@ -112,6 +148,13 @@ export function CrateView({
           Pulling records…
         </p>
       )}
+      <TracklistPanel
+        session={
+          panelNumber === null ? null : (model.sleeves.get(panelNumber) ?? null)
+        }
+        open={sel.pulled}
+        onPutBack={() => handleRef.current?.putBack()}
+      />
     </div>
   );
 }

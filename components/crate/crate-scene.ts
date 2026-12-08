@@ -17,11 +17,13 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
+  Raycaster,
   Scene,
   ShadowMaterial,
   SpotLight,
   SRGBColorSpace,
   type Texture,
+  Vector2,
   WebGLRenderer,
 } from "three";
 
@@ -47,6 +49,10 @@ export type CrateSceneHandle = {
   next(dir: 1 | -1): void;
   /** Move to another crate (clamped). */
   setCrate(index: number): void;
+  /** Lift the selected record straight up out of its crate (records only). */
+  pull(): void;
+  /** Lower a pulled-up record back into the crate. */
+  putBack(): void;
   /** Idempotent: safe to call twice (StrictMode) and after a failed start. */
   dispose(): void;
 };
@@ -71,6 +77,8 @@ const PAPER = "#e8e2d4";
 const NOOP_HANDLE: CrateSceneHandle = {
   next() {},
   setCrate() {},
+  pull() {},
+  putBack() {},
   dispose() {},
 };
 
@@ -79,6 +87,8 @@ type CrateState = {
   cursor: number;
   target: number;
   pivots: Group[];
+  /** The record mesh at each slot, null for a divider. */
+  records: (Mesh | null)[];
 };
 
 function lean(distance: number): number {
@@ -307,6 +317,7 @@ function buildScene(
     cursor: 0,
     target: 0,
     pivots: [],
+    records: [],
   }));
 
   const start = latestPosition(crates);
@@ -349,6 +360,9 @@ function buildScene(
   const plastic = track.material(
     new MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.6 }),
   );
+
+  // Meshes the raycaster may hit: record sleeves and divider bodies/tabs.
+  const pickables: Mesh[] = [];
 
   const recordGeometry = track.geometry(new BoxGeometry(2.2, 2.2, 0.035));
   const dividerBodyGeometry = track.geometry(new BoxGeometry(2.36, 2.05, 0.02));
@@ -425,6 +439,8 @@ function buildScene(
         mesh.position.y = 1.1;
         mesh.castShadow = true;
         mesh.userData = { ci, k };
+        pickables.push(mesh);
+        states[ci].records[k] = mesh;
         pivot.add(mesh);
       } else {
         const bodyMaterial = track.material(
@@ -464,6 +480,8 @@ function buildScene(
         tab.position.set(item.year % 2 ? -0.62 : 0.62, 2.05 + 0.2, 0);
         body.castShadow = tab.castShadow = true;
         body.userData = tab.userData = { ci, k };
+        pickables.push(body, tab);
+        states[ci].records[k] = null;
         pivot.add(body, tab);
       }
       pivot.rotation.x = lean(states[ci].cursor - k);
@@ -475,31 +493,70 @@ function buildScene(
 
   // ---- State and input ---------------------------------------------------------
 
+  // The record lifted out of its crate, and how far (0 in the crate, 1 pulled).
+  let pulled = false;
+  let pullT = 0;
+  let lifted: { mesh: Mesh; pivot: Group } | null = null;
+
   const emit = () => {
     if (disposed) return;
     const state = states[active];
     opts.onChange({
       crate: active,
       item: state ? state.target : 0,
-      pulled: false,
+      pulled,
     });
   };
+
+  function resetLift(l: { mesh: Mesh }) {
+    l.mesh.position.y = 1.1;
+    l.mesh.position.z = 0;
+    l.mesh.rotation.x = 0;
+  }
+
+  /** Move the selection; a change always puts a pulled record back first. */
+  function select(crateIndex: number, itemIndex: number) {
+    if (disposed || cratesCount === 0) return;
+    const ci = Math.max(0, Math.min(cratesCount - 1, crateIndex));
+    const max = crates[ci].items.length - 1;
+    const k = Math.max(0, Math.min(max, itemIndex));
+    if (ci === active && k === states[ci].target) return;
+    pulled = false;
+    active = ci;
+    states[ci].target = k;
+    emit();
+  }
 
   const handle: CrateSceneHandle = {
     next(dir) {
       const state = states[active];
-      if (disposed || !state) return;
-      const max = crates[active].items.length - 1;
-      const target = Math.max(0, Math.min(max, state.target + dir));
-      if (target === state.target) return;
-      state.target = target;
-      emit();
+      if (!state) return;
+      select(active, state.target + dir);
     },
     setCrate(index) {
-      if (disposed || cratesCount === 0) return;
+      if (cratesCount === 0) return;
       const n = Math.max(0, Math.min(cratesCount - 1, index));
-      if (n === active) return;
-      active = n;
+      select(n, states[n].target);
+    },
+    pull() {
+      const state = states[active];
+      if (disposed || !state) return;
+      const item = crates[active].items[state.target];
+      const mesh = state.records[state.target];
+      if (item?.kind !== "record" || !mesh) return;
+      if (pulled && lifted?.mesh === mesh) return;
+      if (lifted && lifted.mesh !== mesh) {
+        // A different record was still easing down: drop it back at once.
+        resetLift(lifted);
+        pullT = 0;
+      }
+      lifted = { mesh, pivot: state.pivots[state.target] };
+      pulled = true;
+      emit();
+    },
+    putBack() {
+      if (disposed || !pulled) return;
+      pulled = false;
       emit();
     },
     dispose() {
@@ -510,6 +567,7 @@ function buildScene(
       unsubscribers.length = 0;
       resizeObserver.disconnect();
       canvas.removeEventListener("keydown", onKeyDown);
+      canvas.removeEventListener("click", onClick);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       lamp.shadow.dispose();
       for (const g of geometries) g.dispose();
@@ -518,6 +576,8 @@ function buildScene(
       geometries.clear();
       materials.clear();
       textures.clear();
+      pickables.length = 0;
+      lifted = null;
       renderer.dispose();
       // A context that is already lost cannot be lost again.
       if (!failed) renderer.forceContextLoss();
@@ -543,7 +603,61 @@ function buildScene(
         e.preventDefault();
         handle.setCrate(active + 1);
         break;
+      case "Enter":
+        e.preventDefault();
+        activate();
+        break;
+      case "Escape":
+        if (pulled) {
+          e.preventDefault();
+          handle.putBack();
+        }
+        break;
     }
+  }
+
+  /** Enter and a click on the selection: pull a record up, step into a year. */
+  function activate() {
+    const state = states[active];
+    if (!state) return;
+    const item = crates[active].items[state.target];
+    if (item?.kind === "divider") handle.next(1);
+    else handle.pull();
+  }
+
+  const raycaster = new Raycaster();
+  const pointer = new Vector2();
+
+  function pick(
+    clientX: number,
+    clientY: number,
+  ): { ci: number; k: number } | null {
+    const r = canvas.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return null;
+    pointer.set(
+      ((clientX - r.left) / r.width) * 2 - 1,
+      -((clientY - r.top) / r.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(pickables, false)[0];
+    if (!hit) return null;
+    const { ci, k } = hit.object.userData as { ci: number; k: number };
+    return { ci, k };
+  }
+
+  function onClick(e: MouseEvent) {
+    const hit = pick(e.clientX, e.clientY);
+    if (!hit) return;
+    if (hit.ci !== active) {
+      handle.setCrate(hit.ci);
+      return;
+    }
+    if (hit.k !== states[active].target) {
+      select(active, hit.k);
+      return;
+    }
+    if (pulled) handle.putBack();
+    else activate();
   }
 
   function onContextLost(e: Event) {
@@ -567,6 +681,7 @@ function buildScene(
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
   canvas.addEventListener("keydown", onKeyDown);
+  canvas.addEventListener("click", onClick);
   canvas.addEventListener("webglcontextlost", onContextLost);
 
   // ---- Frame loop --------------------------------------------------------------
@@ -580,8 +695,11 @@ function buildScene(
       camX += (current.x - camX) * rate(0.09);
       lamp.position.x += (current.x + 2.2 - lamp.position.x) * rate(0.09);
     }
-    camera.position.set(camX, 3.9, 8.2);
-    camera.lookAt(camX, 0.7, -1.0);
+    // The camera tilts up with a pulled record (direct snap under reduced motion).
+    pullT += ((pulled ? 1 : 0) - pullT) * rate(0.14);
+    if (Math.abs((pulled ? 1 : 0) - pullT) < 0.002) pullT = pulled ? 1 : 0;
+    camera.position.set(camX, 3.9 + pullT * 0.5, 8.2);
+    camera.lookAt(camX, 0.7 + pullT * 1.0, -1.0);
     lamp.target.position.set(lamp.position.x - 2.2, 0, -0.8);
 
     states.forEach((state) => {
@@ -594,6 +712,17 @@ function buildScene(
         );
       });
     });
+
+    if (lifted) {
+      const { mesh, pivot } = lifted;
+      mesh.position.y = 1.1 + pullT * 1.9;
+      mesh.position.z = pullT * 0.25;
+      mesh.rotation.x = -pullT * pivot.rotation.x;
+      if (!pulled && pullT === 0) {
+        resetLift(lifted);
+        lifted = null;
+      }
+    }
 
     renderer.render(scene, camera);
     if (!ready) {
