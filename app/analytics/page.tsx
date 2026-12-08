@@ -1,9 +1,9 @@
-import { OverlapHeatmap } from "@/components/analytics/OverlapHeatmap";
+import { HeadToHead } from "@/components/analytics/HeadToHead";
 import { StaffCard } from "@/components/analytics/StaffCard";
 import { WildcardRanking } from "@/components/analytics/WildcardRanking";
 import { getAnalyticsData } from "@/lib/analytics";
 import { familyShares, sharedMax, shopAverage } from "@/lib/genre-families";
-import { buildOverlapMatrix, divergenceRanking } from "@/lib/similarity";
+import { divergenceRanking, pairBreakdown } from "@/lib/similarity";
 import { buildStaffFacts } from "@/lib/staff-card";
 import { getWallRows } from "@/lib/wall-data";
 import { computeWrappedStats } from "@/lib/wrapped";
@@ -40,11 +40,10 @@ export default async function AnalyticsPage() {
 
   const wallRows = await getWallRows();
 
-  const overviewContributors = contributors.map((c) => ({
+  const people = contributors.map((c) => ({
     initials: c.initials,
     name: c.name,
   }));
-  const matrix = buildOverlapMatrix(contributors);
   const ranking = divergenceRanking(contributors);
   const wrapped = computeWrappedStats(data);
 
@@ -73,6 +72,21 @@ export default async function AnalyticsPage() {
         })
       : null;
   });
+
+  // Head-to-head: the six pairs on the D-18 overlap (genre / era / artist
+  // blend), ranked by score. Bridge and shared artists arrive in the next task.
+  const pairs = contributors
+    .flatMap((ca, i) =>
+      contributors.slice(i + 1).map((cb) => ({
+        a: ca.initials,
+        b: cb.initials,
+        ...pairBreakdown(ca, cb),
+        bridge: { aMore: "", bMore: "" },
+        shared: [] as { artist: string; n: number; cover: string | null }[],
+      })),
+    )
+    .sort((p, q) => q.score - p.score)
+    .map((pair, index) => ({ ...pair, rank: index + 1 }));
 
   // Decade strip axis and scale are shared so the four strips are comparable.
   const decadeStarts = wallRows
@@ -135,10 +149,7 @@ export default async function AnalyticsPage() {
             <p className="mb-2 text-xs font-medium text-muted-foreground">
               Who overlaps most (pairwise taste similarity)
             </p>
-            <OverlapHeatmap
-              contributors={overviewContributors}
-              matrix={matrix}
-            />
+            <HeadToHead people={people} pairs={pairs} />
           </div>
           <div>
             <p className="mb-2 text-xs font-medium text-muted-foreground">
