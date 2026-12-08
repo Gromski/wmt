@@ -1,20 +1,10 @@
-import { Suspense } from "react";
-
-import { EraBarChart } from "@/components/analytics/EraBarChart";
 import { OverlapHeatmap } from "@/components/analytics/OverlapHeatmap";
-import { TasteProfileRadar } from "@/components/analytics/TasteProfileRadar";
-import { TopArtistsBarChart } from "@/components/analytics/TopArtistsBarChart";
+import { StaffCard } from "@/components/analytics/StaffCard";
 import { WildcardRanking } from "@/components/analytics/WildcardRanking";
-import { WrappedCard } from "@/components/analytics/WrappedCard";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  buildSharedDecadeAxis,
-  buildSharedGenreAxis,
-  getAnalyticsData,
-} from "@/lib/analytics";
-import { CONTRIBUTOR_COLORS } from "@/lib/contributor-colors";
+import { getAnalyticsData } from "@/lib/analytics";
+import { familyShares, sharedMax, shopAverage } from "@/lib/genre-families";
 import { buildOverlapMatrix, divergenceRanking } from "@/lib/similarity";
-import { firstName } from "@/lib/utils";
+import { getWallRows } from "@/lib/wall-data";
 import { computeWrappedStats } from "@/lib/wrapped";
 
 // Public RSC — no auth gate (ANALYTICS-01/ACCESS-04/D-13), no cache directive
@@ -22,12 +12,32 @@ import { computeWrappedStats } from "@/lib/wrapped";
 // this route has no dynamic Request APIs so it already qualifies for Next's
 // default automatic static rendering, exactly like /sessions).
 //
-// Layout is a stacked hub (D-13), now complete: "Group overview" (overlap
-// heatmap + wildcard ranking, 04-02) -> "Taste profiles" (04-01) -> "Wrapped"
-// (04-03, this file's final section) — no per-person routes (D-15).
+// Phase 5 (SC-6, D-03, D-16): the page is the shop's staff-picks wall. The
+// Phase 4 taste-profile and Wrapped sections are replaced by one staff card
+// per person; the stats modules (getAnalyticsData, computeWrappedStats,
+// divergenceRanking) are consumed unchanged. "Group overview" stays until
+// 05-13 replaces it.
+
+const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four"];
+
 export default async function AnalyticsPage() {
   const data = await getAnalyticsData();
   const { contributors } = data;
+
+  if (contributors.length === 0) {
+    return (
+      <main className="@container mx-auto max-w-[1120px] px-6 pt-12 pb-16">
+        <h1 className="font-heading text-2xl font-black uppercase">
+          No staff picks yet
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Staff cards appear once sessions are imported and tagged.
+        </p>
+      </main>
+    );
+  }
+
+  const wallRows = await getWallRows();
 
   const overviewContributors = contributors.map((c) => ({
     initials: c.initials,
@@ -37,21 +47,60 @@ export default async function AnalyticsPage() {
   const ranking = divergenceRanking(contributors);
   const wrapped = computeWrappedStats(data);
 
-  // Shared genre axis (04-04 UAT gap-closure) — computed ONCE so all four
-  // TasteProfileRadar charts plot the same ordered genres and are directly
-  // comparable, instead of each rendering its own 24-28 genres.
-  const genreAxis = buildSharedGenreAxis(contributors);
+  // One shared radar scale: every card plots share / sharedMax, against the
+  // same shop average, so the four shapes are directly comparable.
+  const sharesByPerson = contributors.map((c) =>
+    familyShares(c.genreBreakdown),
+  );
+  const average = shopAverage(sharesByPerson);
+  const max = sharedMax(sharesByPerson);
 
-  // Shared decade axis — same idea for the era bar charts: every contributor
-  // renders the same ordered decades (0-filled where absent) so the charts
-  // have matching bars and are directly comparable.
-  const decadeAxis = buildSharedDecadeAxis(contributors);
+  const recommendations = data.attributedRows.length;
+  const sessionCount = new Set(data.attributedRows.map((r) => r.sessionNumber))
+    .size;
+  const datedMs = wallRows
+    .map((r) => r.sessionDateMs)
+    .filter((ms): ms is number => ms !== null);
+  const sinceYear =
+    datedMs.length > 0 ? new Date(Math.min(...datedMs)).getFullYear() : null;
+  const staffWord =
+    COUNT_WORDS[contributors.length] ?? String(contributors.length);
+  const strapline = `${staffWord} staff, ${recommendations} recommendations, ${sessionCount} sessions${
+    sinceYear !== null ? ` since ${sinceYear}` : ""
+  }. Ask at the counter.`;
 
   return (
-    <main className="mx-auto max-w-[1120px] px-6 pt-12 pb-16">
-      <h1 className="text-[20px] font-semibold leading-tight">Analytics</h1>
+    <main className="@container mx-auto max-w-[1120px] px-6 pt-12 pb-16">
+      <h1 className="inline-block bg-foreground px-4 pt-2.5 pb-1.5 font-display text-[clamp(34px,6cqi,72px)] font-black uppercase leading-[0.9] tracking-[-2px] text-background shadow-[6px_6px_0_var(--shop-accent)]">
+        Staff Picks
+      </h1>
+      <p className="mt-5 font-serif text-lg italic text-muted-foreground">
+        {strapline}
+      </p>
 
-      <section className="mt-8">
+      <section className="mt-10 grid grid-cols-1 gap-[26px] @min-[980px]:grid-cols-2">
+        {contributors.map((contributor, index) => {
+          const stats = wrapped.find(
+            (w) => w.initials === contributor.initials,
+          );
+          return (
+            <StaffCard
+              key={contributor.initials}
+              initials={contributor.initials}
+              name={contributor.name}
+              shares={sharesByPerson[index]}
+              average={average}
+              max={max}
+              picks={stats?.headlineCounts.tracks ?? 0}
+              artists={stats?.headlineCounts.distinctArtists ?? 0}
+              oldest={stats?.eraRange.oldest ?? null}
+              newest={stats?.eraRange.newest ?? null}
+            />
+          );
+        })}
+      </section>
+
+      <section className="mt-12">
         <h2 className="text-base font-semibold">Group overview</h2>
         <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
           <div>
@@ -69,93 +118,6 @@ export default async function AnalyticsPage() {
             </p>
             <WildcardRanking ranking={ranking} />
           </div>
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-base font-semibold">Taste profiles</h2>
-        <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
-          {contributors.map((contributor) => {
-            const color = CONTRIBUTOR_COLORS[contributor.initials];
-            const genreCounts = new Map(
-              contributor.genreBreakdown.map(({ genre, count }) => [
-                genre,
-                count,
-              ]),
-            );
-            const axisAlignedGenreData = genreAxis.map((genre) => ({
-              genre,
-              count: genreCounts.get(genre) ?? 0,
-            }));
-            const decadeCounts = new Map(
-              contributor.decadeHistogram.map(({ decade, count }) => [
-                decade,
-                count,
-              ]),
-            );
-            const axisAlignedDecadeData = decadeAxis.map((decade) => ({
-              decade,
-              count: decadeCounts.get(decade) ?? 0,
-            }));
-            return (
-              <Card key={contributor.initials}>
-                <CardHeader>
-                  <CardTitle style={{ color: color?.bg }}>
-                    {firstName(contributor.name)}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-6">
-                  <Suspense
-                    fallback={
-                      <div className="text-sm text-muted-foreground">
-                        Loading taste profile…
-                      </div>
-                    }
-                  >
-                    <div>
-                      <p className="mb-2 text-xs font-medium text-muted-foreground">
-                        Genre breakdown
-                      </p>
-                      <TasteProfileRadar
-                        initials={contributor.initials}
-                        data={axisAlignedGenreData}
-                      />
-                    </div>
-                    <div>
-                      <p className="mb-2 text-xs font-medium text-muted-foreground">
-                        Era
-                      </p>
-                      <EraBarChart
-                        initials={contributor.initials}
-                        data={axisAlignedDecadeData}
-                      />
-                    </div>
-                    <div>
-                      <p className="mb-2 text-xs font-medium text-muted-foreground">
-                        Top artists
-                      </p>
-                      <TopArtistsBarChart
-                        initials={contributor.initials}
-                        data={contributor.topArtists}
-                      />
-                    </div>
-                  </Suspense>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-base font-semibold">Wrapped</h2>
-        <p className="mt-1 text-xs font-medium text-muted-foreground">
-          Headline stats and standout picks for each friend, across all sessions
-        </p>
-        <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
-          {wrapped.map((stats) => (
-            <WrappedCard key={stats.initials} stats={stats} />
-          ))}
         </div>
       </section>
     </main>
