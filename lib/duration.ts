@@ -39,3 +39,12 @@ export function sessionLengthLabel(durations: (number | null)[]): string {
   const label = formatDuration(totalMs);
   return unknownCount > 0 ? `${label}+` : label;
 }
+
+// formatTrackDuration — one track's length as m:ss ("3:42"), for the deck's
+// now-playing block and running order. Rounds to the nearest second.
+export function formatTrackDuration(ms: number): string {
+  const totalSeconds = Math.round(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}

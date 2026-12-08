@@ -1,34 +1,20 @@
 import { eq } from "drizzle-orm";
-import { ArrowLeft, Music, SquarePlay } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ContributorChip } from "@/components/ContributorChip";
-import { SleeveCanvas } from "@/components/sleeve/SleeveCanvas";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { DeckClient, type DeckTrack } from "@/components/deck/DeckClient";
 import * as schema from "@/db/schema";
+import { type ArtistTagRow, buildArtistGenreMap } from "@/lib/analytics";
 import { db } from "@/lib/db";
-import { sessionLengthLabel } from "@/lib/duration";
 import { buildRepeatIndex, repeatKey } from "@/lib/repeats";
 import { buildSleeveSession } from "@/lib/sleeve-layout";
-
-function appleLink(appleId: string | null): string | null {
-  if (!appleId) return null;
-  return `https://music.apple.com/gb/song/${appleId}`;
-}
+import { MONTHS } from "@/lib/sleeve-title";
+import { yearTextColor } from "@/lib/year-colors";
 
 // Static publish: prerender every session page at build from the baked data
 // snapshot so production needs no runtime database. dynamicParams=false means
 // any non-prerendered session number 404s statically instead of invoking a
-// server function.
+// server function. Do NOT add a loading.tsx beside this page: it would break
+// the later shared-element crate-to-deck transition (RESEARCH Pitfall 2).
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
@@ -81,14 +67,15 @@ export default async function SessionDetailPage({
 
   if (rows.length === 0) notFound();
 
-  // Second, archive-wide query (~474 rows, build-time only) so the repeat
-  // index reflects EVERY session, not just this one — a repeat can only be
-  // detected by comparing across sessions (design Feature 2).
+  // Archive-wide query (~474 rows, build-time only): a repeat can only be
+  // detected by comparing across sessions. Carries the picker's initials so
+  // the deck can say "also picked in WMT 012 (JS)".
   const allTrackRows = await db
     .select({
       sessionNumber: schema.sessions.sessionNumber,
       title: schema.tracks.title,
       artistName: schema.tracks.artistName,
+      initials: schema.contributors.initials,
     })
     .from(schema.sessionTracks)
     .innerJoin(
@@ -98,20 +85,50 @@ export default async function SessionDetailPage({
     .innerJoin(
       schema.sessions,
       eq(schema.sessions.id, schema.sessionTracks.sessionId),
+    )
+    .leftJoin(
+      schema.contributors,
+      eq(schema.contributors.id, schema.sessionTracks.attributedContributorId),
     );
   const repeatIndex = buildRepeatIndex(allTrackRows);
+  const pickersByKey = new Map<
+    string,
+    { sessionNumber: number; initials: string | null }[]
+  >();
+  for (const r of allTrackRows) {
+    if (r.sessionNumber === num) continue;
+    const key = repeatKey(r.title, r.artistName);
+    if (!repeatIndex.has(key)) continue;
+    const list = pickersByKey.get(key) ?? [];
+    if (
+      !list.some(
+        (p) => p.sessionNumber === r.sessionNumber && p.initials === r.initials,
+      )
+    ) {
+      list.push({ sessionNumber: r.sessionNumber, initials: r.initials });
+    }
+    pickersByKey.set(key, list);
+  }
+  for (const list of pickersByKey.values()) {
+    list.sort((a, b) => a.sessionNumber - b.sessionNumber);
+  }
+
+  // Primary genre per artist (Last.fm first, Apple fallback), as analytics does.
+  const tagRows: ArtistTagRow[] = await db
+    .select({
+      artistName: schema.artistTags.artistName,
+      tag: schema.artistTags.tag,
+      rank: schema.artistTags.rank,
+      source: schema.artistTags.source,
+    })
+    .from(schema.artistTags);
+  const genreByArtist = buildArtistGenreMap(tagRows);
 
   const first = rows[0];
-  const date = first.date instanceof Date ? first.date.getTime() : first.date;
-  const dateLabel = date
-    ? new Date(date).toLocaleDateString("en-GB", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      })
-    : "Date TBD";
+  const dateMs =
+    first.date instanceof Date ? first.date.getTime() : (first.date ?? null);
 
-  const tracks = rows
+  const tracks: DeckTrack[] = rows
     .filter((r) => r.position !== null)
     .map((r) => ({
       position: r.position as number,
@@ -119,217 +136,66 @@ export default async function SessionDetailPage({
       artistName: r.artistName ?? "",
       albumName: r.albumName,
       releaseYear: r.releaseYear,
+      durationMs: r.durationMs,
+      genre: genreByArtist.get(r.artistName ?? "") ?? null,
+      artworkUrl: r.artworkUrl,
       appleId: r.appleId,
       youtubeUrl: r.youtubeUrl,
-      artworkUrl: r.artworkUrl,
-      durationMs: r.durationMs,
-      contributorInitials: r.contributorInitials,
-      contributorName: r.contributorName,
+      initials: r.contributorInitials,
+      pickerName: r.contributorName,
+      repeats:
+        pickersByKey.get(repeatKey(r.title ?? "", r.artistName ?? "")) ?? [],
     }));
 
-  const sessionLength = sessionLengthLabel(tracks.map((t) => t.durationMs));
-
-  const headerContributors = new Map<string, string>();
-  for (const t of tracks) {
-    if (t.contributorInitials && t.contributorName) {
-      headerContributors.set(t.contributorInitials, t.contributorName);
-    }
-  }
-
-  const isUnattributed = !first.attributionParsed;
-
-  // D-05: the sleeve title is derived from the theme, never stored.
+  // D-05: the sleeve title is derived from the theme, never stored. The sleeve
+  // model also gives the catalogue number, year colours and round size.
   const sleeve = buildSleeveSession({
     sessionNumber: first.sessionNumber,
     theme: first.theme,
-    dateMs: date ?? null,
+    dateMs,
     tracks: tracks.map((t) => ({
       position: t.position,
       title: t.title,
       artistName: t.artistName,
-      initials: t.contributorInitials,
+      initials: t.initials,
       artworkUrl: t.artworkUrl,
       youtubeUrl: t.youtubeUrl,
     })),
   });
 
+  const dateLong =
+    dateMs === null
+      ? null
+      : new Date(dateMs).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+  const dateShort =
+    dateMs === null
+      ? null
+      : `${MONTHS[new Date(dateMs).getUTCMonth()]} ${new Date(dateMs).getUTCFullYear()}`;
+
   return (
-    <TooltipProvider>
-      <main className="mx-auto max-w-[880px] px-6 pt-12">
-        <Link
-          href="/sessions"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          All sessions
-        </Link>
-
-        <div className="mt-6 flex flex-col gap-6 rounded-xl bg-card p-6 sm:flex-row sm:items-start">
-          <div className="shrink-0">
-            <SleeveCanvas session={sleeve} size={320} className="max-w-full" />
-            {tracks.every((t) => !t.artworkUrl) && (
-              <p className="mt-2 max-w-[320px] text-sm text-muted-foreground">
-                {"Cover art isn't available for this session yet."}
-              </p>
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-muted-foreground">
-              Session {first.sessionNumber}
-            </p>
-            <h1 className="mt-1 text-[28px] font-semibold leading-tight">
-              {first.theme}
-            </h1>
-            <p
-              className={
-                date
-                  ? "mt-2 text-base text-foreground"
-                  : "mt-2 text-sm text-muted-foreground"
-              }
-            >
-              {dateLabel}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {sessionLength}
-            </p>
-
-            {headerContributors.size > 0 && (
-              <div className="mt-3 flex items-center gap-1">
-                {Array.from(headerContributors.entries()).map(
-                  ([initials, name]) => (
-                    <ContributorChip
-                      key={initials}
-                      initials={initials}
-                      name={name}
-                      size={24}
-                    />
-                  ),
-                )}
-              </div>
-            )}
-
-            {isUnattributed && (
-              <div className="mt-3">
-                <Badge variant="outline" className="text-muted-foreground">
-                  Attribution pending
-                </Badge>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Attribution pending — this session&rsquo;s tracks
-                  haven&rsquo;t been matched to contributors yet.
-                </p>
-              </div>
-            )}
-
-            {first.description && (
-              <p className="mt-4 whitespace-pre-line text-sm text-muted-foreground">
-                {first.description}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <Separator className="my-8" />
-
-        <ol className="divide-y divide-border">
-          {tracks.map((t) => {
-            const apple = appleLink(t.appleId);
-            const youtube = t.youtubeUrl;
-            const hasContributor = t.contributorInitials && t.contributorName;
-            const otherSessions = (
-              repeatIndex.get(repeatKey(t.title, t.artistName)) ?? []
-            ).filter((n) => n !== num);
-            return (
-              <li key={t.position} className="flex items-center gap-3 py-4">
-                <span className="w-6 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
-                  {t.position}
-                </span>
-                {hasContributor && (
-                  <ContributorChip
-                    initials={t.contributorInitials as string}
-                    name={t.contributorName as string}
-                    size={20}
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 truncate text-base text-foreground">
-                    <span className="truncate">{t.title}</span>
-                    {otherSessions.length > 0 && (
-                      <Badge
-                        variant="secondary"
-                        className="shrink-0 gap-1 font-normal text-muted-foreground"
-                      >
-                        Repeat: also in{" "}
-                        {otherSessions.map((n, i) => (
-                          <span key={n} className="contents">
-                            {i > 0 ? ", " : ""}
-                            <Link
-                              href={`/sessions/${n}`}
-                              className="underline-offset-2 hover:underline"
-                            >
-                              S{n}
-                            </Link>
-                          </span>
-                        ))}
-                      </Badge>
-                    )}
-                  </p>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {t.artistName}
-                    {t.albumName ? ` · ${t.albumName}` : ""}
-                    {t.releaseYear ? ` · ${t.releaseYear}` : ""}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  {apple && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          asChild
-                          className="min-h-[44px] min-w-[44px]"
-                        >
-                          <a
-                            href={apple}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Open in Apple Music"
-                          >
-                            <Music className="h-4 w-4" />
-                          </a>
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Open in Apple Music</TooltipContent>
-                    </Tooltip>
-                  )}
-                  {youtube && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          asChild
-                          className="min-h-[44px] min-w-[44px]"
-                        >
-                          <a
-                            href={youtube}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Open on YouTube"
-                          >
-                            <SquarePlay className="h-4 w-4" />
-                          </a>
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Open on YouTube</TooltipContent>
-                    </Tooltip>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </main>
-    </TooltipProvider>
+    <main>
+      <DeckClient
+        session={{
+          sessionNumber: first.sessionNumber,
+          catalogue: sleeve.catalogue,
+          title: sleeve.title,
+          theme: first.theme,
+          description: first.description,
+          dateMs,
+          dateLong,
+          dateShort,
+          colors: sleeve.colors,
+          yearText: yearTextColor(sleeve.year),
+          roundSize: sleeve.roundSize,
+          attributionPending: !first.attributionParsed,
+          tracks,
+        }}
+      />
+    </main>
   );
 }

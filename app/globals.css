@@ -231,3 +231,22 @@ html:not(.dark) body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.07'/%3E%3C/svg%3E");
   background-attachment: fixed;
 }
+
+/* Turntable (05-08): the record spins only while the deck says so; the
+   component also drops the animation itself, this is the reduced-motion
+   backstop for the arm and the platter. */
+@keyframes deck-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-rec {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the inline animation style */
+    animation: none !important;
+  }
+  .deck-arm {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the inline transition style */
+    transition: none !important;
+  }
+}

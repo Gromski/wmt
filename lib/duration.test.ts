@@ -5,7 +5,12 @@
 
 import assert from "node:assert/strict";
 
-import { formatDuration, sessionLengthLabel, sumDurations } from "./duration";
+import {
+  formatDuration,
+  formatTrackDuration,
+  sessionLengthLabel,
+  sumDurations,
+} from "./duration";
 
 function run() {
   // formatDuration: minutes only, below the hour threshold.
@@ -50,6 +55,11 @@ function run() {
 
   // sessionLengthLabel: all unknown -> "0m+".
   assert.equal(sessionLengthLabel([null, null]), "0m+");
+
+  // formatTrackDuration: m:ss with zero-padded seconds.
+  assert.equal(formatTrackDuration(222000), "3:42");
+  assert.equal(formatTrackDuration(185000), "3:05");
+  assert.equal(formatTrackDuration(59600), "1:00");
 
   console.log("duration.test.ts: all assertions passed");
 }
