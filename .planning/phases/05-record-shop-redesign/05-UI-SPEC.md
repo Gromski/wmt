@@ -23,7 +23,7 @@ created: "2026-12-08"
 | Preset | `baKhJQ` (style `radix-nova`, base zinc) — read from `npx shadcn info`. Retained as the structural base; its colour/radius/font variables are overridden by the record-shop tokens below. Do NOT run `shadcn init --preset` again (it would overwrite `globals.css`). |
 | Component library | radix (`radix-ui@1.5.0`) |
 | Icon library | lucide (`lucide-react`) for UI chrome only. Deck controls, sleeve glyphs (▶ YT, ▸, ↻) are SVG/text, not lucide. |
-| Fonts | Four families via `next/font/google` (replace Inter + `--font-geist-mono`; no `@import` of Google CSS): **Archivo** (400, 900) → `--font-display`/`--font-sans`/`--font-heading`; **Archivo Narrow** (700) → `--font-condensed`; **Fraunces** (400, normal + italic) → `--font-serif`; **Space Mono** (400) → `--font-mono`. `display: "swap"`. |
+| Fonts | Four families via `next/font/google` (replace Inter + `--font-geist-mono`; no `@import` of Google CSS): **Archivo** (400, 900) → `--font-display`/`--font-sans`/`--font-heading`; **Archivo Narrow** (400) → `--font-condensed`; **Fraunces** (400, normal + italic) → `--font-serif`; **Space Mono** (400) → `--font-mono`. `display: "swap"`. |
 | 3D | `three@0.180` + `@types/three` (not yet installed). Loaded lazily (`next/dynamic`, `ssr: false`) on `/sessions` crate view only. |
 | Charts | Recharts via the existing shadcn `chart.tsx` (`ChartContainer`) for the staff-card radar. Everything else on `/analytics` is plain CSS/SVG. |
 | Theme mechanism | Keep `next-themes` with `attribute="class"`; the existing `.dark` class IS the **Shop (night)** variant. `:root` is the day variant. `defaultTheme="system"` is retained. |
@@ -152,17 +152,17 @@ Exactly 4 sizes and 2 weights across UI text.
 | Role | Size | Weight | Line Height | Family / treatment |
 |------|------|--------|-------------|--------------------|
 | Body | 16px | 400 | 1.5 | Archivo (UI text, running-order titles, form text). Editorial body (themes, liner notes, notes, artist names, prompts) is **Fraunces** 400, italic except liner-notes paragraphs |
-| Label | 12px | 400 / 900 / 700 (see below) | 1.4 | Archivo 900 for chips, buttons-in-rows and tags; **Archivo Narrow** (700, +2px letter-spacing, uppercase) for spaced-out labels; **Space Mono** (400) for catalogue numbers, dates, durations, positions (A1–D4), `.cat` lines, radar axis labels |
+| Label | 12px | 400 / 900 (by treatment) | 1.4 | Archivo 900 for chips, buttons-in-rows and tags; **Archivo Narrow** (400, +2px letter-spacing, uppercase) for spaced-out labels; **Space Mono** (400) for catalogue numbers, dates, durations, positions (A1–D4), `.cat` lines, radar axis labels |
 | Heading | 28px | 900 | 1.2 | Archivo, uppercase, `letter-spacing: -0.02em`. Section titles, now-playing title, big stat numbers (overlap %, trivia numbers), staff-card name line |
 | Display | `clamp(32px, 5cqi, 64px)` | 900 | 1.0 | Archivo, uppercase, `letter-spacing: -0.03em`. Masthead title and the "STAFF PICKS" shop sign. One fluid token = one size |
 
 Primary CTA text ("Put it on the deck", "Sign in") is **Body 16px at 900**, not Label.
 
-Weights: **400** (regular) and **900** (heavy). Role map: Archivo/Fraunces body = 400; Archivo display/heading/chips/buttons = 900; Space Mono = 400.
+Weights: **400** (regular) and **900** (heavy). Role map: Archivo/Fraunces body = 400; Archivo display/heading/chips/buttons = 900; Archivo Narrow labels = 400; Space Mono = 400.
 
 Exceptions / Deviations (flagged, intentional):
-- **Archivo Narrow only ships up to 700.** Narrow labels render at 700, the heaviest cut of that family, standing in for the "heavy" weight. This is the only third numeric weight in the UI.
-- Sketch weights 700 and 800 on Archivo (chips, buttons, tags, round headers) are normalised to **900**. Sketch sizes 10, 11, 13, 15, 17, 18px normalise to 12 (labels) or 16 (body/editorial). Notes that were 18px become 16px.
+- **Archivo Narrow ships only wght 400–700 (verified against the `next/font/google` metadata for the installed Next: no 800/900).** Narrow labels therefore render at **400**, keeping the locked family and job (small spaced-out labels: `WARWICK MASSIVE TUNAGE`, `LINER NOTES`, `STAFF PICK · …`) inside the 2-weight system. The sketch's 700 for Narrow is normalised to 400, like the other sketch weight normalisations below. At 12px with +2px tracking and uppercase, the regular cut keeps the labels legible and clearly secondary to Archivo 900. No third weight exists anywhere in the UI.
+- Sketch weights 700 and 800 on Archivo (chips, buttons, tags, round headers) are normalised to **900**; sketch weight 700 on Archivo Narrow is normalised to **400**. Sketch sizes 10, 11, 13, 15, 17, 18px normalise to 12 (labels) or 16 (body/editorial). Notes that were 18px become 16px.
 - Text drawn inside artwork is exempt from the scale because it is scaled with the artwork: sleeve canvas type (fitted by `measureText`, Archivo 900), deck SVG labels, radar axis labels (Space Mono, viewBox-scaled; render at least 10px at the 328px-wide minimum, drop to the first word of each family name on phones).
 - `tabular-nums` on all Mono figures and durations.
 
@@ -284,7 +284,7 @@ Copy hygiene for the checker: all CTAs are verb + noun; no "Submit", "OK", "Clic
 - **Lifecycle**: build the scene on mount, dispose geometries/textures on unmount, `setAnimationLoop`, repaint textures when fonts/artwork resolve. Public page remains prerenderable (the client crate is lazy).
 
 ### Sleeve (everywhere)
-Per `sleeves-and-artwork.md`: Canvas 2D at 512px from a 300-unit space; 4×4 mosaic of the session's Apple Music covers (160px art) in top-left 225×225, each tile with a 4px strip in the picker's colour; vertical title spine (x 225–300) in Archivo 900 fitted with `measureText`, reading bottom→top, ≤2 lines; footer band (brand in Narrow, `WMT nnn` in Mono, rule, 24px pick-order squares, date right-aligned). Tile fallbacks: YouTube-only → `▶ YT` tile in picker colour; missing art → picker colour + position label; <16 tracks → year-accent 25% empty tiles (+ `{n} TRACKS` stamp). Wait for `document.fonts.load` of `900 100px Archivo`, `700 10px "Archivo Narrow"`, `400 10px "Space Mono"` before first paint. Sleeve frame: 2px ink border, `--shadow-chip` in grids; hover `translateY(-3px) rotate(-1.5deg)` (disabled under reduced motion). Sleeve title = `sessions.sleeve_title`; if null, fall back to `theme` truncated to 40 chars at a word boundary. Alt text on `<canvas>`/exported `<img>`: `Sleeve for WMT {nnn}: {sleeve title}`.
+Per `sleeves-and-artwork.md`: Canvas 2D at 512px from a 300-unit space; 4×4 mosaic of the session's Apple Music covers (160px art) in top-left 225×225, each tile with a 4px strip in the picker's colour; vertical title spine (x 225–300) in Archivo 900 fitted with `measureText`, reading bottom→top, ≤2 lines; footer band (brand in Narrow, `WMT nnn` in Mono, rule, 24px pick-order squares, date right-aligned). Tile fallbacks: YouTube-only → `▶ YT` tile in picker colour; missing art → picker colour + position label; <16 tracks → year-accent 25% empty tiles (+ `{n} TRACKS` stamp). Wait for `document.fonts.load` of `900 100px Archivo`, `400 10px "Archivo Narrow"`, `400 10px "Space Mono"` before first paint. Sleeve frame: 2px ink border, `--shadow-chip` in grids; hover `translateY(-3px) rotate(-1.5deg)` (disabled under reduced motion). Sleeve title = `sessions.sleeve_title`; if null, fall back to `theme` truncated to 40 chars at a word boundary. Alt text on `<canvas>`/exported `<img>`: `Sleeve for WMT {nnn}: {sleeve title}`.
 Undated session: inherits the year (and colour) of the nearest earlier dated session; footer date reads `TBD`.
 Year colours beyond 2026: cycle the six-entry table in order (2027 = 2021's colours, …). Flagged as a default.
 
