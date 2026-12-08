@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
 status: executing
-stopped_at: Completed 05-12-PLAN.md
-last_updated: "2026-12-08T17:39:47.179Z"
+stopped_at: Completed 05-13-PLAN.md
+last_updated: "2026-12-08T17:44:46.906Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 05 execution started
-state_head: 7927e2fb0dae8032c4943d8c7386c4d222eefa7b
+state_head: 1c86a6b5700cb51a800c0eb599863048f6f34eae
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 31
-  completed_plans: 29
+  completed_plans: 30
 milestone_name: milestone
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 ## Current Position
 
 Phase: 05 (Record-shop redesign) — EXECUTING
-Plan: 13 of 14
+Plan: 14 of 14
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 05 execution started
 
@@ -88,6 +88,7 @@ Progress: [██████████] 100%
 | Phase 05 P10 | 30 min | 2 tasks | 11 files |
 | Phase 05 P11 | 12 min | 2 tasks | 8 files |
 | Phase 05 P12 | 40 min | 2 tasks | 8 files |
+| Phase 05 P13 | 25 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -156,6 +157,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-11: a cancelled ritual does not mark the session opened; markOpened runs when navigation starts (FlightOverlay onNavigate / Gatefold onContinue); Gatefold holds no timers, the give-up timer lives in CrateView
 - [Phase 05]: 05-11: a would-be ritual degrades to snappy without a projected sleeve rect or liner data
 - [Phase 05]: 05-12: staff-card shape row stacks in the 2-column desktop grid so 10px radar labels fit; radar scale = family share / shared max across all four people
+- [Phase 05]: D-18 applied: pair overlap = 0.4 genre + 0.3 era + 0.3 artist cosine; wildcard maths unchanged
+- [Phase 05]: HeadToHead selection is client-only, validated against known initials and the server-built pair list (T-05-31)
 
 ### Pending Todos
 
@@ -184,6 +187,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T17:39:47.040Z
-Stopped at: Completed 05-12-PLAN.md
+Last session: 2026-12-08T17:44:46.761Z
+Stopped at: Completed 05-13-PLAN.md
 Resume file: None
