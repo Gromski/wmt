@@ -250,3 +250,69 @@ html:not(.dark) body {
     transition: none !important;
   }
 }
+
+/* Crate-to-deck transition (05-10). The disc carries
+   <ViewTransition name="disc-{n}" share="disc-fly"> in the crate overlay and on
+   the deck's platter; the browser morphs one onto the other and the pair is the
+   flight. --disc-fly-ms is set by the overlay per mode (700ms ritual, x0.6
+   snappy). The arc rides the image pair: -46px lift and x1.05 at 55%, turning
+   150deg on the way and a full turn at the end. Every keyframe lists the same
+   transform functions in the same order, so the rotation interpolates linearly
+   instead of taking the short way round. */
+::view-transition-group(.disc-fly) {
+  animation-duration: var(--disc-fly-ms, 700ms);
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
+  z-index: 200;
+}
+::view-transition-image-pair(.disc-fly) {
+  animation-name: disc-arc;
+  animation-duration: inherit;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
+  animation-fill-mode: both;
+}
+@keyframes disc-arc {
+  0% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  55% {
+    transform: translateY(-46px) scale(1.05) rotate(150deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotate(360deg);
+  }
+}
+
+/* The sticky site header holds still: it is named in GlobalHeader so it is its
+   own layer, and neither side animates. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* Reduced motion: no morph, no cross-fade; the deck arrives seated. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the browser's own view-transition animation rules */
+    animation-duration: 0s !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the browser's own view-transition animation rules */
+    animation-delay: 0s !important;
+  }
+}
+
+/* The reduced-motion arrival: the deck fades in over 200ms (opacity only). */
+@keyframes deck-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.deck-fade-in {
+  animation: deck-fade-in 200ms ease-out both;
+}

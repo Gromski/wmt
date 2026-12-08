@@ -83,7 +83,7 @@ export function FlightDisc({
           containerType: "inline-size",
           aspectRatio: "1",
           background:
-            "linear-gradient(135deg, transparent 20%, rgba(255,255,255,.13) 36%, transparent 48%, transparent 70%, rgba(255,255,255,.07) 80%, transparent 90%), repeating-radial-gradient(circle closest-side, rgba(255,255,255,.05) 0 .4%, transparent .4% 1.3%), radial-gradient(circle closest-side, #161616 0 35%, #111 35% 100%)",
+            "linear-gradient(135deg, transparent 20%, rgba(255,255,255,.13) 36%, transparent 48%, transparent 70%, rgba(255,255,255,.07) 80%, transparent 90%), repeating-radial-gradient(circle closest-side, rgba(255,255,255,.035) 0 .5%, transparent .5% 2.6%), radial-gradient(circle closest-side, #161616 0 35%, #111 35% 100%)",
           boxShadow: "0 10px 28px rgba(0,0,0,.45)",
           ...style,
         }}

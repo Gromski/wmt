@@ -36,7 +36,10 @@ export function GlobalHeader() {
   }
 
   return (
-    <header className="@container sticky top-0 z-50 h-14 w-full border-b-2 border-foreground bg-card">
+    <header
+      className="@container sticky top-0 z-50 h-14 w-full border-b-2 border-foreground bg-card"
+      style={{ viewTransitionName: "site-header" }}
+    >
       <div className="mx-auto flex h-full max-w-[1080px] items-center justify-between gap-2 px-4 @min-[641px]:px-6">
         <Link
           href="/sessions"

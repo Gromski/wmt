@@ -24,6 +24,7 @@ import {
   SRGBColorSpace,
   type Texture,
   Vector2,
+  Vector3,
   WebGLRenderer,
 } from "three";
 
@@ -44,6 +45,14 @@ export type CrateSceneState = {
   pulled: boolean;
 };
 
+/** A rectangle in client (viewport) pixels. */
+export type ScreenRect = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
 export type CrateSceneHandle = {
   /** Flick the active crate: +1 goes deeper (older), -1 comes back. */
   next(dir: 1 | -1): void;
@@ -57,6 +66,14 @@ export type CrateSceneHandle = {
   pull(): void;
   /** Lower a pulled-up record back into the crate. */
   putBack(): void;
+  /**
+   * Where a record's front face is on screen right now (client pixels), for the
+   * 3D-to-DOM hand-off of the crate-to-deck transition. Null when the record is
+   * unknown or the scene is gone.
+   */
+  sleeveRect(sessionNumber: number): ScreenRect | null;
+  /** Hide or show a record's mesh (the DOM sleeve stands in for it in flight). */
+  setRecordHidden(sessionNumber: number, hidden: boolean): void;
   /** Idempotent: safe to call twice (StrictMode) and after a failed start. */
   dispose(): void;
 };
@@ -71,6 +88,8 @@ export type CrateSceneOptions = {
   onFail: (reason: "webgl" | "context") => void;
   /** Called once, after the first frame has rendered. */
   onReady?: () => void;
+  /** Enter on a record that is already pulled up: open it on the deck. */
+  onOpen?: (sessionNumber: number) => void;
 };
 
 const GAP = 0.11;
@@ -85,6 +104,10 @@ const NOOP_HANDLE: CrateSceneHandle = {
   toLatest() {},
   pull() {},
   putBack() {},
+  sleeveRect() {
+    return null;
+  },
+  setRecordHidden() {},
   dispose() {},
 };
 
@@ -533,6 +556,17 @@ function buildScene(
     emit();
   }
 
+  /** The record mesh for a session, wherever it sits in the crates. */
+  function recordMesh(sessionNumber: number): Mesh | null {
+    for (let ci = 0; ci < cratesCount; ci++) {
+      const k = crates[ci].items.findIndex(
+        (i) => i.kind === "record" && i.sessionNumber === sessionNumber,
+      );
+      if (k !== -1) return states[ci].records[k];
+    }
+    return null;
+  }
+
   const handle: CrateSceneHandle = {
     next(dir) {
       const state = states[active];
@@ -579,6 +613,38 @@ function buildScene(
       if (disposed || !pulled) return;
       pulled = false;
       emit();
+    },
+    sleeveRect(sessionNumber) {
+      const mesh = disposed ? null : recordMesh(sessionNumber);
+      if (!mesh) return null;
+      // Port of sketch 006 sleeveRect(): project the four front-face corners
+      // (the face sits 0.0175 in front of the mesh centre) into canvas client
+      // coordinates and take their bounds.
+      mesh.updateWorldMatrix(true, false);
+      const box = canvas.getBoundingClientRect();
+      let minX = Number.POSITIVE_INFINITY;
+      let minY = Number.POSITIVE_INFINITY;
+      let maxX = Number.NEGATIVE_INFINITY;
+      let maxY = Number.NEGATIVE_INFINITY;
+      for (const [x, y] of [
+        [-1.1, -1.1],
+        [1.1, -1.1],
+        [1.1, 1.1],
+        [-1.1, 1.1],
+      ]) {
+        const p = mesh.localToWorld(new Vector3(x, y, 0.0175)).project(camera);
+        const px = box.left + ((p.x + 1) / 2) * box.width;
+        const py = box.top + ((1 - p.y) / 2) * box.height;
+        minX = Math.min(minX, px);
+        maxX = Math.max(maxX, px);
+        minY = Math.min(minY, py);
+        maxY = Math.max(maxY, py);
+      }
+      return { left: minX, top: minY, width: maxX - minX, height: maxY - minY };
+    },
+    setRecordHidden(sessionNumber, hidden) {
+      const mesh = disposed ? null : recordMesh(sessionNumber);
+      if (mesh) mesh.visible = !hidden;
     },
     dispose() {
       if (disposed) return;
@@ -633,7 +699,8 @@ function buildScene(
         break;
       case "Enter":
         e.preventDefault();
-        activate();
+        if (pulled && opts.onOpen) openPulled();
+        else activate();
         break;
       case "Escape":
         if (pulled) {
@@ -651,6 +718,13 @@ function buildScene(
     const item = crates[active].items[state.target];
     if (item?.kind === "divider") handle.next(1);
     else handle.pull();
+  }
+
+  /** Enter on a record that is already pulled up opens it on the deck. */
+  function openPulled() {
+    const state = states[active];
+    const item = state ? crates[active].items[state.target] : undefined;
+    if (item?.kind === "record") opts.onOpen?.(item.sessionNumber);
   }
 
   const raycaster = new Raycaster();

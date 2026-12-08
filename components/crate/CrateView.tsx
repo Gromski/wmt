@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   CrateChrome,
   type CrateSessionInfo,
@@ -99,6 +106,7 @@ export function CrateView({
     session: SleeveSession;
     mode: ArrivalMode;
     fromRect: FlightRect;
+    sleeveRect?: FlightRect;
   } | null>(null);
 
   const openRecord = useCallback(
@@ -107,25 +115,60 @@ export function CrateView({
       const session = model.sleeves.get(sessionNumber);
       const container = containerRef.current;
       if (!session || !container) return;
-      // The tracklist's first cover is where the disc starts (05-10 task 2
-      // replaces this with the projected 3D sleeve).
+      // Read the preference here, in the handler (SSR has no matchMedia).
+      let reduced = false;
+      try {
+        reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      } catch {
+        reduced = false;
+      }
+      // The projected 3D sleeve is where the disc comes out of; the tracklist's
+      // first cover is the fallback start if the projection is unavailable.
+      const sleeveRect =
+        handleRef.current?.sleeveRect(sessionNumber) ?? undefined;
       const cover = container.querySelector("aside ol li > :nth-child(2)");
-      const rect = cover?.getBoundingClientRect();
-      if (!rect) return;
-      setArrival({ sessionNumber, mode: "snappy" });
+      const coverRect = cover?.getBoundingClientRect();
+      const fromRect = sleeveRect ?? coverRect;
+      if (!fromRect) return;
+      const mode: ArrivalMode = reduced ? "reduced" : "snappy";
+      setArrival({ sessionNumber, mode });
       setFlight({
         session,
-        mode: "snappy",
+        mode,
         fromRect: {
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height,
+          left: fromRect.left,
+          top: fromRect.top,
+          width: fromRect.width,
+          height: fromRect.height,
+        },
+        sleeveRect: sleeveRect && {
+          left: sleeveRect.left,
+          top: sleeveRect.top,
+          width: sleeveRect.width,
+          height: sleeveRect.height,
         },
       });
     },
     [flight, model.sleeves],
   );
+
+  // Enter on the canvas reaches the scene, which asks for the latest handler.
+  const openRef = useRef(openRecord);
+  useEffect(() => {
+    openRef.current = openRecord;
+  }, [openRecord]);
+
+  // Hide the 3D mesh in the same commit that mounts the DOM sleeve over it, so
+  // there is never a frame showing neither. A cancelled or abandoned flight
+  // brings the record back.
+  const flightNumber = flight?.session.sessionNumber ?? null;
+  const hiddenWith = flight?.mode === "reduced" ? null : flightNumber;
+  useLayoutEffect(() => {
+    if (hiddenWith === null) return;
+    const handle = handleRef.current;
+    handle?.setRecordHidden(hiddenWith, true);
+    return () => handle?.setRecordHidden(hiddenWith, false);
+  }, [hiddenWith]);
 
   const abandonFlight = useCallback(() => {
     clearArrival();
@@ -160,6 +203,7 @@ export function CrateView({
           crates: model.crates,
           sessions: model.sleeves,
           reducedMotion,
+          onOpen: (n) => openRef.current(n),
           onChange: (state) => {
             if (disposed) return;
             setSel(state);
@@ -236,6 +280,7 @@ export function CrateView({
           session={flight.session}
           fromRect={flight.fromRect}
           mode={flight.mode}
+          sleeveRect={flight.sleeveRect}
           onDone={abandonFlight}
         />
       )}
