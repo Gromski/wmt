@@ -159,7 +159,7 @@ export function ArchiveClient({
             className="h-10 w-full rounded-md border border-border bg-card py-2 pr-3 pl-9 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
         </div>
-        <div className="flex items-center gap-1 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-1 self-start sm:self-auto">
           {VIEW_OPTIONS.map((option) => {
             const Icon = option.icon;
             const active = view === option.value;

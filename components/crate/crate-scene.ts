@@ -519,7 +519,8 @@ function buildScene(
       materials.clear();
       textures.clear();
       renderer.dispose();
-      renderer.forceContextLoss();
+      // A context that is already lost cannot be lost again.
+      if (!failed) renderer.forceContextLoss();
     },
   };
 
