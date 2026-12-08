@@ -57,6 +57,7 @@ export function FlightOverlay({
   mode,
   sleeveRect,
   onDone,
+  onNavigate,
 }: {
   session: SleeveSession;
   /** Fallback disc start (its width is the diameter) when there is no sleeveRect. */
@@ -66,6 +67,8 @@ export function FlightOverlay({
   sleeveRect?: FlightRect;
   /** Called only when navigation was abandoned; a normal run unmounts with the crate. */
   onDone: () => void;
+  /** The navigation to the deck has started (the session counts as opened). */
+  onNavigate?: () => void;
 }) {
   const router = useRouter();
   const scrimRef = useRef<HTMLDivElement>(null);
@@ -74,9 +77,11 @@ export function FlightOverlay({
   const startedRef = useRef(false);
   const aliveRef = useRef(false);
   const onDoneRef = useRef(onDone);
+  const onNavigateRef = useRef(onNavigate);
   useEffect(() => {
     onDoneRef.current = onDone;
-  }, [onDone]);
+    onNavigateRef.current = onNavigate;
+  }, [onDone, onNavigate]);
 
   const useSleeve = mode !== "reduced" && sleeveRect !== undefined;
   // Disc geometry: tucked centred behind the sleeve, or at the fallback rect.
@@ -128,6 +133,7 @@ export function FlightOverlay({
         startTransition(() => {
           router.push(`/sessions/${session.sessionNumber}`);
         });
+        onNavigateRef.current?.();
       };
       const fade = (ms: number) =>
         scrim?.animate([{ opacity: 0 }, { opacity: 1 }], {

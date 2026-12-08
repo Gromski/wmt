@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ContributorChip } from "@/components/ContributorChip";
 import { SleeveCanvas } from "@/components/sleeve/SleeveCanvas";
 import { formatDuration } from "@/lib/duration";
+import type { LinerLine } from "@/lib/release";
 import type { SleeveSession } from "@/lib/sleeve-layout";
 
 export interface SessionCardContributor {
@@ -19,6 +20,17 @@ export interface SessionCardPayload {
   totalDurationMs: number;
   hasUnknownLength: boolean;
   sleeve: SleeveSession;
+  /** What the first-open gatefold prints inside the sleeve (the deck's liner notes). */
+  liner: SessionLiner;
+}
+
+/** The props LinerNotes needs besides the catalogue number. */
+export interface SessionLiner {
+  description: string | null;
+  lines: LinerLine[];
+  dateLong: string | null;
+  /** The year colour that stays legible on paper. */
+  yearText: string;
 }
 
 // lengthLabel — pre-summed total -> formatted label with the "at least" "+"

@@ -14,7 +14,10 @@ import {
   type CrateSessionInfo,
 } from "@/components/crate/CrateChrome";
 import { TracklistPanel } from "@/components/crate/TracklistPanel";
-import type { SessionCardPayload } from "@/components/SessionCard";
+import type {
+  SessionCardPayload,
+  SessionLiner,
+} from "@/components/SessionCard";
 import {
   type ArrivalMode,
   clearArrival,
@@ -24,10 +27,15 @@ import {
   FlightOverlay,
   type FlightRect,
 } from "@/components/transition/FlightOverlay";
+import { Gatefold } from "@/components/transition/Gatefold";
 import { ARTWORK_SIZES, artworkUrl } from "@/lib/artwork";
 import { groupIntoCrates, latestPosition } from "@/lib/crates";
 import type { SleeveSession } from "@/lib/sleeve-layout";
+import { chooseMode, markOpened, readOpened } from "@/lib/transition-mode";
 import type { CrateSceneHandle, CrateSceneState } from "./crate-scene";
+
+/** Longest a started navigation may leave the crate on screen before it is handed back. */
+const ABANDON_MS = 6000;
 
 /**
  * The 3D crate dig. three.js lives in ./crate-scene and is reached only through
@@ -68,7 +76,10 @@ export function CrateView({
         { sleeve: s.sleeve, date: s.date },
       ]),
     );
-    return { crates, sleeves, infos };
+    const liners = new Map<number, SessionLiner>(
+      sessions.map((s) => [s.sessionNumber, s.liner]),
+    );
+    return { crates, sleeves, infos, liners };
   }, [sessions]);
 
   const [sel, setSel] = useState<CrateSceneState>(() => ({
@@ -107,7 +118,13 @@ export function CrateView({
     mode: ArrivalMode;
     fromRect: FlightRect;
     sleeveRect?: FlightRect;
+    liner?: SessionLiner;
   } | null>(null);
+
+  // Give up on a navigation that never changes the route (the overlays unmount
+  // with the crate, so a normal run clears this on unmount).
+  const abandonTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(abandonTimer.current), []);
 
   const openRecord = useCallback(
     (sessionNumber: number) => {
@@ -115,12 +132,21 @@ export function CrateView({
       const session = model.sleeves.get(sessionNumber);
       const container = containerRef.current;
       if (!session || !container) return;
-      // Read the preference here, in the handler (SSR has no matchMedia).
-      let reduced = false;
+      // Browser state is read here, in the handler, never during render (SSR has
+      // no matchMedia and storage may be absent, full or hostile).
+      let reducedMotion = false;
       try {
-        reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        reducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
       } catch {
-        reduced = false;
+        reducedMotion = false;
+      }
+      let storage: Storage | null = null;
+      try {
+        storage = window.localStorage;
+      } catch {
+        storage = null;
       }
       // The projected 3D sleeve is where the disc comes out of; the tracklist's
       // first cover is the fallback start if the projection is unavailable.
@@ -130,11 +156,22 @@ export function CrateView({
       const coverRect = cover?.getBoundingClientRect();
       const fromRect = sleeveRect ?? coverRect;
       if (!fromRect) return;
-      const mode: ArrivalMode = reduced ? "reduced" : "snappy";
-      setArrival({ sessionNumber, mode });
+      const liner = model.liners.get(sessionNumber);
+      let mode: ArrivalMode = chooseMode({
+        reducedMotion,
+        opened: readOpened(storage).has(sessionNumber),
+        fitsRitual: window.innerWidth >= 360,
+      });
+      // The gatefold grows out of the projected sleeve; without one, or without
+      // its liner notes, the snappy flight is the safe path.
+      if (mode === "ritual" && !(sleeveRect && liner)) mode = "snappy";
+      // The gatefold sets its own arrival when the visitor continues, so a
+      // cancelled ritual leaves nothing behind.
+      if (mode !== "ritual") setArrival({ sessionNumber, mode });
       setFlight({
         session,
         mode,
+        liner,
         fromRect: {
           left: fromRect.left,
           top: fromRect.top,
@@ -149,7 +186,7 @@ export function CrateView({
         },
       });
     },
-    [flight, model.sleeves],
+    [flight, model.sleeves, model.liners],
   );
 
   // Enter on the canvas reaches the scene, which asks for the latest handler.
@@ -173,6 +210,30 @@ export function CrateView({
   const abandonFlight = useCallback(() => {
     clearArrival();
     setFlight(null);
+  }, []);
+
+  // The navigation to the deck has started: the session now counts as opened,
+  // and a route that never changes hands the crate back after a while.
+  const navigationStarted = useCallback(
+    (sessionNumber: number) => {
+      try {
+        markOpened(window.localStorage, sessionNumber);
+      } catch {
+        // storage unavailable: the ritual just plays again next time
+      }
+      window.clearTimeout(abandonTimer.current);
+      abandonTimer.current = window.setTimeout(abandonFlight, ABANDON_MS);
+    },
+    [abandonFlight],
+  );
+
+  // Esc in the gatefold: the sleeve is back in the crate. Unhide the record
+  // (the layout effect cleanup), keep it pulled up and hand focus back to the
+  // crate. A cancelled ritual does not count as opened.
+  const cancelRitual = useCallback(() => {
+    clearArrival();
+    setFlight(null);
+    canvasRef.current?.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {
@@ -275,15 +336,25 @@ export function CrateView({
         onOpen={openRecord}
         onPutBack={() => handleRef.current?.putBack()}
       />
-      {flight && (
-        <FlightOverlay
-          session={flight.session}
-          fromRect={flight.fromRect}
-          mode={flight.mode}
-          sleeveRect={flight.sleeveRect}
-          onDone={abandonFlight}
-        />
-      )}
+      {flight &&
+        (flight.mode === "ritual" && flight.liner ? (
+          <Gatefold
+            session={flight.session}
+            liner={flight.liner}
+            fromRect={flight.fromRect}
+            onCancel={cancelRitual}
+            onContinue={() => navigationStarted(flight.session.sessionNumber)}
+          />
+        ) : (
+          <FlightOverlay
+            session={flight.session}
+            fromRect={flight.fromRect}
+            mode={flight.mode}
+            sleeveRect={flight.sleeveRect}
+            onDone={abandonFlight}
+            onNavigate={() => navigationStarted(flight.session.sessionNumber)}
+          />
+        ))}
     </div>
   );
 }

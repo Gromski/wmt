@@ -6,10 +6,13 @@ import { Masthead } from "@/components/Masthead";
 import type { SessionCardPayload } from "@/components/SessionCard";
 import { ShelfView } from "@/components/shelf/ShelfView";
 import * as schema from "@/db/schema";
+import { longDate } from "@/lib/crate-labels";
 import { db } from "@/lib/db";
 import { sumDurations } from "@/lib/duration";
+import { linerNoteLines } from "@/lib/release";
 import { buildSleeveSession, type SleeveInput } from "@/lib/sleeve-layout";
 import { buildStrapline } from "@/lib/strapline";
+import { yearTextColor } from "@/lib/year-colors";
 
 // Public RSC — no auth gate (D-01). Loads all sessions plus a per-session
 // contributor chip list (two-query merge per PATTERNS.md to avoid a large
@@ -20,6 +23,7 @@ export default async function SessionsPage() {
       sessionNumber: schema.sessions.sessionNumber,
       theme: schema.sessions.theme,
       date: schema.sessions.date,
+      description: schema.sessions.description,
     })
     .from(schema.sessions)
     .orderBy(desc(schema.sessions.sessionNumber));
@@ -57,6 +61,17 @@ export default async function SessionsPage() {
   const artistsBySession = new Map<number, Set<string>>();
   const durationsBySession = new Map<number, (number | null)[]>();
   const sleeveTracksBySession = new Map<number, SleeveInput["tracks"]>();
+  // Per-track facts for the gatefold's liner notes, sorted by position later.
+  const linerTracksBySession = new Map<
+    number,
+    {
+      position: number;
+      initials: string | null;
+      pickerName: string | null;
+      artistName: string;
+      durationMs: number | null;
+    }[]
+  >();
   for (const row of contributorRows) {
     if (row.initials && row.name) {
       const existing = contributorsBySession.get(row.sessionNumber) ?? [];
@@ -88,6 +103,16 @@ export default async function SessionsPage() {
       youtubeUrl: row.youtubeUrl,
     });
     sleeveTracksBySession.set(row.sessionNumber, sleeveTracks);
+
+    const linerTracks = linerTracksBySession.get(row.sessionNumber) ?? [];
+    linerTracks.push({
+      position: row.position,
+      initials: row.initials,
+      pickerName: row.name,
+      artistName: row.artistName ?? "",
+      durationMs: row.durationMs,
+    });
+    linerTracksBySession.set(row.sessionNumber, linerTracks);
   }
 
   const sessions: SessionCardPayload[] = sessionRows.map((r) => {
@@ -95,6 +120,22 @@ export default async function SessionsPage() {
       durationsBySession.get(r.sessionNumber) ?? [],
     );
     const date = r.date instanceof Date ? r.date.getTime() : r.date;
+    const sleeve = buildSleeveSession({
+      sessionNumber: r.sessionNumber,
+      theme: r.theme,
+      dateMs: date ?? null,
+      tracks: sleeveTracksBySession.get(r.sessionNumber) ?? [],
+    });
+    // Pickers in order of first appearance in the running order, as the deck does.
+    const linerTracks = (linerTracksBySession.get(r.sessionNumber) ?? []).sort(
+      (a, b) => a.position - b.position,
+    );
+    const pickOrder: string[] = [];
+    for (const t of linerTracks) {
+      if (t.initials && !pickOrder.includes(t.initials)) {
+        pickOrder.push(t.initials);
+      }
+    }
     return {
       sessionNumber: r.sessionNumber,
       theme: r.theme,
@@ -105,12 +146,13 @@ export default async function SessionsPage() {
       artistNames: Array.from(artistsBySession.get(r.sessionNumber) ?? []),
       totalDurationMs: totalMs,
       hasUnknownLength: unknownCount > 0,
-      sleeve: buildSleeveSession({
-        sessionNumber: r.sessionNumber,
-        theme: r.theme,
-        dateMs: date ?? null,
-        tracks: sleeveTracksBySession.get(r.sessionNumber) ?? [],
-      }),
+      sleeve,
+      liner: {
+        description: r.description,
+        lines: linerNoteLines(linerTracks, pickOrder),
+        dateLong: longDate(date ?? null),
+        yearText: yearTextColor(sleeve.year),
+      },
     };
   });
 

@@ -316,3 +316,22 @@ html:not(.dark) body {
 .deck-fade-in {
   animation: deck-fade-in 200ms ease-out both;
 }
+
+/* The first-open gatefold (05-11). Its two faces carry the card shadow; while
+   the gatefold waits, hovering anywhere on it adds the 3px accent ring and a
+   pointer cursor. A tooltip inside the open gatefold must clear the overlay's
+   z-index (9000). */
+.gatefold-face {
+  box-shadow: var(--shadow-card);
+}
+.gatefold[data-waiting="true"] {
+  cursor: pointer;
+}
+.gatefold[data-waiting="true"]:hover .gatefold-face {
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 3px var(--shop-accent);
+}
+[data-slot="tooltip-content"] {
+  z-index: 9100;
+}
