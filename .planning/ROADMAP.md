@@ -198,7 +198,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
      - a card per person with a taste-shape radar against the dashed shop average;
      - shelf-divider head-to-heads and a wildcard bin, with stats unchanged from `lib/similarity.ts`;
      - a year shelf and a trivia sticker wall.
-**Plans:** 14/14 plans executed
+**Plans:** 19 plans (14 executed; 05-15..05-19 close the 05-VERIFICATION.md gaps)
 
 Plans:
 **Wave 1** *(05-01 and 05-02 are independent; 05-02's blocking probe gates only 05-02 and 05-03)*
@@ -236,5 +236,16 @@ Plans:
 
 **Wave 11** *(blocked on Wave 10)*
 - [x] 05-14-PLAN.md — Wall completion: year shelf, trivia wall, Show filter, retire old components (D-16)
+
+**Gap closure** *(from 05-VERIFICATION.md and 05-REVIEW.md; run with `/gsd-execute-phase 05 --gaps-only`)*
+
+**Wave 1** *(05-15, 05-16, 05-18 and 05-19 are independent)*
+- [ ] 05-15-PLAN.md — Deck: Listen link in the phone sticky bar (SC-4, CR-02), allow-listed deck artwork (WR-03), empty session → No such record (WR-06)
+- [ ] 05-16-PLAN.md — Keyboard focus outline restored on Button, Input, SelectTrigger and Toggle, plus a repo-wide guard test (CR-01)
+- [ ] 05-18-PLAN.md — Allow-listed artwork for every sleeve consumer (WR-03) and a leak-free crate scene build failure path (WR-02)
+- [ ] 05-19-PLAN.md — /api/import body guard (WR-07), apple-token no-store (IN-02), data-driven decade axis (WR-04), Info deferrals recorded
+
+**Wave 2** *(blocked on 05-15: shares DeckClient)*
+- [ ] 05-17-PLAN.md — Crate-to-deck lifecycle: id-bound abandon timer with fake-clock tests (WR-01, SC-5), shared timing table with tests, crate remount on a new session set (WR-05)
 
 **UI hint**: yes
