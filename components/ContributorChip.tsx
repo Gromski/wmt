@@ -1,4 +1,3 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Tooltip,
   TooltipContent,
@@ -7,9 +6,9 @@ import {
 import { CONTRIBUTOR_COLORS } from "@/lib/contributor-colors";
 
 /**
- * Presentational contributor identity chip — coloured Avatar with initials
- * and a full-name Tooltip. Relies on a parent TooltipProvider; does not
- * render its own provider.
+ * Presentational contributor identity chip — a square initials chip (--c fill,
+ * --on text, 1.5px ink border) with a full-name Tooltip. Relies on a parent
+ * TooltipProvider; does not render its own provider.
  */
 export function ContributorChip({
   initials,
@@ -25,20 +24,21 @@ export function ContributorChip({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Avatar
-          className="ring-0 after:hidden"
-          style={{ width: size, height: size, backgroundColor: color?.bg }}
+        <span
+          role="img"
+          aria-label={name}
+          className={`inline-flex shrink-0 items-center justify-center rounded-[2px] border-[1.5px] border-foreground px-1 font-black uppercase ${
+            color ? "" : "bg-muted text-foreground"
+          } ${size >= 24 ? "text-xs" : "text-[10px]"}`}
+          style={{
+            height: size,
+            minWidth: size,
+            backgroundColor: color?.bg,
+            color: color?.fg,
+          }}
         >
-          <AvatarFallback
-            style={{
-              backgroundColor: color?.bg,
-              color: color?.fg,
-              fontSize: size <= 20 ? "9px" : "11px",
-            }}
-          >
-            {initials}
-          </AvatarFallback>
-        </Avatar>
+          {initials}
+        </span>
       </TooltipTrigger>
       <TooltipContent>{name}</TooltipContent>
     </Tooltip>
