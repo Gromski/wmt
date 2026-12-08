@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
-status: executing
-stopped_at: Completed 05-13-PLAN.md
-last_updated: "2026-12-08T17:44:46.906Z"
+status: verifying
+stopped_at: Completed 05-14-PLAN.md
+last_updated: "2026-12-08T17:52:48.638Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 05 execution started
-state_head: 1c86a6b5700cb51a800c0eb599863048f6f34eae
+state_head: f834fd9f6f6add3b6cb50c1a164a729ab180118a
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 31
-  completed_plans: 30
+  completed_plans: 31
 milestone_name: milestone
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 Phase: 05 (Record-shop redesign) — EXECUTING
 Plan: 14 of 14
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-08 — Phase 05 execution started
 
 Progress: [██████████] 100%
@@ -89,6 +89,7 @@ Progress: [██████████] 100%
 | Phase 05 P11 | 12 min | 2 tasks | 8 files |
 | Phase 05 P12 | 40 min | 2 tasks | 8 files |
 | Phase 05 P13 | 25 min | 2 tasks | 5 files |
+| Phase 05 P14 | 30 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -159,6 +160,9 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-12: staff-card shape row stacks in the 2-column desktop grid so 10px radar labels fit; radar scale = family share / shared max across all four people
 - [Phase 05]: D-18 applied: pair overlap = 0.4 genre + 0.3 era + 0.3 artist cosine; wildcard maths unchanged
 - [Phase 05]: HeadToHead selection is client-only, validated against known initials and the server-built pair list (T-05-31)
+- [Phase 05]: Show filter lives in ?show= (five whitelisted values) mirrored onto html[data-show]; fixed CSS hides non-matching [data-person]/[data-pair] so /analytics stays static
+- [Phase 05]: Trivia repeats use lib/repeats repeatKey/buildRepeatIndex; stickers are emitted only when the data supports the fact
+- [Phase 05]: Year shelf trend rule: under 3 years change between first and last active year average = holding steady
 
 ### Pending Todos
 
@@ -187,6 +191,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T17:44:46.761Z
-Stopped at: Completed 05-13-PLAN.md
+Last session: 2026-12-08T17:52:48.495Z
+Stopped at: Completed 05-14-PLAN.md
 Resume file: None
