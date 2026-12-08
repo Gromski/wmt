@@ -1,8 +1,10 @@
 import Link from "next/link";
 
 import { ContributorChip } from "@/components/ContributorChip";
+import { SleeveCanvas } from "@/components/sleeve/SleeveCanvas";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDuration } from "@/lib/duration";
+import type { SleeveSession } from "@/lib/sleeve-layout";
 
 export interface SessionCardContributor {
   initials: string;
@@ -17,6 +19,7 @@ export interface SessionCardPayload {
   artistNames: string[];
   totalDurationMs: number;
   hasUnknownLength: boolean;
+  sleeve: SleeveSession;
 }
 
 // lengthLabel — pre-summed total -> formatted label with the "at least" "+"
@@ -43,7 +46,13 @@ export function SessionCard({ session }: { session: SessionCardPayload }) {
       className="group block rounded-xl focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <Card className="h-full border border-border ring-0 transition-colors group-hover:border-primary group-focus-visible:border-primary">
-        <CardContent className="flex flex-col gap-2 p-4">
+        <CardContent className="flex flex-col gap-3 p-4">
+          <SleeveCanvas
+            session={session.sleeve}
+            size="100%"
+            lazy
+            className="shadow-chip"
+          />
           <p className="text-sm text-muted-foreground">
             Session {session.sessionNumber}
           </p>

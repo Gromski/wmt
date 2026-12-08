@@ -6,6 +6,7 @@ import type { SessionCardPayload } from "@/components/SessionCard";
 import * as schema from "@/db/schema";
 import { db } from "@/lib/db";
 import { sumDurations } from "@/lib/duration";
+import { buildSleeveSession, type SleeveInput } from "@/lib/sleeve-layout";
 
 // Public RSC — no auth gate (D-01). Loads all sessions plus a per-session
 // contributor chip list (two-query merge per PATTERNS.md to avoid a large
@@ -26,7 +27,10 @@ export default async function SessionsPage() {
       position: schema.sessionTracks.position,
       initials: schema.contributors.initials,
       name: schema.contributors.name,
+      title: schema.tracks.title,
       artistName: schema.tracks.artistName,
+      artworkUrl: schema.tracks.artworkUrl,
+      youtubeUrl: schema.tracks.youtubeUrl,
       durationMs: schema.tracks.durationMs,
     })
     .from(schema.sessionTracks)
@@ -49,6 +53,7 @@ export default async function SessionsPage() {
   >();
   const artistsBySession = new Map<number, Set<string>>();
   const durationsBySession = new Map<number, (number | null)[]>();
+  const sleeveTracksBySession = new Map<number, SleeveInput["tracks"]>();
   for (const row of contributorRows) {
     if (row.initials && row.name) {
       const existing = contributorsBySession.get(row.sessionNumber) ?? [];
@@ -69,22 +74,40 @@ export default async function SessionsPage() {
     const durations = durationsBySession.get(row.sessionNumber) ?? [];
     durations.push(row.durationMs);
     durationsBySession.set(row.sessionNumber, durations);
+
+    const sleeveTracks = sleeveTracksBySession.get(row.sessionNumber) ?? [];
+    sleeveTracks.push({
+      position: row.position,
+      title: row.title ?? "",
+      artistName: row.artistName ?? "",
+      initials: row.initials,
+      artworkUrl: row.artworkUrl,
+      youtubeUrl: row.youtubeUrl,
+    });
+    sleeveTracksBySession.set(row.sessionNumber, sleeveTracks);
   }
 
   const sessions: SessionCardPayload[] = sessionRows.map((r) => {
     const { totalMs, unknownCount } = sumDurations(
       durationsBySession.get(r.sessionNumber) ?? [],
     );
+    const date = r.date instanceof Date ? r.date.getTime() : r.date;
     return {
       sessionNumber: r.sessionNumber,
       theme: r.theme,
-      date: r.date instanceof Date ? r.date.getTime() : r.date,
+      date,
       contributors: (contributorsBySession.get(r.sessionNumber) ?? [])
         .sort((a, b) => a.position - b.position)
         .map((c) => ({ initials: c.initials, name: c.name })),
       artistNames: Array.from(artistsBySession.get(r.sessionNumber) ?? []),
       totalDurationMs: totalMs,
       hasUnknownLength: unknownCount > 0,
+      sleeve: buildSleeveSession({
+        sessionNumber: r.sessionNumber,
+        theme: r.theme,
+        dateMs: date ?? null,
+        tracks: sleeveTracksBySession.get(r.sessionNumber) ?? [],
+      }),
     };
   });
 

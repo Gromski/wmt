@@ -167,6 +167,11 @@ export default async function SessionDetailPage({
         <div className="mt-6 flex flex-col gap-6 rounded-xl bg-card p-6 sm:flex-row sm:items-start">
           <div className="shrink-0">
             <SleeveCanvas session={sleeve} size={320} className="max-w-full" />
+            {tracks.every((t) => !t.artworkUrl) && (
+              <p className="mt-2 max-w-[320px] text-sm text-muted-foreground">
+                {"Cover art isn't available for this session yet."}
+              </p>
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm text-muted-foreground">
