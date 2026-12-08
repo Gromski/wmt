@@ -4,6 +4,7 @@ import { WildcardRanking } from "@/components/analytics/WildcardRanking";
 import { getAnalyticsData } from "@/lib/analytics";
 import { familyShares, sharedMax, shopAverage } from "@/lib/genre-families";
 import { buildOverlapMatrix, divergenceRanking } from "@/lib/similarity";
+import { buildStaffFacts } from "@/lib/staff-card";
 import { getWallRows } from "@/lib/wall-data";
 import { computeWrappedStats } from "@/lib/wrapped";
 
@@ -55,6 +56,37 @@ export default async function AnalyticsPage() {
   const average = shopAverage(sharesByPerson);
   const max = sharedMax(sharesByPerson);
 
+  // Staff-card facts, one per person; the wildcard rank is the person's
+  // position in divergenceRanking (1 = furthest from the group centroid).
+  const totalSessions = new Set(wallRows.map((r) => r.sessionNumber)).size;
+  const factsByPerson = contributors.map((c) => {
+    const stats = wrapped.find((w) => w.initials === c.initials);
+    return stats
+      ? buildStaffFacts({
+          initials: c.initials,
+          rows: wallRows.filter((r) => r.initials === c.initials),
+          wrapped: stats,
+          divergenceRank:
+            ranking.findIndex((r) => r.initials === c.initials) + 1,
+          allRows: wallRows,
+          totalSessions,
+        })
+      : null;
+  });
+
+  // Decade strip axis and scale are shared so the four strips are comparable.
+  const decadeStarts = wallRows
+    .map((r) => r.releaseYear)
+    .filter((y): y is number => y !== null)
+    .map((y) => Math.floor(y / 10) * 10);
+  const lastDecade = Math.max(2020, ...decadeStarts);
+  const decades: string[] = [];
+  for (let d = 1940; d <= lastDecade; d += 10) decades.push(String(d));
+  const decadeMax = Math.max(
+    0,
+    ...factsByPerson.flatMap((f) => Object.values(f?.decadeCounts ?? {})),
+  );
+
   const recommendations = data.attributedRows.length;
   const sessionCount = new Set(data.attributedRows.map((r) => r.sessionNumber))
     .size;
@@ -62,7 +94,7 @@ export default async function AnalyticsPage() {
     .map((r) => r.sessionDateMs)
     .filter((ms): ms is number => ms !== null);
   const sinceYear =
-    datedMs.length > 0 ? new Date(Math.min(...datedMs)).getFullYear() : null;
+    datedMs.length > 0 ? new Date(Math.min(...datedMs)).getUTCFullYear() : null;
   const staffWord =
     COUNT_WORDS[contributors.length] ?? String(contributors.length);
   const strapline = `${staffWord} staff, ${recommendations} recommendations, ${sessionCount} sessions${
@@ -80,21 +112,17 @@ export default async function AnalyticsPage() {
 
       <section className="mt-10 grid grid-cols-1 gap-[26px] @min-[980px]:grid-cols-2">
         {contributors.map((contributor, index) => {
-          const stats = wrapped.find(
-            (w) => w.initials === contributor.initials,
-          );
+          const facts = factsByPerson[index];
+          if (!facts) return null;
           return (
             <StaffCard
               key={contributor.initials}
-              initials={contributor.initials}
-              name={contributor.name}
+              facts={facts}
               shares={sharesByPerson[index]}
               average={average}
               max={max}
-              picks={stats?.headlineCounts.tracks ?? 0}
-              artists={stats?.headlineCounts.distinctArtists ?? 0}
-              oldest={stats?.eraRange.oldest ?? null}
-              newest={stats?.eraRange.newest ?? null}
+              decades={decades}
+              decadeMax={decadeMax}
             />
           );
         })}

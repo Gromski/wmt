@@ -69,7 +69,8 @@ export function TasteRadar({
   // Plot radius in px so the .33/.66/1 grid rings can be drawn explicitly
   // (PolarGrid takes ring radii in px). Margins are 12px a side.
   const plotRadius = Math.max(0, (Math.min(width, RADAR_HEIGHT) - 24) / 2);
-  const outerRadius = plotRadius * 0.68;
+  // Leave ~72px each side for the Space Mono axis labels ("Electronic").
+  const outerRadius = Math.max(24, Math.min(plotRadius * 0.8, width / 2 - 72));
   const hasData = max > 0;
   if (!hasData) {
     return (
@@ -89,7 +90,7 @@ export function TasteRadar({
 
   const data = FAMILIES.map((family) => ({
     family,
-    label: compact ? family.split(/[\s&-]/)[0] : family,
+    label: compact ? family.split(" ")[0] : family,
     person: shares[family] / max,
     average: average[family] / max,
   }));
