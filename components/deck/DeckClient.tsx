@@ -10,10 +10,12 @@ import {
 } from "react";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { armDegrees, positionLine } from "@/lib/release";
+import { armDegrees, linerNoteLines, positionLine } from "@/lib/release";
 import { catalogueNumber } from "@/lib/sleeve-title";
 import type { YearColors } from "@/lib/year-colors";
 import { Deck } from "./Deck";
+import { LinerNotes } from "./LinerNotes";
+import { MobileBar } from "./MobileBar";
 import { NowPlaying } from "./NowPlaying";
 import { RunningOrder } from "./RunningOrder";
 
@@ -122,6 +124,20 @@ export function DeckClient({ session }: { session: DeckSession }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [n, toggleSpin]);
 
+  const goPrevious = useCallback(() => setIndex((i) => Math.max(0, i - 1)), []);
+  const goNext = useCallback(
+    () => setIndex((i) => Math.min(n - 1, i + 1)),
+    [n],
+  );
+
+  // Pickers in order of first appearance, for the liner notes.
+  const pickOrder: string[] = [];
+  for (const t of tracks) {
+    if (t.initials && !pickOrder.includes(t.initials)) {
+      pickOrder.push(t.initials);
+    }
+  }
+
   const track = tracks[index] ?? tracks[0];
   const armDeg = spinning || index > 0 ? armDegrees(index, n) : 0;
   const youtubeOnly = !track.artworkUrl && Boolean(track.youtubeUrl);
@@ -154,7 +170,7 @@ export function DeckClient({ session }: { session: DeckSession }) {
         aria-label="Previous pick"
         className={CTRL}
         disabled={index === 0}
-        onClick={() => setIndex((i) => Math.max(0, i - 1))}
+        onClick={goPrevious}
       >
         {"\u23EE"}
       </button>
@@ -182,7 +198,7 @@ export function DeckClient({ session }: { session: DeckSession }) {
         aria-label="Next pick"
         className={CTRL}
         disabled={index >= n - 1}
-        onClick={() => setIndex((i) => Math.min(n - 1, i + 1))}
+        onClick={goNext}
       >
         {"\u23ED"}
       </button>
@@ -193,7 +209,7 @@ export function DeckClient({ session }: { session: DeckSession }) {
     <TooltipProvider>
       <div className="@container w-full">
         <div
-          className="tt-page mx-auto grid max-w-[1280px] gap-8 p-4 @min-[901px]:grid-cols-[minmax(380px,1.15fr)_minmax(300px,.85fr)] @min-[901px]:px-8 @min-[901px]:pt-6 @min-[901px]:pb-16"
+          className="tt-page mx-auto grid max-w-[1280px] gap-8 p-4 pb-16 @min-[901px]:grid-cols-[minmax(380px,1.15fr)_minmax(300px,.85fr)] @min-[901px]:px-8 @min-[901px]:pt-6 @min-[901px]:pb-16"
           style={{ "--year": session.yearText } as CSSProperties}
         >
           <div className="min-w-0">
@@ -239,8 +255,25 @@ export function DeckClient({ session }: { session: DeckSession }) {
               noArt={tracks.every((t) => !t.artworkUrl)}
               attributionPending={session.attributionPending}
             />
+            <LinerNotes
+              catalogue={session.catalogue}
+              description={session.description}
+              lines={linerNoteLines(tracks, pickOrder)}
+              dateLong={session.dateLong}
+              yearText={session.yearText}
+            />
           </div>
         </div>
+        <MobileBar
+          track={track}
+          progress={(index + 1) / n}
+          spinning={spinning}
+          canPrevious={index > 0}
+          canNext={index < n - 1}
+          onPrevious={goPrevious}
+          onToggleSpin={toggleSpin}
+          onNext={goNext}
+        />
       </div>
     </TooltipProvider>
   );

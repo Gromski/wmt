@@ -59,7 +59,7 @@ export function Deck({
       data-spinning={spinning ? "true" : "false"}
     >
       <svg
-        className="deck1210 block h-auto w-full [transform-origin:50%_100%] [transform:rotateX(12deg)] @max-[640px]:[transform:rotateX(6deg)]"
+        className="deck1210 block h-auto w-full [transform-origin:50%_100%] [transform:rotateX(12deg)] @max-[641px]:[transform:rotateX(6deg)]"
         style={{ filter: "drop-shadow(0 26px 26px rgba(40,30,10,.38))" }}
         viewBox="0 0 750 560"
         role="img"

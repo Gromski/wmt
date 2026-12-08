@@ -108,14 +108,14 @@ export function NowPlaying({
         )}
         <div
           aria-hidden="true"
-          className="mt-3 relative h-1 bg-border @max-[640px]:hidden"
+          className="mt-3 relative h-1 bg-border @max-[641px]:hidden"
         >
           <i
             className="absolute inset-y-0 left-0 bg-foreground"
             style={{ width: `${Math.round(progress * 100)}%` }}
           />
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-3 @max-[640px]:hidden">
+        <div className="mt-3 flex flex-wrap items-center gap-3 @max-[641px]:hidden">
           {controls}
           {listen && (
             <a
