@@ -1,11 +1,43 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import {
+  Archivo,
+  Archivo_Narrow,
+  Fraunces,
+  Space_Mono,
+} from "next/font/google";
 import { GlobalHeader } from "@/components/GlobalHeader";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+// D-10: exactly the 400 / 700 / 900 weights. Archivo and Archivo Narrow are
+// variable fonts, so the weight is a range / single value; Space Mono is a
+// static family and needs an explicit weight.
+const archivo = Archivo({
+  subsets: ["latin"],
+  weight: ["400", "900"],
+  variable: "--font-archivo",
+  display: "swap",
+});
+const archivoNarrow = Archivo_Narrow({
+  subsets: ["latin"],
+  weight: "700",
+  variable: "--font-archivo-narrow",
+  display: "swap",
+});
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
+const spaceMono = Space_Mono({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-space-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Warwick Massive Tunage",
@@ -18,10 +50,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${inter.variable} font-sans bg-background text-foreground antialiased`}
-      >
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${archivo.variable} ${archivoNarrow.variable} ${fraunces.variable} ${spaceMono.variable}`}
+    >
+      <body className="font-sans bg-background text-foreground antialiased">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
