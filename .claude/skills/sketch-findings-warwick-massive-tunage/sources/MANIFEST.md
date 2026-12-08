@@ -1,0 +1,29 @@
+# Sketch Manifest
+
+## Design Direction
+Bring the archive to life as a **record collection**: each session is a *release* with its own sleeve,
+and the archive is something you dig through. Warm, printed and tactile (record shop) with a dash of
+zine energy, rather than a generic dashboard. Collector-grade catalogue details (catalogue numbers,
+credits, tracklists) sit alongside sleeve-as-identity. 3D (three.js) is welcome only where it earns its
+place, judged side by side against flat options. Sleeves started generated from the group's own data; 003 adds real Apple Music album art inside the
+label-house frame.
+
+## Reference Points
+- Record label sleeves (house styles where the cover is the identity)
+- Discogs / Bandcamp (catalogue browsing, grids of covers, release metadata)
+
+## Shared Assets
+- `themes/default.css` — "Shop (day)": paper, ink, four contributor spot inks (MW vermilion, JG cobalt, JS chrome yellow, IT bottle green)
+- `themes/night.css` — "Shop (night)"
+- `themes/wmt-data.js` — real data from `data/archive.db` + hand-written sleeve titles
+- `themes/wmt-artwork.js` — album artwork URLs (iTunes Lookup, gb) keyed session-position
+- `themes/sleeves.js` — generative sleeve renderer (label / generative / zine)
+- `themes/toolbar.js` — theme, sleeve style, viewport, annotate
+
+## Sketches
+
+| # | Name | Design Question | Winner | Tags |
+|---|------|----------------|--------|------|
+| 001 | sleeve-identity | What does a session's sleeve look like? | A: Label house | identity, sleeve, typography, generative |
+| 002 | browse-sessions | How to browse 33 sessions; does 3D earn it? | B: 3D crate | browse, threejs, catalogue, search |
+| 003 | crate-dig | Three crates + year dividers; how real artwork sits on label-house sleeves | A: Mosaic | browse, threejs, crate, artwork, dividers |

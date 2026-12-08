@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 002 — Browsing 33 sessions · WMT</title>
+<link rel="stylesheet" href="../themes/default.css">
+<script src="../themes/wmt-data.js?v=4"></script>
+<script src="../themes/sleeves.js?v=4"></script>
+<script src="../themes/toolbar.js?v=4"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js" } }
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-display); padding-top: 52px; transition: background .2s, color .2s; }
+  #variant-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 8px 16px; display: flex; gap: 8px; align-items: center; font-family: system-ui; }
+  #variant-nav .sketch-name { font: 700 12px var(--font-mono); margin-right: 12px; color: var(--color-text-muted); }
+  .variant-tab { background: transparent; border: 1px solid var(--color-border); color: var(--color-text); border-radius: 999px; padding: 6px 14px; font: 600 13px system-ui; cursor: pointer; transition: all .15s ease; }
+  .variant-tab:hover { border-color: var(--color-text); }
+  .variant-tab.active { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
+  .variant { display: none; }
+  .variant.active { display: block; }
+  #viewport { transition: max-width .2s ease; }
+
+  /* Shared header */
+  .masthead { padding: 26px 32px 14px; display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid var(--color-text); margin: 0 32px; padding-left: 0; padding-right: 0; }
+  .masthead h1 { margin: 0; font: 900 clamp(30px, 5vw, 56px)/0.9 var(--font-display); letter-spacing: -1.5px; text-transform: uppercase; }
+  .masthead .sub { font: italic 15px var(--font-serif); color: var(--color-text-muted); margin-top: 6px; }
+  .masthead .count { font: 12px var(--font-mono); color: var(--color-text-muted); text-align: right; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 32px; }
+  .search { flex: 1 1 260px; max-width: 420px; padding: 9px 12px; border: 1.5px solid var(--color-text); background: var(--color-surface); color: var(--color-text); font: 14px var(--font-display); border-radius: 0; }
+  .search:focus { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+  .chip { border: 1.5px solid var(--color-text); background: transparent; color: var(--color-text); padding: 6px 10px; font: 700 12px var(--font-display); cursor: pointer; transition: all .15s; }
+  .chip:hover { background: var(--color-surface-2); }
+  .chip.on { background: var(--color-text); color: var(--color-bg); }
+  .chip .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .hint { font: 12px var(--font-mono); color: var(--color-text-muted); padding: 0 32px 8px; min-height: 18px; }
+  @media (max-width: 760px) { .masthead { margin: 0 16px; } .controls, .hint { padding-left: 16px; padding-right: 16px; } }
+
+  /* ---------- A: Sleeve wall ---------- */
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 34px 28px; padding: 18px 32px 60px; }
+  @media (max-width: 760px) { .wall { grid-template-columns: repeat(2, 1fr); gap: 22px 14px; padding: 12px 16px 40px; } }
+  .rel { cursor: pointer; transition: opacity .2s; }
+  .rel.dim { opacity: .18; }
+  .rel .pack { position: relative; aspect-ratio: 1; }
+  .rel .disc { position: absolute; inset: 4% 4% 4% 4%; border-radius: 50%; background:
+      radial-gradient(circle, var(--label, #d9412b) 0 15%, #111 15.5% 17%, #1b1b1b 17.5% 100%),
+      repeating-radial-gradient(circle, transparent 0 2px, rgba(255,255,255,.05) 2px 3px);
+    background-blend-mode: normal; box-shadow: 0 4px 12px rgba(0,0,0,.35); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+  .rel .disc::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle, transparent 0 3px, rgba(255,255,255,.045) 3px 4px), conic-gradient(from 30deg, transparent 0 40deg, rgba(255,255,255,.12) 60deg, transparent 80deg 220deg, rgba(255,255,255,.08) 240deg, transparent 260deg); }
+  .rel .disc::before { content: ""; position: absolute; left: 50%; top: 50%; width: 3%; height: 3%; transform: translate(-50%,-50%); border-radius: 50%; background: var(--color-bg); z-index: 1; }
+  .rel .sleeve { position: absolute; inset: 0; box-shadow: var(--shadow-md); transition: transform .35s ease; z-index: 1; }
+  .rel .sleeve svg { display: block; width: 100%; height: 100%; }
+  .rel:hover .disc, .rel:focus-visible .disc { transform: translateX(38%) rotate(40deg); }
+  .rel:hover .sleeve { transform: translateX(-4%) rotate(-1.5deg); }
+  .rel .cap { margin-top: 10px; display: grid; gap: 2px; }
+  .rel .cap .cat { font: 11px var(--font-mono); color: var(--color-text-muted); }
+  .rel .cap .t { font: 800 16px/1.15 var(--font-display); }
+  .rel .cap .match { font: italic 13px var(--font-serif); color: var(--color-accent); }
+
+  /* Release drawer (shared by A and C) */
+  .scrim { position: fixed; inset: 0; background: rgba(20,14,8,.45); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 9000; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100vw); background: var(--color-surface); z-index: 9001; transform: translateX(100%); transition: transform .35s cubic-bezier(.2,.8,.2,1); overflow-y: auto; box-shadow: var(--shadow-lg); }
+  .drawer.open { transform: translateX(0); }
+  .drawer .inner { padding: 28px; }
+  .drawer .close { position: absolute; top: 14px; right: 14px; border: 1.5px solid var(--color-text); background: var(--color-surface); color: var(--color-text); width: 34px; height: 34px; cursor: pointer; font-size: 18px; }
+  .drawer .head { display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: end; margin-bottom: 18px; }
+  .drawer .head svg { width: 100%; display: block; box-shadow: var(--shadow-md); }
+  .drawer .cat { font: 12px var(--font-mono); color: var(--color-text-muted); }
+  .drawer h2 { font: 900 30px/1 var(--font-display); margin: 6px 0; }
+  .drawer .theme { font: italic 14px/1.45 var(--font-serif); color: var(--color-text-muted); white-space: pre-line; }
+  .drawer .actions { display: flex; gap: 8px; margin: 14px 0 18px; }
+  .btn { border: 1.5px solid var(--color-text); background: var(--color-text); color: var(--color-bg); padding: 8px 14px; font: 700 13px var(--font-display); cursor: pointer; transition: all .15s; }
+  .btn.ghost { background: transparent; color: var(--color-text); }
+  .btn:hover { transform: translateY(-1px); box-shadow: 3px 3px 0 var(--color-accent); }
+  .tracklist { list-style: none; margin: 0; padding: 0; }
+  .tracklist li { display: grid; grid-template-columns: 26px 26px 1fr auto; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px dashed var(--color-border); font-size: 14px; }
+  .tracklist li.hit { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+  .tl-pos { font: 11px var(--font-mono); color: var(--color-text-muted); }
+  .tl-who { font: 800 10px var(--font-display); color: #fff; text-align: center; padding: 2px 0; border-radius: 2px; }
+  .tl-title { font-weight: 600; }
+  .tl-title em { display: block; font: italic 400 13px var(--font-serif); color: var(--color-text-muted); }
+  .tl-dur { font: 11px var(--font-mono); color: var(--color-text-muted); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--color-text); color: var(--color-bg); padding: 10px 16px; font: 600 13px var(--font-display); opacity: 0; transition: all .25s; z-index: 9500; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- B: 3D crate ---------- */
+  .crate-wrap { position: relative; height: calc(100vh - 52px - 175px); min-height: 440px; margin: 0 32px 32px; background: radial-gradient(ellipse at 50% 30%, var(--color-surface) 0, var(--color-bg) 70%); border: 2px solid var(--color-text); overflow: hidden; }
+  @media (max-width: 760px) { .crate-wrap { margin: 0 0 24px; border-left: 0; border-right: 0; height: 70vh; } }
+  #crate-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  #crate-canvas:active { cursor: grabbing; }
+  .crate-info { position: absolute; left: 18px; bottom: 18px; max-width: 360px; background: var(--color-surface); border: 2px solid var(--color-text); padding: 14px 16px; box-shadow: 6px 6px 0 var(--color-text); transition: transform .2s; }
+  .crate-info .cat { font: 11px var(--font-mono); color: var(--color-text-muted); }
+  .crate-info h3 { margin: 4px 0 4px; font: 900 22px/1.05 var(--font-display); }
+  .crate-info .who { display: flex; gap: 4px; margin: 8px 0; }
+  .crate-info .who span { font: 800 10px var(--font-display); color: #fff; padding: 3px 6px; }
+  .crate-info .help { font: 11px var(--font-mono); color: var(--color-text-muted); margin-top: 6px; }
+  .crate-pull { position: absolute; right: 18px; top: 18px; bottom: 18px; width: min(380px, 44%); background: var(--color-surface); border: 2px solid var(--color-text); padding: 16px; overflow-y: auto; transform: translateX(120%); transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+  .crate-pull.open { transform: translateX(0); }
+  .crate-pull h3 { margin: 0 0 4px; font: 900 22px var(--font-display); }
+  .crate-loading { position: absolute; inset: 0; display: grid; place-items: center; font: 13px var(--font-mono); color: var(--color-text-muted); }
+  .crate-years { position: absolute; top: 14px; left: 18px; display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ---------- C: Discography ---------- */
+  .disco { padding: 4px 32px 60px; }
+  @media (max-width: 760px) { .disco { padding: 4px 8px 40px; } .disco .hide-sm { display: none; } }
+  table.dg { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .dg th { text-align: left; font: 700 11px var(--font-mono); letter-spacing: 1px; text-transform: uppercase; color: var(--color-text-muted); padding: 10px 8px; border-bottom: 2px solid var(--color-text); cursor: pointer; user-select: none; white-space: nowrap; }
+  .dg th:hover { color: var(--color-text); }
+  .dg th .arr { font-size: 10px; }
+  .dg td { padding: 10px 8px; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+  .dg tr.row { cursor: pointer; transition: background .15s; }
+  .dg tr.row:hover { background: var(--color-surface); }
+  .dg tr.row.dim { opacity: .25; }
+  .dg .thumb { width: 52px; height: 52px; box-shadow: var(--shadow-sm); }
+  .dg .thumb svg { width: 100%; height: 100%; display: block; }
+  .dg .catno { font: 12px var(--font-mono); white-space: nowrap; }
+  .dg .ttl { font: 800 15px var(--font-display); }
+  .dg .thm { font: italic 13px/1.35 var(--font-serif); color: var(--color-text-muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; max-width: 52ch; }
+  .dg .order { display: flex; gap: 3px; }
+  .dg .order span { font: 800 10px var(--font-display); color: #fff; padding: 3px 5px; }
+  .dg .genres { display: flex; gap: 4px; flex-wrap: wrap; }
+  .dg .genres span { font: 600 11px var(--font-display); border: 1px solid var(--color-border); padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+  .dg .date { font: 12px var(--font-mono); white-space: nowrap; color: var(--color-text-muted); }
+  .dg tr.detail td { background: var(--color-surface); padding: 0; }
+  .dg tr.detail .inner { padding: 14px 18px 18px 78px; display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (max-width: 760px) { .dg tr.detail .inner { padding: 12px; } }
+  .dg tr.detail .theme { font: italic 14px/1.5 var(--font-serif); white-space: pre-line; color: var(--color-text-muted); }
+  .dg tr.detail .tracklist { columns: 2 260px; column-gap: 24px; }
+  .dg tr.detail .tracklist li { break-inside: avoid; }
+</style>
+</head>
+<body>
+<div id="variant-nav">
+  <span class="sketch-name">002 · BROWSE</span>
+  <button class="variant-tab active" data-v="a">A: Sleeve wall</button>
+  <button class="variant-tab" data-v="b">★ B: 3D crate</button>
+  <button class="variant-tab" data-v="c">C: Discography</button>
+</div>
+
+<div id="viewport">
+  <header class="masthead">
+    <div>
+      <h1>Warwick Massive Tunage</h1>
+      <div class="sub">Four friends. Thirty-three sessions. Five hundred and one tunes.</div>
+    </div>
+    <div class="count" id="count"></div>
+  </header>
+
+  <!-- A: Sleeve wall -->
+  <section class="variant active" id="variant-a">
+    <div class="controls">
+      <input class="search" id="a-search" placeholder="Search sessions, songs, artists… (try “Bowie”, “dub”, “space”)">
+      <span id="a-years"></span>
+    </div>
+    <div class="hint" id="a-hint">Hover a sleeve to pull the record out · click to open the release</div>
+    <div class="wall" id="wall"></div>
+  </section>
+
+  <!-- B: 3D crate -->
+  <section class="variant" id="variant-b">
+    <div class="hint" style="padding-top:14px">Scroll, drag or use ← → to flick through the crate · click the front record (or press Enter) to pull it out</div>
+    <div class="crate-wrap" id="crate-wrap">
+      <canvas id="crate-canvas"></canvas>
+      <div class="crate-loading" id="crate-loading">Loading the crate…</div>
+      <div class="crate-years" id="b-years"></div>
+      <div class="crate-info" id="crate-info"></div>
+      <div class="crate-pull" id="crate-pull"></div>
+    </div>
+  </section>
+
+  <!-- C: Discography -->
+  <section class="variant" id="variant-c">
+    <div class="controls">
+      <input class="search" id="c-search" placeholder="Filter by session, song or artist…">
+      <span>Show picks by:</span>
+      <span id="c-who"></span>
+    </div>
+    <div class="hint" id="c-hint">Click a row to expand its tracklist · click column headers to sort</div>
+    <div class="disco"><table class="dg" id="dg"></table></div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"><button class="close" id="drawer-close" aria-label="Close">×</button><div class="inner" id="drawer-inner"></div></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---------- Shared ----------
+  const S = WMT_SESSIONS;
+  const W = WMTSleeves;
+  const NAMES = WMT_CONTRIBUTORS;
+  let sleeveStyle = "label";
+  const YEARS = [...new Set(S.map((s) => W.year(s)))];
+  document.getElementById("count").innerHTML = `${S.length} releases · ${S.reduce((n, s) => n + s.tracks.length, 0)} tracks<br>${S[0].date.slice(0, 4)}–${S.at(-1).date.slice(0, 4)}`;
+
+  const norm = (x) => String(x || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
+  function matchSession(s, q) {
+    if (!q) return { ok: true, hits: [] };
+    const n = norm(q);
+    const hits = s.tracks.filter((t) => norm(t.t).includes(n) || norm(t.a).includes(n) || norm(t.g).includes(n));
+    const ok = hits.length > 0 || norm(s.title).includes(n) || norm(s.theme).includes(n) || String(s.n) === q.trim();
+    return { ok, hits };
+  }
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+  function topGenres(s, k = 3) {
+    const c = {};
+    s.tracks.forEach((t) => t.g && (c[t.g] = (c[t.g] || 0) + 1));
+    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, k).map((e) => e[0]);
+  }
+  function tracklistWithHits(s, hits, who) {
+    const html = W.tracklistHTML({ ...s, tracks: who ? s.tracks.filter((t) => t.by === who) : s.tracks });
+    if (!hits || !hits.length) return html;
+    const set = new Set(hits.map((h) => h.p));
+    const div = document.createElement("div");
+    div.innerHTML = html;
+    const shown = who ? s.tracks.filter((t) => t.by === who) : s.tracks;
+    div.querySelectorAll("li").forEach((li, i) => set.has(shown[i].p) && li.classList.add("hit"));
+    return div.innerHTML;
+  }
+
+  // Drawer (release view)
+  function openRelease(i, hits) {
+    const s = S[i];
+    document.getElementById("drawer-inner").innerHTML = `
+      <div class="head">${W.render(sleeveStyle, s)}<div>
+        <div class="cat">${W.catNo(s)} · ${W.monthYear(s)} · ${s.tracks.length} tracks</div>
+        <h2>${W.esc(s.title)}</h2>
+        <div class="theme">${W.esc(s.theme)}</div></div></div>
+      <div class="actions"><button class="btn" data-act="Opening on Apple Music…"> Play on Apple Music</button><button class="btn ghost" data-act="Opening on Spotify…">Spotify</button><button class="btn ghost" data-act="Link copied">Share</button></div>
+      ${tracklistWithHits(s, hits)}`;
+    document.querySelectorAll("#drawer [data-act]").forEach((b) => (b.onclick = () => toast(b.dataset.act)));
+    document.getElementById("drawer").classList.add("open");
+    document.getElementById("scrim").classList.add("open");
+  }
+  function closeRelease() {
+    document.getElementById("drawer").classList.remove("open");
+    document.getElementById("scrim").classList.remove("open");
+  }
+  document.getElementById("drawer-close").onclick = closeRelease;
+  document.getElementById("scrim").onclick = closeRelease;
+  document.addEventListener("keydown", (e) => e.key === "Escape" && closeRelease());
+
+  function yearChips(el, onChange) {
+    let on = null;
+    el.innerHTML = `<button class="chip on" data-y="">All</button>` + YEARS.map((y) => `<button class="chip" data-y="${y}">${y}</button>`).join(" ");
+    el.querySelectorAll(".chip").forEach((c) => (c.onclick = () => {
+      el.querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
+      c.classList.add("on");
+      on = c.dataset.y ? +c.dataset.y : null;
+      onChange(on);
+    }));
+  }
+
+  // ---------- A: Sleeve wall ----------
+  const A = { q: "", year: null };
+  function renderWall() {
+    let shown = 0;
+    document.getElementById("wall").innerHTML = S.map((s, i) => {
+      const m = matchSession(s, A.q);
+      const yearOk = !A.year || W.year(s) === A.year;
+      const on = m.ok && yearOk;
+      if (on) shown++;
+      const label = W.INK[W.pickOrder(s)[0]] || "#d9412b";
+      const matchTxt = A.q && m.hits.length ? `<span class="match">${m.hits.length} match${m.hits.length > 1 ? "es" : ""}: ${W.esc(m.hits[0].t)}${m.hits.length > 1 ? "…" : ""}</span>` : "";
+      return `<div class="rel ${on ? "" : "dim"}" data-i="${i}" tabindex="0">
+        <div class="pack"><div class="disc" style="--label:${label}"></div><div class="sleeve">${W.render(sleeveStyle, s)}</div></div>
+        <div class="cap"><span class="cat">${W.catNo(s)} · ${W.monthYear(s)}</span><span class="t">${W.esc(s.title)}</span>${matchTxt}</div></div>`;
+    }).reverse().join("");
+    document.getElementById("a-hint").textContent = A.q || A.year ? `${shown} of ${S.length} sessions match` : "Hover a sleeve to pull the record out · click to open the release";
+    document.querySelectorAll("#wall .rel").forEach((el) => {
+      const open = () => openRelease(+el.dataset.i, matchSession(S[+el.dataset.i], A.q).hits);
+      el.onclick = open;
+      el.onkeydown = (e) => e.key === "Enter" && open();
+    });
+  }
+  document.getElementById("a-search").oninput = (e) => { A.q = e.target.value; renderWall(); };
+  yearChips(document.getElementById("a-years"), (y) => { A.year = y; renderWall(); });
+
+  // ---------- C: Discography ----------
+  const C = { q: "", who: null, sort: "n", dir: -1, open: new Set() };
+  const cWho = document.getElementById("c-who");
+  cWho.innerHTML = `<button class="chip on" data-w="">Everyone</button> ` + Object.keys(NAMES).map((k) => `<button class="chip" data-w="${k}"><span class="dot" style="background:${W.INK[k]}"></span>${NAMES[k].split(" ")[0]}</button>`).join(" ");
+  cWho.querySelectorAll(".chip").forEach((c) => (c.onclick = () => {
+    cWho.querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
+    c.classList.add("on");
+    C.who = c.dataset.w || null;
+    renderDisco();
+  }));
+  function renderDisco() {
+    const cols = [
+      ["", "", "thumb"], ["n", "Cat №", ""], ["title", "Release", ""], ["", "Pick order", "hide-sm"], ["", "Sounds like", "hide-sm"], ["date", "Date", "hide-sm"], ["len", "Tracks", "hide-sm"],
+    ];
+    const head = `<thead><tr>${cols.map(([k, l, cls]) => `<th class="${cls}" data-k="${k}">${l} ${k && C.sort === k ? `<span class="arr">${C.dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`).join("")}</tr></thead>`;
+    const rows = S.map((s, i) => ({ s, i, m: matchSession(s, C.q) }))
+      .sort((a, b) => {
+        const k = C.sort;
+        const va = k === "title" ? a.s.title : k === "len" ? a.s.tracks.length : k === "date" ? a.s.date : a.s.n;
+        const vb = k === "title" ? b.s.title : k === "len" ? b.s.tracks.length : k === "date" ? b.s.date : b.s.n;
+        return (va > vb ? 1 : va < vb ? -1 : 0) * C.dir;
+      });
+    let shown = 0;
+    const body = rows.map(({ s, i, m }) => {
+      if (m.ok) shown++;
+      const open = C.open.has(i) || (C.q && m.hits.length);
+      return `<tr class="row ${m.ok ? "" : "dim"}" data-i="${i}">
+          <td><div class="thumb">${W.render(sleeveStyle, s)}</div></td>
+          <td class="catno">${W.catNo(s)}</td>
+          <td><div class="ttl">${W.esc(s.title)}</div><div class="thm">${W.esc(s.theme)}</div></td>
+          <td class="hide-sm"><div class="order">${W.pickOrder(s).map((w) => `<span style="background:${W.INK[w]}" title="${NAMES[w]}">${w}</span>`).join("")}</div></td>
+          <td class="hide-sm"><div class="genres">${topGenres(s).map((g) => `<span>${W.esc(g)}</span>`).join("")}</div></td>
+          <td class="date hide-sm">${W.monthYear(s)}</td>
+          <td class="date hide-sm">${s.tracks.length}</td>
+        </tr>
+        ${open && m.ok ? `<tr class="detail"><td colspan="7"><div class="inner"><div class="theme">${W.esc(s.theme)}</div>${tracklistWithHits(s, m.hits, C.who)}<div><button class="btn" data-open="${i}">Open release</button></div></div></td></tr>` : ""}`;
+    }).join("");
+    document.getElementById("dg").innerHTML = head + `<tbody>${body}</tbody>`;
+    document.getElementById("c-hint").textContent = C.q ? `${shown} of ${S.length} sessions match “${C.q}”` : "Click a row to expand its tracklist · click column headers to sort";
+    document.querySelectorAll("#dg th[data-k]").forEach((th) => th.dataset.k && (th.onclick = () => {
+      if (C.sort === th.dataset.k) C.dir *= -1; else { C.sort = th.dataset.k; C.dir = th.dataset.k === "title" ? 1 : -1; }
+      renderDisco();
+    }));
+    document.querySelectorAll("#dg tr.row").forEach((tr) => (tr.onclick = () => {
+      const i = +tr.dataset.i;
+      C.open.has(i) ? C.open.delete(i) : C.open.add(i);
+      renderDisco();
+    }));
+    document.querySelectorAll("#dg [data-open]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); openRelease(+b.dataset.open, matchSession(S[+b.dataset.open], C.q).hits); }));
+  }
+  document.getElementById("c-search").oninput = (e) => { C.q = e.target.value; renderDisco(); };
+
+  // ---------- Tabs & toolbar ----------
+  function rerenderAll() {
+    renderWall();
+    renderDisco();
+    window.dispatchEvent(new CustomEvent("wmt-sleeves", { detail: sleeveStyle }));
+  }
+  document.querySelectorAll(".variant-tab").forEach((tab) => (tab.onclick = () => {
+    document.querySelectorAll(".variant-tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".variant").forEach((v) => v.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById("variant-" + tab.dataset.v).classList.add("active");
+    window.dispatchEvent(new CustomEvent("wmt-tab", { detail: tab.dataset.v }));
+  }));
+  WMTToolbar.mount({ sleeveStyle: true, initialSleeve: sleeveStyle, onSleeveStyle: (st) => { sleeveStyle = st; rerenderAll(); } });
+  rerenderAll();
+  Promise.all(["900 100px Archivo", "800 100px Archivo", "700 100px Fraunces", "700 100px 'Space Mono'", "700 100px 'Archivo Narrow'"].map((f) => document.fonts.load(f)))
+    .then(() => document.fonts.ready)
+    .then(rerenderAll);
+</script>
+
+<!-- ---------- B: 3D crate (three.js) ---------- -->
+<script type="module">
+  import * as THREE from "three";
+
+  const S = WMT_SESSIONS;
+  const W = WMTSleeves;
+  const wrap = document.getElementById("crate-wrap");
+  const canvas = document.getElementById("crate-canvas");
+  const info = document.getElementById("crate-info");
+  const pull = document.getElementById("crate-pull");
+
+  let renderer, scene, camera, records = [], started = false;
+  let target = S.length - 1;     // index of the record at the front (newest first)
+  let cursor = target;           // animated position
+  let pulled = false, pullT = 0;
+  let style = "label";
+
+  // SVG sleeve -> canvas texture. Note: SVG drawn as an image cannot load web fonts, so
+  // sleeve type falls back to system fonts in 3D (would be baked properly in a real build).
+  function sleeveTexture(s) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ddd"; g.fillRect(0, 0, 512, 512);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const img = new Image();
+    img.onload = () => { g.drawImage(img, 0, 0, 512, 512); tex.needsUpdate = true; };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(W.render(style, s));
+    return tex;
+  }
+
+  function woodTexture(light) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 128;
+    const g = c.getContext("2d");
+    g.fillStyle = light ? "#c79a62" : "#8a5a2e";
+    g.fillRect(0, 0, 512, 128);
+    for (let i = 0; i < 60; i++) {
+      g.strokeStyle = `rgba(60,30,10,${0.05 + Math.random() * 0.12})`;
+      g.lineWidth = 1 + Math.random() * 2;
+      g.beginPath();
+      const y = Math.random() * 128;
+      g.moveTo(0, y);
+      for (let x = 0; x <= 512; x += 32) g.lineTo(x, y + Math.sin(x / 60 + i) * 3);
+      g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  function build() {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    camera.position.set(0, 3.7, 7.8);
+    camera.lookAt(0, 0.6, -1.0);
+
+    scene.add(new THREE.HemisphereLight(0xfff4e0, 0x5a4030, 1.1));
+    const lamp = new THREE.SpotLight(0xffe2b8, 40, 20, Math.PI / 5, 0.5, 1.4);
+    lamp.position.set(2.5, 6, 4);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(1024, 1024);
+    scene.add(lamp);
+
+    // Crate: base + 3 walls (open at the front-top), records stand along z.
+    const len = S.length * 0.11 + 0.6;
+    const wood = new THREE.MeshStandardMaterial({ map: woodTexture(true), roughness: 0.8 });
+    const woodDark = new THREE.MeshStandardMaterial({ map: woodTexture(false), roughness: 0.85 });
+    const crate = new THREE.Group();
+    const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; crate.add(b); };
+    box(2.5, 0.08, len, woodDark, 0, -0.04, -len / 2 + 0.3);
+    box(0.08, 0.75, len, wood, -1.25, 0.35, -len / 2 + 0.3);
+    box(0.08, 0.75, len, wood, 1.25, 0.35, -len / 2 + 0.3);
+    box(2.58, 0.75, 0.08, wood, 0, 0.35, -len + 0.3);
+    box(2.58, 0.42, 0.08, wood, 0, 0.17, 0.3);
+    scene.add(crate);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.25 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.08;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Records (newest at the front): sleeve = thin box with the artwork on the front face.
+    const edge = new THREE.MeshStandardMaterial({ color: 0xe9dfcc, roughness: 0.9 });
+    S.forEach((s, i) => {
+      const order = S.length - 1 - i; // 0 = front
+      const mats = [edge, edge, edge, edge, new THREE.MeshStandardMaterial({ map: sleeveTexture(s), roughness: 0.55 }), new THREE.MeshStandardMaterial({ color: 0xd8ccb4, roughness: 0.9 })];
+      const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 0.035), mats);
+      m.castShadow = true;
+      m.userData = { i, order };
+      const pivot = new THREE.Group(); // pivot at the bottom edge so records tilt like in a crate
+      pivot.position.set(0, 0.02, 0.15 - order * 0.11);
+      m.position.y = 1.1;
+      pivot.add(m);
+      scene.add(pivot);
+      records.push({ pivot, mesh: m, s });
+    });
+    resize();
+    renderer.setAnimationLoop(tick);
+    document.getElementById("crate-loading").remove();
+  }
+
+  function retexture() {
+    records.forEach((r) => { r.mesh.material[4].map.dispose(); r.mesh.material[4].map = sleeveTexture(r.s); r.mesh.material[4].needsUpdate = true; });
+  }
+
+  function resize() {
+    if (!renderer) return;
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w < 600 ? 44 : 32;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+
+  // The "front" record is the one at index `target`; records in front of it lean towards the camera.
+  function tick() {
+    cursor += (target - cursor) * 0.14;
+    pullT += ((pulled ? 1 : 0) - pullT) * 0.12;
+    records.forEach((r, i) => {
+      const d = i - cursor; // >0: in front of the selected record (newer), <0: behind
+      let tilt;
+      if (d > 0.5) tilt = 0.95 + Math.min(d, 3) * 0.04;          // flicked past: lean forward
+      else if (d > -0.5) tilt = 0.18 + (d + 0.5) * 0.3;          // the selected one: slightly forward
+      else tilt = -0.12 + Math.max(d, -4) * 0.015;               // waiting behind: lean back
+      const isSel = Math.abs(i - target) < 0.5;
+      r.pivot.rotation.x = THREE.MathUtils.lerp(r.pivot.rotation.x, tilt, 0.2);
+      // Pull-out: lift the selected record up and towards the camera, square on.
+      const lift = isSel ? pullT : 0;
+      r.mesh.position.y = 1.1 + lift * 1.15;
+      r.mesh.position.z = lift * 0.9;
+      r.mesh.rotation.x = -lift * r.pivot.rotation.x * 1.1;
+      r.mesh.rotation.y = lift * -0.25;
+      r.pivot.position.x = isSel ? lift * -0.6 : 0;
+    });
+    renderer.render(scene, camera);
+  }
+
+  function updateInfo() {
+    const s = S[target];
+    const order = W.pickOrder(s);
+    info.innerHTML = `<div class="cat">${W.catNo(s)} · ${W.monthYear(s)} · ${S.length - target} of ${S.length}</div>
+      <h3>${W.esc(s.title)}</h3>
+      <div class="who">${order.map((w) => `<span style="background:${W.INK[w]}">${w}</span>`).join("")}</div>
+      <div class="help">← → flick · Enter pull out · Esc put back</div>`;
+    if (pulled) showPull();
+  }
+  function showPull() {
+    const s = S[target];
+    pull.innerHTML = `<div class="cat" style="font:11px var(--font-mono);color:var(--color-text-muted)">${W.catNo(s)} · ${W.monthYear(s)}</div><h3>${W.esc(s.title)}</h3>
+      <p style="font:italic 13px/1.45 var(--font-serif);color:var(--color-text-muted);white-space:pre-line">${W.esc(s.theme)}</p>${W.tracklistHTML(s)}
+      <p><button class="btn" id="put-back">Put it back</button></p>`;
+    pull.querySelector("#put-back").onclick = () => setPulled(false);
+  }
+  function setPulled(v) {
+    pulled = v;
+    pull.classList.toggle("open", v);
+    if (v) showPull();
+  }
+  function go(i) {
+    const n = Math.max(0, Math.min(S.length - 1, i));
+    if (n !== target) { target = n; setPulled(false); updateInfo(); }
+  }
+
+  // Input: wheel, drag, keys, click.
+  let wheelAcc = 0;
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    wheelAcc += e.deltaY;
+    if (Math.abs(wheelAcc) > 60) { go(target + (wheelAcc > 0 ? -1 : 1)); wheelAcc = 0; }
+  }, { passive: false });
+  let dragY = null, dragMoved = false;
+  canvas.addEventListener("pointerdown", (e) => { dragY = e.clientY; dragMoved = false; });
+  window.addEventListener("pointerup", () => (dragY = null));
+  canvas.addEventListener("pointermove", (e) => {
+    if (dragY === null) return;
+    const dy = e.clientY - dragY;
+    if (Math.abs(dy) > 28) { go(target + (dy > 0 ? 1 : -1)); dragY = e.clientY; dragMoved = true; }
+  });
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  canvas.addEventListener("click", (e) => {
+    if (dragMoved) return;
+    const r = canvas.getBoundingClientRect();
+    ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(records.map((x) => x.mesh))[0];
+    if (!hit) return;
+    const i = hit.object.userData.i;
+    if (i === target) setPulled(!pulled); else go(i);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!started || !document.getElementById("variant-b").classList.contains("active")) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(target + 1); }
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(target - 1); }
+    if (e.key === "Enter") setPulled(!pulled);
+    if (e.key === "Escape") setPulled(false);
+  });
+
+  // Year jump chips
+  const yearsEl = document.getElementById("b-years");
+  [...new Set(S.map((s) => W.year(s)))].forEach((y) => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.style.background = "var(--color-surface)";
+    b.textContent = y;
+    b.onclick = () => go(S.findIndex((s) => W.year(s) === y));
+    yearsEl.appendChild(b);
+  });
+
+  // Lazy start when the tab is first shown.
+  window.addEventListener("wmt-tab", (e) => {
+    if (e.detail !== "b") return;
+    if (!started) { started = true; requestAnimationFrame(() => { build(); updateInfo(); }); }
+    else requestAnimationFrame(resize);
+  });
+  window.addEventListener("wmt-sleeves", (e) => { style = e.detail; if (started) retexture(); });
+</script>
+</body>
+</html>

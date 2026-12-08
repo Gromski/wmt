@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 003 — Crate dig · WMT</title>
+<link rel="stylesheet" href="../themes/default.css">
+<script src="../themes/wmt-data.js?v=4"></script>
+<script src="../themes/wmt-artwork.js?v=1"></script>
+<script src="../themes/sleeves.js?v=4"></script>
+<script src="../themes/toolbar.js?v=4"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js" } }
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-display); padding-top: 52px; transition: background .2s, color .2s; overflow-x: hidden; }
+  #variant-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 8px 16px; display: flex; gap: 8px; align-items: center; font-family: system-ui; }
+  #variant-nav .sketch-name { font: 700 12px var(--font-mono); margin-right: 12px; color: var(--color-text-muted); }
+  #variant-nav .sub { font: 12px var(--font-mono); color: var(--color-text-muted); margin-left: 8px; }
+  .variant-tab { background: transparent; border: 1px solid var(--color-border); color: var(--color-text); border-radius: 999px; padding: 6px 14px; font: 600 13px system-ui; cursor: pointer; transition: all .15s ease; }
+  .variant-tab:hover { border-color: var(--color-text); }
+  .variant-tab.active { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
+  #viewport { transition: max-width .2s ease; }
+
+  .masthead { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid var(--color-text); margin: 0 32px; padding: 22px 0 12px; }
+  .masthead h1 { margin: 0; font: 900 clamp(28px, 4.4vw, 50px)/0.9 var(--font-display); letter-spacing: -1.5px; text-transform: uppercase; }
+  .masthead .sub { font: italic 15px var(--font-serif); color: var(--color-text-muted); margin-top: 6px; }
+  .hint { font: 12px var(--font-mono); color: var(--color-text-muted); padding: 10px 32px 8px; }
+  .chip { border: 1.5px solid var(--color-text); background: var(--color-surface); color: var(--color-text); padding: 5px 9px; font: 700 12px var(--font-display); cursor: pointer; transition: all .15s; }
+  .chip:hover { background: var(--color-surface-2); }
+  .chip.on { background: var(--color-text); color: var(--color-bg); }
+  .chip.latest { border-style: dashed; }
+  .btn { border: 1.5px solid var(--color-text); background: var(--color-text); color: var(--color-bg); padding: 8px 14px; font: 700 13px var(--font-display); cursor: pointer; transition: all .15s; }
+  .btn.ghost { background: transparent; color: var(--color-text); }
+  .btn:hover { transform: translateY(-1px); box-shadow: 3px 3px 0 var(--color-accent); }
+
+  .crate-wrap { position: relative; height: calc(100vh - 52px - 150px); min-height: 460px; margin: 0 32px 32px; background: radial-gradient(ellipse at 50% 30%, var(--color-surface) 0, var(--color-bg) 75%); border: 2px solid var(--color-text); overflow: hidden; }
+  @media (max-width: 760px) { .masthead { margin: 0 16px; } .hint { padding: 10px 16px 8px; } .crate-wrap { margin: 0 0 24px; border-left: 0; border-right: 0; height: 72vh; } }
+  #crate-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  #crate-canvas:active { cursor: grabbing; }
+  .crate-loading { position: absolute; inset: 0; display: grid; place-items: center; font: 13px var(--font-mono); color: var(--color-text-muted); }
+  .crate-nav { position: absolute; top: 14px; left: 18px; right: 18px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; pointer-events: none; }
+  .crate-nav > * { pointer-events: auto; }
+  .crate-group { display: flex; gap: 0; }
+  .crate-group .chip + .chip { border-left: 0; }
+  .crate-arrows { margin-left: auto; display: flex; gap: 6px; }
+  .crate-info { position: absolute; left: 18px; bottom: 18px; max-width: 380px; background: var(--color-surface); border: 2px solid var(--color-text); padding: 14px 16px; box-shadow: 6px 6px 0 var(--color-text); }
+  .crate-info .cat { font: 11px var(--font-mono); color: var(--color-text-muted); }
+  .crate-info h3 { margin: 4px 0 4px; font: 900 22px/1.05 var(--font-display); }
+  .crate-info .who { display: flex; gap: 4px; margin: 8px 0; }
+  .crate-info .who span { font: 800 10px var(--font-display); color: #fff; padding: 3px 6px; }
+  .crate-info .help { font: 11px var(--font-mono); color: var(--color-text-muted); margin-top: 6px; }
+  .crate-info .divline { font: italic 14px var(--font-serif); color: var(--color-text-muted); }
+
+  .crate-pull { position: absolute; right: 18px; top: 60px; bottom: 18px; width: min(400px, 46%); background: var(--color-surface); border: 2px solid var(--color-text); padding: 16px; overflow-y: auto; transform: translateX(120%); transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+  .crate-pull.open { transform: translateX(0); }
+  .crate-pull .cat { font: 11px var(--font-mono); color: var(--color-text-muted); }
+  .crate-pull h3 { margin: 2px 0 4px; font: 900 24px/1.05 var(--font-display); }
+  .crate-pull .theme { font: italic 13px/1.45 var(--font-serif); color: var(--color-text-muted); white-space: pre-line; margin: 6px 0 12px; }
+  .crate-pull .actions { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tracks { list-style: none; margin: 0; padding: 0; }
+  .tracks li { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 6px 0 6px 8px; border-bottom: 1px dashed var(--color-border); border-left: 4px solid var(--ink, #888); }
+  .tracks .art { width: 40px; height: 40px; background: var(--ink); display: grid; place-items: center; font: 800 9px var(--font-display); color: #fff; box-shadow: var(--shadow-sm); }
+  .tracks .art img { width: 100%; height: 100%; display: block; }
+  .tracks .t { font: 600 14px/1.2 var(--font-display); }
+  .tracks .t em { display: block; font: italic 400 12.5px var(--font-serif); color: var(--color-text-muted); }
+  .tracks .t small { font: 10px var(--font-mono); color: var(--color-text-muted); }
+  .tracks .d { font: 11px var(--font-mono); color: var(--color-text-muted); text-align: right; }
+  .tracks .d b { display: block; font: 800 10px var(--font-display); color: var(--ink); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--color-text); color: var(--color-bg); padding: 10px 16px; font: 600 13px var(--font-display); opacity: 0; transition: all .25s; z-index: 9500; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div id="variant-nav">
+  <span class="sketch-name">003 · CRATE DIG</span>
+  <button class="variant-tab active" data-v="mosaic">★ A: Mosaic</button>
+  <button class="variant-tab" data-v="openers">B: Four openers</button>
+  <button class="variant-tab" data-v="star">C: Cover star</button>
+  <span class="sub">sleeve treatment · label house + real artwork</span>
+</div>
+
+<div id="viewport">
+  <header class="masthead">
+    <div>
+      <h1>Warwick Massive Tunage</h1>
+      <div class="sub">Three crates. Six years. Dig in.</div>
+    </div>
+  </header>
+  <div class="hint">↑ ↓ / scroll / drag up-down to flick · ← → / swipe to change crate · click or Enter to pull a record out · Esc to put it back</div>
+  <div class="crate-wrap" id="crate-wrap">
+    <canvas id="crate-canvas"></canvas>
+    <div class="crate-loading" id="crate-loading">Stacking the crates…</div>
+    <div class="crate-nav" id="crate-nav"></div>
+    <div class="crate-info" id="crate-info"></div>
+    <div class="crate-pull" id="crate-pull"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import * as THREE from "three";
+
+  const S = WMT_SESSIONS;
+  const W = WMTSleeves;
+  const ART = window.WMT_ART || {};
+  const NAMES = WMT_CONTRIBUTORS;
+  const INK = W.INK;
+  const PAPER = "#f3ecdf", BLACK = "#1c1a16";
+  const YEAR_COLOURS = {
+    2021: { bg: "#2747b0", fg: PAPER, accent: "#e3a512" },
+    2022: { bg: "#d9412b", fg: PAPER, accent: BLACK },
+    2023: { bg: "#1d8466", fg: PAPER, accent: "#e3a512" },
+    2024: { bg: "#e3a512", fg: BLACK, accent: "#d9412b" },
+    2025: { bg: "#5b3a8c", fg: PAPER, accent: "#e3a512" },
+    2026: { bg: BLACK, fg: PAPER, accent: "#d9412b" },
+  };
+  const yc = (s) => YEAR_COLOURS[W.year(s)] || YEAR_COLOURS[2021];
+  let treatment = "mosaic";
+
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+
+  // ---------- Artwork loading ----------
+  const imgCache = new Map();
+  const artUrl = (s, t, size) => (ART[`${s.n}-${t.p}`] ? ART[`${s.n}-${t.p}`].replaceAll("{s}", size) : null);
+  function artImg(s, t, size, onReady) {
+    const url = artUrl(s, t, size);
+    if (!url) return null;
+    let e = imgCache.get(url);
+    if (!e) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      e = { img, ok: false, waiters: new Set() };
+      img.onload = () => { e.ok = true; e.waiters.forEach((f) => f()); e.waiters.clear(); };
+      img.src = url;
+      imgCache.set(url, e);
+    }
+    if (!e.ok && onReady) e.waiters.add(onReady);
+    return e.ok ? e.img : null;
+  }
+
+  // ---------- Canvas type helpers (real web fonts, unlike SVG-as-image) ----------
+  function wrapWords(text, maxChars) {
+    const lines = [];
+    let cur = "";
+    for (const w of text.split(/\s+/)) {
+      if (!cur) cur = w;
+      else if ((cur + " " + w).length <= maxChars) cur += " " + w;
+      else { lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  function fit(g, title, width, maxSize, maxHeight, maxLines = 4) {
+    g.font = "900 100px Archivo";
+    let best = null;
+    for (let budget = 4; budget <= 30; budget++) {
+      const lines = wrapWords(title.toUpperCase(), budget);
+      if (lines.length > maxLines) continue;
+      const widest = Math.max(...lines.map((l) => g.measureText(l).width / 100));
+      const size = Math.min(maxSize, width / widest, maxHeight / (lines.length * 0.95));
+      if (!best || size > best.size) best = { lines, size };
+    }
+    return best;
+  }
+  function txt(g, s, x, y, font, fill, align = "left", spacing = "0px") {
+    g.font = font;
+    g.fillStyle = fill;
+    g.textAlign = align;
+    g.letterSpacing = spacing;
+    g.fillText(s, x, y);
+    g.letterSpacing = "0px";
+  }
+  function pickSquares(g, s, x, y, size, fg) {
+    W.pickOrder(s).forEach((who, i) => {
+      g.fillStyle = INK[who];
+      g.fillRect(x + i * (size + 4), y, size, size);
+      txt(g, who, x + i * (size + 4) + size / 2, y + size * 0.68, `800 ${size * 0.42}px Archivo`, who === "JS" ? BLACK : PAPER, "center");
+    });
+  }
+  function ytTile(g, t, x, y, w, h) {
+    g.fillStyle = INK[t.by] || "#888";
+    g.fillRect(x, y, w, h);
+    txt(g, "▶ YT", x + w / 2, y + h / 2 + 4, `800 ${Math.max(9, w * 0.16)}px Archivo`, t.by === "JS" ? BLACK : PAPER, "center");
+  }
+
+  // ---------- A: Mosaic — all 16 picks as a 4×4 grid, label-house L-frame ----------
+  function drawMosaic(g, s, redraw) {
+    const c = yc(s);
+    g.fillStyle = c.bg; g.fillRect(0, 0, 300, 300);
+    const tile = 225 / 4;
+    for (let i = 0; i < 16; i++) {
+      const x = (i % 4) * tile, y = Math.floor(i / 4) * tile, t = s.tracks[i];
+      if (!t) { g.fillStyle = c.accent; g.globalAlpha = 0.25; g.fillRect(x, y, tile, tile); g.globalAlpha = 1; continue; }
+      const img = artImg(s, t, 160, redraw);
+      if (img) g.drawImage(img, x, y, tile, tile);
+      else if (t.yt) ytTile(g, t, x, y, tile, tile);
+      else { g.fillStyle = "#00000022"; g.fillRect(x, y, tile, tile); }
+      g.fillStyle = INK[t.by] || "#888";
+      g.fillRect(x, y + tile - 4, tile, 4); // who picked it
+    }
+    // Vertical title down the right-hand column
+    g.save();
+    g.translate(287, 214);
+    g.rotate(-Math.PI / 2);
+    const f = fit(g, s.title, 204, 34, 58, 2);
+    f.lines.slice().reverse().forEach((l, i) => txt(g, l, 0, -i * f.size * 0.92, `900 ${f.size}px Archivo`, c.fg));
+    g.restore();
+    // Bottom band
+    txt(g, "WARWICK MASSIVE TUNAGE", 14, 246, "700 10.5px 'Archivo Narrow'", c.fg, "left", "2px");
+    txt(g, W.catNo(s), 286, 246, "400 10px 'Space Mono'", c.fg, "right");
+    g.fillStyle = c.fg; g.fillRect(14, 252, 272, 1.2);
+    pickSquares(g, s, 14, 262, 24, c.fg);
+    txt(g, W.monthYear(s), 286, 280, "400 10px 'Space Mono'", c.fg, "right");
+  }
+
+  // ---------- B: Four openers — each person's first pick, fanned like records on a counter ----------
+  function openerFor(s, who) {
+    const mine = s.tracks.filter((t) => t.by === who);
+    return mine.find((t) => artUrl(s, t, 10)) || mine[0];
+  }
+  function drawOpeners(g, s, redraw) {
+    const c = yc(s);
+    g.fillStyle = c.bg; g.fillRect(0, 0, 300, 300);
+    txt(g, "WARWICK MASSIVE TUNAGE", 18, 28, "700 11px 'Archivo Narrow'", c.fg, "left", "2px");
+    txt(g, W.catNo(s), 282, 28, "400 10px 'Space Mono'", c.fg, "right");
+    g.fillStyle = c.fg; g.fillRect(18, 36, 264, 1.2);
+    const f = fit(g, s.title, 264, 46, 84, 3);
+    f.lines.forEach((l, i) => txt(g, l, 16, 46 + f.size * 0.82 + i * f.size * 0.92, `900 ${f.size}px Archivo`, c.fg, "left", "-1px"));
+    const order = W.pickOrder(s);
+    const size = 96, step = (264 - size) / Math.max(1, order.length - 1);
+    const rots = [-7, -2.5, 2.5, 7];
+    order.forEach((who, i) => {
+      const t = openerFor(s, who);
+      const cx = 18 + size / 2 + i * step, cy = 192 + (i % 2 ? 4 : -2);
+      g.save();
+      g.translate(cx, cy);
+      g.rotate((rots[i] || 0) * Math.PI / 180);
+      g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 8; g.shadowOffsetY = 3;
+      g.fillStyle = INK[who]; g.fillRect(-size / 2 - 4, -size / 2 - 4, size + 8, size + 8);
+      g.shadowColor = "transparent";
+      const img = t && artImg(s, t, 300, redraw);
+      if (img) g.drawImage(img, -size / 2, -size / 2, size, size);
+      else if (t) ytTile(g, t, -size / 2, -size / 2, size, size);
+      g.fillStyle = INK[who]; g.fillRect(-size / 2 - 4, size / 2 - 14, 26, 18);
+      txt(g, who, -size / 2 + 9, size / 2, "800 10px Archivo", who === "JS" ? BLACK : PAPER, "center");
+      g.restore();
+    });
+    g.fillStyle = c.fg; g.fillRect(18, 262, 264, 1.2);
+    txt(g, `${s.tracks.length} TRACKS · OPENERS BY ${order.join(" ")}`, 18, 282, "400 9.5px 'Space Mono'", c.fg);
+    txt(g, W.monthYear(s), 282, 282, "400 10px 'Space Mono'", c.fg, "right");
+  }
+
+  // ---------- C: Cover star — one album cover, duotoned in the year's colour ----------
+  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const duoCache = new Map();
+  function duotone(img, dark, light) {
+    const key = img.src + dark + light;
+    if (duoCache.has(key)) return duoCache.get(key);
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(img, 0, 0, 512, 512);
+    const d = x.getImageData(0, 0, 512, 512), p = d.data;
+    const [dr, dg, db] = hexRgb(dark), [lr, lg, lb] = hexRgb(light);
+    for (let i = 0; i < p.length; i += 4) {
+      let l = (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255;
+      l = Math.min(1, Math.max(0, (l - 0.08) / 0.8));
+      p[i] = dr + (lr - dr) * l; p[i + 1] = dg + (lg - dg) * l; p[i + 2] = db + (lb - db) * l;
+    }
+    x.putImageData(d, 0, 0);
+    duoCache.set(key, c);
+    return c;
+  }
+  const coverStar = (s) => s.tracks.find((t) => artUrl(s, t, 10));
+  function drawStar(g, s, redraw) {
+    const c = yc(s);
+    const light = c.bg === BLACK ? c.accent : c.bg;
+    g.fillStyle = light; g.fillRect(0, 0, 300, 300);
+    const t = coverStar(s);
+    const img = t && artImg(s, t, 600, redraw);
+    if (img) g.drawImage(duotone(img, BLACK, light), 0, 0, 300, 300);
+    // Header strip
+    g.fillStyle = c.bg === BLACK ? BLACK : c.bg; g.fillRect(0, 0, 300, 40);
+    txt(g, "WARWICK MASSIVE TUNAGE", 18, 25, "700 11px 'Archivo Narrow'", c.fg, "left", "2px");
+    txt(g, W.catNo(s), 282, 25, "400 10px 'Space Mono'", c.fg, "right");
+    // Paper title block (label-house "split" layout)
+    const f = fit(g, s.title, 240, 40, 92, 3);
+    const blockH = 36 + f.lines.length * f.size * 0.95;
+    const top = 250 - blockH;
+    g.fillStyle = PAPER; g.fillRect(0, top, 300, blockH);
+    g.fillStyle = c.accent === BLACK ? INK.MW : c.accent; g.fillRect(0, top, 12, blockH);
+    f.lines.forEach((l, i) => txt(g, l, 26, top + 14 + f.size * 0.82 + i * f.size * 0.95, `900 ${f.size}px Archivo`, BLACK));
+    if (t) txt(g, `COVER: ${t.al || t.t} — ${t.a}`.slice(0, 52).toUpperCase(), 26, top + blockH - 9, "400 7.5px 'Space Mono'", "#6e6556");
+    // Footer
+    g.fillStyle = c.bg; g.fillRect(0, 250, 300, 50);
+    pickSquares(g, s, 18, 262, 24, c.fg);
+    txt(g, W.monthYear(s), 282, 280, "400 10px 'Space Mono'", c.fg, "right");
+  }
+
+  const DRAW = { mosaic: drawMosaic, openers: drawOpeners, star: drawStar };
+
+  function sleeveCanvas(s) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    return c;
+  }
+  function paintSleeve(rec) {
+    const g = rec.canvas.getContext("2d");
+    g.setTransform(512 / 300, 0, 0, 512 / 300, 0, 0);
+    g.clearRect(0, 0, 300, 300);
+    DRAW[treatment](g, rec.s, rec.schedule);
+    rec.tex.needsUpdate = true;
+  }
+
+  // ---------- Divider + crate textures ----------
+  function dividerTabTexture(year) {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 128;
+    const g = c.getContext("2d");
+    const col = YEAR_COLOURS[year];
+    g.fillStyle = col.bg; g.fillRect(0, 0, 256, 128);
+    txt(g, String(year), 128, 98, "900 84px Archivo", col.fg, "center", "-3px");
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  function dividerBodyTexture(year, list) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    const g = c.getContext("2d");
+    g.fillStyle = "#e8e2d4"; g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = "#cfc6b2"; g.lineWidth = 2;
+    for (let y = 30; y < 512; y += 30) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+    const col = YEAR_COLOURS[year];
+    g.lineWidth = 6; g.strokeStyle = col.bg === BLACK ? BLACK : col.bg;
+    g.font = "900 230px Archivo"; g.textAlign = "center"; g.letterSpacing = "-10px";
+    g.strokeText(String(year), 256, 300);
+    g.letterSpacing = "0px";
+    txt(g, `${list.length} SESSIONS`, 256, 370, "700 30px 'Archivo Narrow'", BLACK, "center", "6px");
+    txt(g, `${W.catNo(list[0])} – ${String(list.at(-1).n).padStart(3, "0")}`, 256, 412, "400 24px 'Space Mono'", "#6e6556", "center");
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  function woodTexture(light, label) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 128;
+    const g = c.getContext("2d");
+    g.fillStyle = light ? "#c79a62" : "#8a5a2e";
+    g.fillRect(0, 0, 512, 128);
+    let seed = label ? label.length * 7 : 3;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 60; i++) {
+      g.strokeStyle = `rgba(60,30,10,${0.05 + rnd() * 0.12})`;
+      g.lineWidth = 1 + rnd() * 2;
+      g.beginPath();
+      const y = rnd() * 128;
+      g.moveTo(0, y);
+      for (let x = 0; x <= 512; x += 32) g.lineTo(x, y + Math.sin(x / 60 + i) * 3);
+      g.stroke();
+    }
+    if (label) {
+      // Stencilled crate label
+      g.globalAlpha = 0.85;
+      txt(g, label, 256, 90, "900 64px Archivo", "#1c1a16", "center", "4px");
+      g.globalAlpha = 1;
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  // ---------- Model: three crates, two years each, a divider before each year ----------
+  const GAP = 0.11;
+  const CRATES = [[2021, 2022], [2023, 2024], [2025, 2026]].map((ys, ci) => {
+    const items = [];
+    // Newest first: each year's divider at the front of its section, then that year's sessions, newest first.
+    [...ys].reverse().forEach((y) => {
+      const list = S.filter((s) => W.year(s) === y);
+      if (!list.length) return;
+      items.push({ kind: "divider", year: y, list });
+      [...list].reverse().forEach((s) => items.push({ kind: "record", s }));
+    });
+    return { ci, ys, label: `${ys[0]}–${String(ys[1]).slice(2)}`, items, target: 0, cursor: 0, x: (ci - 1) * 2.85 };
+  });
+  let active = 2;
+  let pulled = false, pullT = 0;
+
+  // ---------- three.js scene ----------
+  const wrap = document.getElementById("crate-wrap");
+  const canvas = document.getElementById("crate-canvas");
+  const info = document.getElementById("crate-info");
+  const pull = document.getElementById("crate-pull");
+  let renderer, scene, camera, lamp, camX = CRATES[active].x;
+  const pickables = [];
+  const records = [];
+
+  function build() {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+
+    scene.add(new THREE.HemisphereLight(0xfff4e0, 0x5a4030, 0.85));
+    lamp = new THREE.SpotLight(0xffe2b8, 55, 22, Math.PI / 6, 0.55, 1.4);
+    lamp.position.set(camX + 2.2, 6.2, 4);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(1024, 1024);
+    scene.add(lamp, lamp.target);
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.25 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.08;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const wood = new THREE.MeshStandardMaterial({ map: woodTexture(true), roughness: 0.8 });
+    const woodDark = new THREE.MeshStandardMaterial({ map: woodTexture(false), roughness: 0.85 });
+    const edge = new THREE.MeshStandardMaterial({ color: 0xe9dfcc, roughness: 0.9 });
+    const back = new THREE.MeshStandardMaterial({ color: 0xd8ccb4, roughness: 0.9 });
+    const plastic = new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.6 });
+
+    CRATES.forEach((cr) => {
+      const grp = new THREE.Group();
+      grp.position.x = cr.x;
+      const len = cr.items.length * GAP + 0.6;
+      const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; grp.add(b); return b; };
+      box(2.5, 0.08, len, woodDark, 0, -0.04, -len / 2 + 0.3);
+      box(0.08, 0.75, len, wood, -1.25, 0.35, -len / 2 + 0.3);
+      box(0.08, 0.75, len, wood, 1.25, 0.35, -len / 2 + 0.3);
+      box(2.58, 0.75, 0.08, wood, 0, 0.35, -len + 0.3);
+      const labelled = new THREE.MeshStandardMaterial({ map: woodTexture(true, cr.label.replace("–", " – ")), roughness: 0.8 });
+      box(2.58, 0.42, 0.08, [wood, wood, wood, wood, labelled, wood], 0, 0.17, 0.3);
+
+      cr.items.forEach((it, k) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(0, 0.02, 0.15 - k * GAP);
+        let mesh;
+        if (it.kind === "record") {
+          const c = sleeveCanvas(it.s);
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 4;
+          mesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 0.035), [edge, edge, edge, edge, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 }), back]);
+          mesh.position.y = 1.1;
+          const rec = { s: it.s, canvas: c, tex, pending: false };
+          rec.schedule = () => { if (rec.pending) return; rec.pending = true; requestAnimationFrame(() => { rec.pending = false; paintSleeve(rec); }); };
+          records.push(rec);
+          paintSleeve(rec);
+        } else {
+          // Divider card: slightly wider than the sleeves, with a year tab poking up above the records.
+          mesh = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.BoxGeometry(2.36, 2.05, 0.02), [plastic, plastic, plastic, plastic, new THREE.MeshStandardMaterial({ map: dividerBodyTexture(it.year, it.list), roughness: 0.6 }), plastic]);
+          body.position.y = 1.025;
+          const tabTex = dividerTabTexture(it.year);
+          const tabMat = new THREE.MeshStandardMaterial({ map: tabTex, roughness: 0.5 });
+          const tab = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.42, 0.02), [plastic, plastic, plastic, plastic, tabMat, tabMat]);
+          const side = it.year % 2 ? -0.62 : 0.62;
+          tab.position.set(side, 2.05 + 0.2, 0);
+          body.castShadow = tab.castShadow = true;
+          mesh.add(body, tab);
+          mesh.position.y = 0;
+          body.userData = tab.userData = { ci: cr.ci, k };
+          pickables.push(body, tab);
+        }
+        if (it.kind === "record") { mesh.castShadow = true; mesh.userData = { ci: cr.ci, k }; pickables.push(mesh); }
+        it.pivot = pivot;
+        it.mesh = mesh;
+        pivot.add(mesh);
+        grp.add(pivot);
+      });
+      scene.add(grp);
+    });
+
+    // Start on the latest session, just behind the newest crate's front divider.
+    CRATES[2].target = CRATES[2].cursor = 1;
+
+    resize();
+    renderer.setAnimationLoop(tick);
+    document.getElementById("crate-loading").remove();
+    updateInfo();
+  }
+
+  function resize() {
+    if (!renderer) return;
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w < 600 ? 48 : 34;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+
+  function tick() {
+    const cr = CRATES[active];
+    camX += (cr.x - camX) * 0.09;
+    // When a record is pulled up, tilt the view up with it.
+    camera.position.set(camX, 3.9 + pullT * 0.5, 8.2);
+    camera.lookAt(camX, 0.7 + pullT * 1.0, -1.0);
+    lamp.position.x += (cr.x + 2.2 - lamp.position.x) * 0.09;
+    lamp.target.position.set(lamp.position.x - 2.2, 0, -0.8);
+    pullT += ((pulled ? 1 : 0) - pullT) * 0.12;
+
+    CRATES.forEach((c) => {
+      c.cursor += (c.target - c.cursor) * 0.14;
+      c.items.forEach((it, k) => {
+        const d = c.cursor - k; // >0: flicked past (in front of the selection)
+        let tilt;
+        if (d > 0.5) tilt = 0.95 + Math.min(d, 3) * 0.04;
+        else if (d > -0.5) tilt = 0.18 + (d + 0.5) * 0.3;
+        else tilt = -0.12 + Math.max(d, -4) * 0.015;
+        it.pivot.rotation.x = THREE.MathUtils.lerp(it.pivot.rotation.x, tilt, 0.2);
+        if (it.kind !== "record") return;
+        const lift = c === cr && k === c.target ? pullT : 0;
+        // Pull straight up out of the crate, standing upright and facing the camera.
+        it.mesh.position.y = 1.1 + lift * 1.9;
+        it.mesh.position.z = lift * 0.25;
+        it.mesh.rotation.x = -lift * it.pivot.rotation.x;
+      });
+    });
+    renderer.render(scene, camera);
+  }
+
+  // ---------- UI ----------
+  const nav = document.getElementById("crate-nav");
+  function renderNav() {
+    nav.innerHTML = CRATES.map((cr) => `<div class="crate-group">${cr.items.filter((i) => i.kind === "divider").sort((a, b) => a.year - b.year).map((d) => `<button class="chip ${cr.ci === active ? "on" : ""}" data-c="${cr.ci}" data-y="${d.year}">${d.year}</button>`).join("")}</div>`).join("")
+      + `<button class="chip latest" id="latest">Latest</button>`
+      + `<span class="crate-arrows"><button class="chip" id="prev-crate" aria-label="Previous crate">←</button><button class="chip" id="next-crate" aria-label="Next crate">→</button></span>`;
+    nav.querySelectorAll("[data-y]").forEach((b) => (b.onclick = () => {
+      const cr = CRATES[+b.dataset.c];
+      setActive(cr.ci);
+      go(cr.items.findIndex((i) => i.kind === "divider" && i.year === +b.dataset.y));
+    }));
+    nav.querySelector("#latest").onclick = () => { setActive(2); go(1); };
+    nav.querySelector("#prev-crate").onclick = () => setActive(active - 1);
+    nav.querySelector("#next-crate").onclick = () => setActive(active + 1);
+  }
+
+  function current() { const cr = CRATES[active]; return cr.items[cr.target]; }
+  function updateInfo() {
+    const cr = CRATES[active];
+    const it = current();
+    const pos = `crate ${cr.label} · ${cr.target + 1} of ${cr.items.length}`;
+    if (it.kind === "divider") {
+      info.innerHTML = `<div class="cat">${pos}</div><h3>${it.year}</h3>
+        <div class="divline">${it.list.length} sessions · ${it.list.map((s) => s.title).slice(0, 3).join(", ")}…</div>
+        <div class="help">↓ to flick into ${it.year} · ← → change crate</div>`;
+    } else {
+      const s = it.s;
+      info.innerHTML = `<div class="cat">${W.catNo(s)} · ${W.monthYear(s)} · ${pos}</div>
+        <h3>${W.esc(s.title)}</h3>
+        <div class="who">${W.pickOrder(s).map((w) => `<span style="background:${INK[w]}">${w}</span>`).join("")}</div>
+        <div class="help">↑ ↓ flick · Enter pull out · Esc put back</div>`;
+    }
+    renderNav();
+    if (pulled) showPull();
+  }
+  function showPull() {
+    const it = current();
+    if (it.kind !== "record") return setPulled(false);
+    const s = it.s;
+    pull.innerHTML = `<div class="cat">${W.catNo(s)} · ${W.monthYear(s)} · ${s.tracks.length} tracks</div><h3>${W.esc(s.title)}</h3>
+      <div class="theme">${W.esc(s.theme)}</div>
+      <div class="actions"><button class="btn" data-act="Opening on Apple Music…"> Play</button><button class="btn ghost" data-act="Opening on Spotify…">Spotify</button><button class="btn ghost" id="put-back">Put back</button></div>
+      <ol class="tracks">${s.tracks.map((t) => {
+        const u = artUrl(s, t, 80);
+        return `<li style="--ink:${INK[t.by] || "#888"}">
+          <span class="art">${u ? `<img src="${u}" alt="" loading="lazy">` : t.yt ? "▶ YT" : ""}</span>
+          <span class="t">${W.esc(t.t)}<em>${W.esc(t.a)}</em><small>${W.esc(t.al || "")}${t.y ? ` · ${t.y}` : ""}</small></span>
+          <span class="d"><b>${t.by || "?"}</b>${t.yt ? "YT" : W.fmtDur(t.d)}</span></li>`;
+      }).join("")}</ol>`;
+    pull.querySelector("#put-back").onclick = () => setPulled(false);
+    pull.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => toast(b.dataset.act)));
+  }
+  function setPulled(v) {
+    pulled = v && current().kind === "record";
+    pull.classList.toggle("open", pulled);
+    if (pulled) showPull();
+  }
+  function go(k) {
+    const cr = CRATES[active];
+    const n = Math.max(0, Math.min(cr.items.length - 1, k));
+    if (n !== cr.target) { cr.target = n; setPulled(false); updateInfo(); }
+  }
+  function setActive(ci) {
+    const n = Math.max(0, Math.min(CRATES.length - 1, ci));
+    if (n !== active) { active = n; setPulled(false); updateInfo(); }
+  }
+
+  // Input
+  let wheelY = 0, wheelX = 0;
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      wheelX += e.deltaX;
+      if (Math.abs(wheelX) > 120) { setActive(active + (wheelX > 0 ? 1 : -1)); wheelX = 0; }
+    } else {
+      wheelY += e.deltaY;
+      if (Math.abs(wheelY) > 60) { go(CRATES[active].target + (wheelY > 0 ? 1 : -1)); wheelY = 0; }
+    }
+  }, { passive: false });
+  let drag = null, dragMoved = false;
+  canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; dragMoved = false; });
+  window.addEventListener("pointerup", () => (drag = null));
+  canvas.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy)) { setActive(active + (dx < 0 ? 1 : -1)); drag = { x: e.clientX, y: e.clientY }; dragMoved = true; }
+    else if (Math.abs(dy) > 28) { go(CRATES[active].target + (dy < 0 ? 1 : -1)); drag = { x: e.clientX, y: e.clientY }; dragMoved = true; }
+  });
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  canvas.addEventListener("click", (e) => {
+    if (dragMoved) return;
+    const r = canvas.getBoundingClientRect();
+    ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(pickables, false)[0];
+    if (!hit) return;
+    const { ci, k } = hit.object.userData;
+    if (ci !== active) { setActive(ci); return; }
+    if (k === CRATES[active].target) setPulled(!pulled); else go(k);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!renderer) return;
+    const k = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (k) { e.preventDefault(); go(CRATES[active].target + k); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); setActive(active - 1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); setActive(active + 1); }
+    if (e.key === "Enter") { current().kind === "divider" ? go(CRATES[active].target + 1) : setPulled(!pulled); }
+    if (e.key === "Escape") setPulled(false);
+  });
+
+  // Variant tabs = sleeve treatment
+  document.querySelectorAll(".variant-tab").forEach((tab) => (tab.onclick = () => {
+    document.querySelectorAll(".variant-tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    treatment = tab.dataset.v;
+    records.forEach(paintSleeve);
+  }));
+  WMTToolbar.mount({});
+
+  // Wait for the web fonts so canvas type uses Archivo / Space Mono, then build.
+  Promise.all(["900 100px Archivo", "800 100px Archivo", "700 100px 'Archivo Narrow'", "400 100px 'Space Mono'"].map((f) => document.fonts.load(f)))
+    .then(() => document.fonts.ready)
+    .catch(() => {})
+    .then(build);
+</script>
+</body>
+</html>

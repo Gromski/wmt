@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 001 — Sleeve identity · WMT</title>
+<link rel="stylesheet" href="../themes/default.css">
+<script src="../themes/wmt-data.js?v=4"></script>
+<script src="../themes/sleeves.js?v=4"></script>
+<script src="../themes/toolbar.js?v=4"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-display); padding-top: 52px; transition: background .2s, color .2s; }
+  #variant-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 8px 16px; display: flex; gap: 8px; align-items: center; font-family: system-ui; }
+  #variant-nav .sketch-name { font: 700 12px var(--font-mono); margin-right: 12px; color: var(--color-text-muted); }
+  .variant-tab { background: transparent; border: 1px solid var(--color-border); color: var(--color-text); border-radius: 999px; padding: 6px 14px; font: 600 13px system-ui; cursor: pointer; transition: all .15s ease; }
+  .variant-tab:hover { border-color: var(--color-text); }
+  .variant-tab.active { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
+
+  #viewport { transition: max-width .2s ease; }
+  header.page { padding: 28px 32px 8px; display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  header.page h1 { font: 900 clamp(28px, 4vw, 44px)/0.95 var(--font-display); letter-spacing: -1px; margin: 0; text-transform: uppercase; }
+  header.page p { margin: 6px 0 0; font: 400 15px/1.4 var(--font-serif); color: var(--color-text-muted); max-width: 560px; }
+
+  .feature { display: grid; grid-template-columns: minmax(260px, 420px) 1fr; gap: 32px; padding: 16px 32px 24px; align-items: start; }
+  @media (max-width: 760px) { .feature { grid-template-columns: 1fr; padding: 16px; } header.page { padding: 20px 16px 4px; } }
+  .big-sleeve { position: relative; aspect-ratio: 1; box-shadow: var(--shadow-lg); transition: transform .25s ease; }
+  .big-sleeve:hover { transform: rotate(-1deg) scale(1.01); }
+  .big-sleeve svg { display: block; width: 100%; height: 100%; }
+  .stepper { display: flex; gap: 8px; align-items: center; margin-top: 14px; font: 12px var(--font-mono); }
+  .stepper button { background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 16px; transition: all .15s; }
+  .stepper button:hover { background: var(--color-text); color: var(--color-bg); }
+
+  .meta .cat { font: 700 13px var(--font-mono); color: var(--color-text-muted); letter-spacing: 1px; }
+  .meta h2 { font: 900 clamp(26px, 3.2vw, 40px)/1 var(--font-display); margin: 6px 0 8px; letter-spacing: -0.5px; }
+  .meta .theme { font: italic 400 15px/1.45 var(--font-serif); color: var(--color-text-muted); margin: 0 0 16px; white-space: pre-line; max-width: 62ch; }
+  .tracklist { list-style: none; margin: 0; padding: 0; columns: 2 280px; column-gap: 24px; }
+  .tracklist li { display: grid; grid-template-columns: 26px 26px 1fr auto; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px dashed var(--color-border); break-inside: avoid; font-size: 14px; }
+  .tl-pos { font: 11px var(--font-mono); color: var(--color-text-muted); }
+  .tl-who { font: 800 10px var(--font-display); color: #fff; text-align: center; padding: 2px 0; border-radius: 2px; }
+  .tl-title { font-weight: 600; }
+  .tl-title em { display: block; font: italic 400 13px var(--font-serif); color: var(--color-text-muted); }
+  .tl-dur { font: 11px var(--font-mono); color: var(--color-text-muted); }
+
+  .notes { margin: 0 32px 8px; padding: 14px 16px; background: var(--color-surface); border-left: 4px solid var(--color-accent); font: 14px/1.5 var(--font-serif); max-width: 880px; }
+  .notes b { font-family: var(--font-display); }
+
+  h3.shelf-h { font: 700 12px var(--font-mono); letter-spacing: 2px; text-transform: uppercase; color: var(--color-text-muted); margin: 24px 32px 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; padding: 0 32px 24px; }
+  .grid .sleeve { aspect-ratio: 1; cursor: pointer; box-shadow: var(--shadow-sm); transition: transform .15s ease, box-shadow .15s ease; position: relative; }
+  .grid .sleeve:hover { transform: translateY(-4px) rotate(-1deg); box-shadow: var(--shadow-md); }
+  .grid .sleeve.on { outline: 3px solid var(--color-text); outline-offset: 3px; }
+  .grid svg, .shelf svg { display: block; width: 100%; height: 100%; }
+  .shelf { display: flex; gap: 6px; padding: 0 32px 48px; overflow-x: auto; }
+  .shelf .sleeve { flex: 0 0 56px; height: 56px; cursor: pointer; transition: transform .15s; }
+  .shelf .sleeve:hover { transform: translateY(-3px); }
+  @media (max-width: 760px) { .grid, .shelf { padding-left: 16px; padding-right: 16px; } .notes, h3.shelf-h { margin-left: 16px; margin-right: 16px; } }
+</style>
+</head>
+<body>
+<div id="variant-nav">
+  <span class="sketch-name">001 · SLEEVE IDENTITY</span>
+  <button class="variant-tab active" data-v="label">★ A: Label house</button>
+  <button class="variant-tab" data-v="generative">B: Generative record</button>
+  <button class="variant-tab" data-v="zine">C: Zine / print</button>
+</div>
+
+<div id="viewport">
+  <header class="page">
+    <div>
+      <h1 id="v-title">Label house</h1>
+      <p id="v-desc"></p>
+    </div>
+  </header>
+
+  <section class="feature">
+    <div>
+      <div class="big-sleeve" id="big"></div>
+      <div class="stepper">
+        <button id="prev" aria-label="Previous session">‹</button>
+        <button id="next" aria-label="Next session">›</button>
+        <span id="pos"></span>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="cat" id="cat"></div>
+      <h2 id="title"></h2>
+      <p class="theme" id="theme"></p>
+      <div id="tracks"></div>
+    </div>
+  </section>
+
+  <div class="notes" id="notes"></div>
+
+  <h3 class="shelf-h">All 33 sessions — click one to feature it</h3>
+  <div class="grid" id="grid"></div>
+  <h3 class="shelf-h">At thumbnail size (56px) — do they still read?</h3>
+  <div class="shelf" id="shelf"></div>
+</div>
+
+<script>
+  const S = WMT_SESSIONS;
+  const W = WMTSleeves;
+  const VARIANTS = {
+    label: {
+      title: "Label house",
+      desc: "Typographic sleeves, like a record label's house style. Colour by year, the theme as the headline, the pick order as four coloured squares. Three layouts rotate so the shelf doesn't look stamped out.",
+      notes: "<b>What it says:</b> “a label with a catalogue.” Instantly readable, strongest at thumbnail size. Year colours give the archive eras (2021 cobalt → 2026 black). <b>Risk:</b> least connected to the actual music — it's about the theme, not the picks.",
+    },
+    generative: {
+      title: "Generative record",
+      desc: "Each sleeve is drawn from the session's 16 picks: one ring per round, one arc per track, coloured by who picked it, arc length set by track length. Faded arcs are YouTube-only picks. Long tracks (6min+) get a black tick.",
+      notes: "<b>What it says:</b> “this is <i>our</i> data, played back.” Every sleeve is unique and honest — you can read who dominated, which round ran long, who went YouTube-only. <b>Risk:</b> sleeves look similar from a distance; the title is small.",
+    },
+    zine: {
+      title: "Zine / print",
+      desc: "Photocopied-flyer energy: a spot colour per session, halftone dots, ransom-note title cut from four typefaces, a rubber stamp with the session number, a bit of tape.",
+      notes: "<b>What it says:</b> “four mates, a bit chaotic, having a laugh.” Most personality and the most fun. <b>Risk:</b> noisiest at small sizes; the ransom type gets busy on long titles.",
+    },
+  };
+  let style = "label";
+  let current = S.length - 1;
+
+  function feature(i) {
+    current = (i + S.length) % S.length;
+    const s = S[current];
+    document.getElementById("big").innerHTML = W.render(style, s);
+    document.getElementById("cat").textContent = `${W.catNo(s)} · ${W.monthYear(s)} · ${s.tracks.length} tracks`;
+    document.getElementById("title").textContent = s.title;
+    document.getElementById("theme").textContent = s.theme;
+    document.getElementById("tracks").innerHTML = W.tracklistHTML(s);
+    document.getElementById("pos").textContent = `Session ${s.n} of ${S.length}`;
+    document.querySelectorAll("#grid .sleeve").forEach((el, k) => el.classList.toggle("on", k === current));
+  }
+
+  function renderAll() {
+    const v = VARIANTS[style];
+    document.getElementById("v-title").textContent = v.title;
+    document.getElementById("v-desc").textContent = v.desc;
+    document.getElementById("notes").innerHTML = v.notes;
+    const grid = document.getElementById("grid");
+    const shelf = document.getElementById("shelf");
+    grid.innerHTML = S.map((s, i) => `<div class="sleeve" data-i="${i}" title="${W.esc(W.catNo(s) + " — " + s.title)}">${W.render(style, s)}</div>`).join("");
+    shelf.innerHTML = S.map((s, i) => `<div class="sleeve" data-i="${i}" title="${W.esc(s.title)}">${W.render(style, s)}</div>`).join("");
+    document.querySelectorAll("[data-i]").forEach((el) => (el.onclick = () => { feature(+el.dataset.i); window.scrollTo({ top: 0, behavior: "smooth" }); }));
+    feature(current);
+  }
+
+  document.querySelectorAll(".variant-tab").forEach((tab) => {
+    tab.onclick = () => {
+      document.querySelectorAll(".variant-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      style = tab.dataset.v;
+      renderAll();
+    };
+  });
+  document.getElementById("prev").onclick = () => feature(current - 1);
+  document.getElementById("next").onclick = () => feature(current + 1);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") feature(current - 1);
+    if (e.key === "ArrowRight") feature(current + 1);
+  });
+
+  WMTToolbar.mount();
+  renderAll();
+  // Re-render once the display font has loaded so title measurement is exact.
+  Promise.all(["900 100px Archivo", "800 100px Archivo", "700 100px Fraunces", "700 100px 'Space Mono'", "700 100px 'Archivo Narrow'"].map((f) => document.fonts.load(f)))
+    .then(() => document.fonts.ready)
+    .then(renderAll);
+</script>
+</body>
+</html>
