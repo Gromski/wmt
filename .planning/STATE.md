@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
 status: executing
-stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-12-08T16:20:55.766Z"
+stopped_at: Completed 05-04-PLAN.md
+last_updated: "2026-12-08T16:23:15.545Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 05 execution started
-state_head: 18fc7a9ee4d2479ca76c2491c6521b3de4e84cc9
+state_head: 895a2b1216ba2126f7037f8794873240111f05ba
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 31
-  completed_plans: 20
+  completed_plans: 21
 milestone_name: milestone
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 ## Current Position
 
 Phase: 05 (Record-shop redesign) — EXECUTING
-Plan: 4 of 14
+Plan: 5 of 14
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 05 execution started
 
@@ -79,6 +79,7 @@ Progress: [██████████] 100%
 | Phase 05 P01 | 25 min | 3 tasks | 14 files |
 | Phase 05 P02 | 15 min | 3 tasks | 11 files |
 | Phase 05 P03 | 55 min | 3 tasks | 9 files |
+| Phase 05 P04 | 10 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -132,6 +133,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-02: import captures artwork from catalog relationship, then recovery, then one batched top-up; schema applied with drizzle-kit push
 - [Phase 05]: Sleeve month names come from a fixed MONTHS table (en-GB ICU prints September as SEPT); sleeve footer/spine use year colours on a full year-colour field as in the sketch
 - [Phase 05]: getSleeve() is synchronous and returns the per-session cached 512px canvas, painting once fonts are ready and repainting via rAF-coalesced notify as covers resolve; SleeveCanvas size accepts number|string
+- [Phase 05]: 05-04: attribution card keeps default Alert variant plus destructive left rule so row text stays foreground; Sonner follows next-themes resolvedTheme
 
 ### Pending Todos
 
@@ -160,6 +162,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T16:20:55.625Z
-Stopped at: Completed 05-03-PLAN.md
+Last session: 2026-12-08T16:23:15.401Z
+Stopped at: Completed 05-04-PLAN.md
 Resume file: None
