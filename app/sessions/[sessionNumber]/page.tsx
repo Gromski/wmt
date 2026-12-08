@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ContributorChip } from "@/components/ContributorChip";
+import { SleeveCanvas } from "@/components/sleeve/SleeveCanvas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -17,6 +18,7 @@ import * as schema from "@/db/schema";
 import { db } from "@/lib/db";
 import { sessionLengthLabel } from "@/lib/duration";
 import { buildRepeatIndex, repeatKey } from "@/lib/repeats";
+import { buildSleeveSession } from "@/lib/sleeve-layout";
 
 function appleLink(appleId: string | null): string | null {
   if (!appleId) return null;
@@ -59,6 +61,7 @@ export default async function SessionDetailPage({
       releaseYear: schema.tracks.releaseYear,
       appleId: schema.tracks.appleId,
       youtubeUrl: schema.tracks.youtubeUrl,
+      artworkUrl: schema.tracks.artworkUrl,
       durationMs: schema.tracks.durationMs,
       contributorInitials: schema.contributors.initials,
       contributorName: schema.contributors.name,
@@ -118,6 +121,7 @@ export default async function SessionDetailPage({
       releaseYear: r.releaseYear,
       appleId: r.appleId,
       youtubeUrl: r.youtubeUrl,
+      artworkUrl: r.artworkUrl,
       durationMs: r.durationMs,
       contributorInitials: r.contributorInitials,
       contributorName: r.contributorName,
@@ -134,6 +138,21 @@ export default async function SessionDetailPage({
 
   const isUnattributed = !first.attributionParsed;
 
+  // D-05: the sleeve title is derived from the theme, never stored.
+  const sleeve = buildSleeveSession({
+    sessionNumber: first.sessionNumber,
+    theme: first.theme,
+    dateMs: date ?? null,
+    tracks: tracks.map((t) => ({
+      position: t.position,
+      title: t.title,
+      artistName: t.artistName,
+      initials: t.contributorInitials,
+      artworkUrl: t.artworkUrl,
+      youtubeUrl: t.youtubeUrl,
+    })),
+  });
+
   return (
     <TooltipProvider>
       <main className="mx-auto max-w-[880px] px-6 pt-12">
@@ -145,56 +164,63 @@ export default async function SessionDetailPage({
           All sessions
         </Link>
 
-        <div className="mt-6 rounded-xl bg-card p-6">
-          <p className="text-sm text-muted-foreground">
-            Session {first.sessionNumber}
-          </p>
-          <h1 className="mt-1 text-[28px] font-semibold leading-tight">
-            {first.theme}
-          </h1>
-          <p
-            className={
-              date
-                ? "mt-2 text-base text-foreground"
-                : "mt-2 text-sm text-muted-foreground"
-            }
-          >
-            {dateLabel}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">{sessionLength}</p>
-
-          {headerContributors.size > 0 && (
-            <div className="mt-3 flex items-center gap-1">
-              {Array.from(headerContributors.entries()).map(
-                ([initials, name]) => (
-                  <ContributorChip
-                    key={initials}
-                    initials={initials}
-                    name={name}
-                    size={24}
-                  />
-                ),
-              )}
-            </div>
-          )}
-
-          {isUnattributed && (
-            <div className="mt-3">
-              <Badge variant="outline" className="text-muted-foreground">
-                Attribution pending
-              </Badge>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Attribution pending — this session&rsquo;s tracks haven&rsquo;t
-                been matched to contributors yet.
-              </p>
-            </div>
-          )}
-
-          {first.description && (
-            <p className="mt-4 whitespace-pre-line text-sm text-muted-foreground">
-              {first.description}
+        <div className="mt-6 flex flex-col gap-6 rounded-xl bg-card p-6 sm:flex-row sm:items-start">
+          <div className="shrink-0">
+            <SleeveCanvas session={sleeve} size={320} className="max-w-full" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-muted-foreground">
+              Session {first.sessionNumber}
             </p>
-          )}
+            <h1 className="mt-1 text-[28px] font-semibold leading-tight">
+              {first.theme}
+            </h1>
+            <p
+              className={
+                date
+                  ? "mt-2 text-base text-foreground"
+                  : "mt-2 text-sm text-muted-foreground"
+              }
+            >
+              {dateLabel}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {sessionLength}
+            </p>
+
+            {headerContributors.size > 0 && (
+              <div className="mt-3 flex items-center gap-1">
+                {Array.from(headerContributors.entries()).map(
+                  ([initials, name]) => (
+                    <ContributorChip
+                      key={initials}
+                      initials={initials}
+                      name={name}
+                      size={24}
+                    />
+                  ),
+                )}
+              </div>
+            )}
+
+            {isUnattributed && (
+              <div className="mt-3">
+                <Badge variant="outline" className="text-muted-foreground">
+                  Attribution pending
+                </Badge>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Attribution pending — this session&rsquo;s tracks
+                  haven&rsquo;t been matched to contributors yet.
+                </p>
+              </div>
+            )}
+
+            {first.description && (
+              <p className="mt-4 whitespace-pre-line text-sm text-muted-foreground">
+                {first.description}
+              </p>
+            )}
+          </div>
         </div>
 
         <Separator className="my-8" />
