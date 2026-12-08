@@ -1,4 +1,9 @@
+import { Suspense } from "react";
 import { HeadToHead } from "@/components/analytics/HeadToHead";
+import {
+  ShowFilter,
+  ShowFilterFallback,
+} from "@/components/analytics/ShowFilter";
 import { StaffCard } from "@/components/analytics/StaffCard";
 import { TriviaWall } from "@/components/analytics/TriviaWall";
 import { WildcardBin } from "@/components/analytics/WildcardBin";
@@ -170,7 +175,11 @@ export default async function AnalyticsPage() {
         {strapline}
       </p>
 
-      <section className="mt-10 grid grid-cols-1 gap-[26px] @min-[980px]:grid-cols-2">
+      <Suspense fallback={<ShowFilterFallback />}>
+        <ShowFilter />
+      </Suspense>
+
+      <section className="staff-grid mt-10 grid grid-cols-1 gap-[26px] @min-[980px]:grid-cols-2">
         {contributors.map((contributor, index) => {
           const facts = factsByPerson[index];
           if (!facts) return null;

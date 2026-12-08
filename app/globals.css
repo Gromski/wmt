@@ -335,3 +335,26 @@ html:not(.dark) body {
 [data-slot="tooltip-content"] {
   z-index: 9100;
 }
+
+/* /analytics "Show" filter (05-14). ShowFilter mirrors ?show= onto
+   <html data-show="XX"> (whitelisted values only, T-05-25). Everything that
+   belongs to one person carries data-person, every head-to-head pair row
+   carries data-pair="A B", so the wall narrows to one person without the
+   components knowing about the filter. One person shown gives a single card
+   at most 720px wide. */
+html[data-show="MW"] [data-person]:not([data-person="MW"]),
+html[data-show="JG"] [data-person]:not([data-person="JG"]),
+html[data-show="JS"] [data-person]:not([data-person="JS"]),
+html[data-show="IT"] [data-person]:not([data-person="IT"]) {
+  display: none;
+}
+html[data-show="MW"] [data-pair]:not([data-pair~="MW"]),
+html[data-show="JG"] [data-pair]:not([data-pair~="JG"]),
+html[data-show="JS"] [data-pair]:not([data-pair~="JS"]),
+html[data-show="IT"] [data-pair]:not([data-pair~="IT"]) {
+  display: none;
+}
+html[data-show]:not([data-show="all"]) .staff-grid {
+  grid-template-columns: 1fr;
+  max-width: 720px;
+}
