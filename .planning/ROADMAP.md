@@ -198,7 +198,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
      - a card per person with a taste-shape radar against the dashed shop average;
      - shelf-divider head-to-heads and a wildcard bin, with stats unchanged from `lib/similarity.ts`;
      - a year shelf and a trivia sticker wall.
-**Plans:** 19/19 plans executed (14 executed; 05-15..05-19 close the 05-VERIFICATION.md gaps)
+**Plans:** 19/20 plans executed (05-15..05-19 close the 05-VERIFICATION.md gaps; 05-20 closes UAT gap G-05-3)
 
 Plans:
 **Wave 1** *(05-01 and 05-02 are independent; 05-02's blocking probe gates only 05-02 and 05-03)*
@@ -247,5 +247,10 @@ Plans:
 
 **Wave 2** *(blocked on 05-15: shares DeckClient)*
 - [x] 05-17-PLAN.md — Crate-to-deck lifecycle: id-bound abandon timer with fake-clock tests (WR-01, SC-5), shared timing table with tests, crate remount on a new session set (WR-05)
+
+**Gap closure (UAT)** *(from 05-UAT.md gap G-05-3; run with `/gsd-execute-phase 05 --gaps-only`)*
+
+**Wave 1**
+- [ ] 05-20-PLAN.md — Visible keyboard focus on the crate (frame outline around the clipped canvas), crate chips and skip link, and the /analytics radars; guard test rejects every outline reset form and focus ring; Playwright probe in Chromium and WebKit (G-05-3)
 
 **UI hint**: yes
