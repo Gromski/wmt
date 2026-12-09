@@ -11,7 +11,10 @@ const BTN =
  * desktop controls through the same handlers, and nothing here plays audio:
  * the progress line only shows how far the deck has stepped. "Spin" keeps its
  * one-word label with the fuller accessible name (D-13). Text is React text
- * only (T-05-15).
+ * only (T-05-15). NowPlaying hides its controls and Listen link under 641px,
+ * so this bar carries the only outbound link on phones: the href is only the
+ * server-validated listenLink() output, never built or rewritten here
+ * (T-05-33).
  */
 export function MobileBar({
   track,
@@ -19,6 +22,7 @@ export function MobileBar({
   spinning,
   canPrevious,
   canNext,
+  listen,
   onPrevious,
   onToggleSpin,
   onNext,
@@ -29,6 +33,8 @@ export function MobileBar({
   spinning: boolean;
   canPrevious: boolean;
   canNext: boolean;
+  /** Validated outbound link for the current pick, or null (no link shown). */
+  listen: DeckTrack["listen"];
   onPrevious: () => void;
   onToggleSpin: () => void;
   onNext: () => void;
@@ -40,7 +46,11 @@ export function MobileBar({
   return (
     <section
       aria-label="Now spinning controls"
-      className="sticky bottom-0 z-50 hidden grid-cols-[44px_1fr_auto_auto_auto] items-center gap-2 border-foreground border-t-2 bg-card px-2.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgba(60,40,10,0.15)] @max-[641px]:grid"
+      className={`sticky bottom-0 z-50 hidden ${
+        listen
+          ? "grid-cols-[44px_1fr_auto_auto_auto_auto]"
+          : "grid-cols-[44px_1fr_auto_auto_auto]"
+      } items-center gap-2 border-foreground border-t-2 bg-card px-2.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgba(60,40,10,0.15)] @max-[641px]:grid`}
     >
       <div
         aria-hidden="true"
@@ -121,6 +131,18 @@ export function MobileBar({
       >
         {"⏭"}
       </button>
+      {listen ? (
+        <a
+          href={listen.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={listen.label}
+          title={listen.label}
+          className={BTN}
+        >
+          {"↗"}
+        </a>
+      ) : null}
     </section>
   );
 }

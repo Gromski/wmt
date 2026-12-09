@@ -380,6 +380,7 @@ export function DeckClient({ session }: { session: DeckSession }) {
           spinning={spinning}
           canPrevious={index > 0}
           canNext={index < n - 1}
+          listen={track.listen}
           onPrevious={goPrevious}
           onToggleSpin={toggleSpin}
           onNext={goNext}
