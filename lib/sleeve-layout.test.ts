@@ -132,6 +132,56 @@ function run() {
     "https://is1-ssl.mzstatic.com/{w}x{h}bb.jpg",
   );
 
+  // WR-03 / T-05-40: buildSleeveSession is the read boundary for artwork. Only
+  // mzstatic https templates with {w}/{h} survive; anything else is treated
+  // like missing art.
+  const GOOD = "https://is1-ssl.mzstatic.com/image/thumb/Music/x/{w}x{h}bb.jpg";
+  const gated = (artworkUrl: string | null, youtubeUrl: string | null) =>
+    buildSleeveSession({
+      sessionNumber: 6,
+      theme: "x",
+      dateMs: Date.UTC(2023, 5, 1),
+      tracks: [
+        {
+          position: 1,
+          title: "a",
+          artistName: "b",
+          initials: "MW",
+          artworkUrl,
+          youtubeUrl,
+        },
+      ],
+    });
+  const good = gated(GOOD, null);
+  assert.equal(good.tracks[0].artwork, GOOD, "a real template is kept");
+  assert.equal(tileTreatment(good.tracks[0]), "art");
+  for (const bad of [
+    "https://evil.example/{w}x{h}bb.jpg",
+    "http://is1-ssl.mzstatic.com/x/{w}x{h}bb.jpg",
+    "https://is1-ssl.mzstatic.com@evil.example/{w}x{h}bb.jpg",
+    "https://is1-ssl.mzstatic.com/x/{h}bb.jpg",
+    "https://is1-ssl.mzstatic.com/x/{w}bb.jpg",
+    "",
+  ]) {
+    const s = gated(bad, null);
+    assert.equal(s.tracks[0].artwork, null, `rejected: ${bad}`);
+    assert.equal(tileTreatment(s.tracks[0]), "missing");
+  }
+  assert.equal(
+    tileTreatment(
+      gated("https://evil.example/{w}x{h}.jpg", "https://youtu.be/x").tracks[0],
+    ),
+    "youtube",
+    "a rejected template falls through to the youtube treatment",
+  );
+  // The gate touches only artwork.
+  const g = gated("https://evil.example/{w}x{h}.jpg", null);
+  const ok = gated(GOOD, null);
+  assert.equal(g.trackCount, ok.trackCount);
+  assert.deepEqual(g.pickOrder, ok.pickOrder);
+  assert.equal(g.title, ok.title);
+  assert.deepEqual(g.colors, ok.colors);
+
   // positionLabel: side letters by round, bonus side after the fourth round.
   assert.equal(positionLabel(1, 4), "A1");
   assert.equal(positionLabel(5, 4), "B1");
