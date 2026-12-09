@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
 status: executing
-stopped_at: Completed 05-17-PLAN.md
-last_updated: "2026-12-09T16:29:00.916Z"
+stopped_at: Completed 05-20-PLAN.md
+last_updated: "2026-12-09T16:41:39.450Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 execution started
-state_head: 973fb302cb710329849b7d87134f81d70e496b96
+state_head: ef8cb2ea8be65c72669012944b54ae0018a13a27
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 38
-  completed_plans: 36
+  completed_plans: 37
 milestone_name: milestone
 ---
 
@@ -29,8 +29,8 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 ## Current Position
 
 Phase: 05 (Record-shop redesign) — EXECUTING
-Plan: 20 of 21
-Status: Executing Phase 05
+Plan: 21 of 21
+Status: Ready to execute
 Last activity: 2026-12-09 — Phase 05 execution started
 
 Progress: [██████████] 100%
@@ -95,6 +95,7 @@ Progress: [██████████] 100%
 | Phase 05 P18 | 14 min | 2 tasks | 6 files |
 | Phase 05 P19 | 12min | 3 tasks | 9 files |
 | Phase 5 P17 | 14 min | 3 tasks | 9 files |
+| Phase 05 P20 | 35 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -175,6 +176,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-19: import body validated by pure parseImportBody (printable ASCII token, max 8192); apple-token no-store with fixed 500; decade axis derived from data; IN-01/03/04/05 deferred
 - [Phase 5]: 05-17: ritual arms no abandon timer; only a started navigation does. One id-bound lifecycle in CrateView owns the only abandon timer; FlightOverlay keeps none.
 - [Phase 5]: 05-17: transition durations come from transitionTimings(); snappy click-to-needle-down is 1470ms.
+- [Phase 05]: 05-20: crate frame (not the clipped canvas) draws the canvas focus outline via has-[canvas:focus-visible]; outline resets allowlisted per token with reasons
 
 ### Pending Todos
 
@@ -203,6 +205,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-09T10:19:26.807Z
-Stopped at: Completed 05-17-PLAN.md
+Last session: 2026-12-09T16:41:39.203Z
+Stopped at: Completed 05-20-PLAN.md
 Resume file: None
