@@ -330,9 +330,10 @@ export function CrateView({
   }, [model]);
 
   return (
+    // The canvas fills this clipping frame, so the frame draws the canvas's focus outline (UI-SPEC focus rule).
     <div
       ref={containerRef}
-      className="relative mt-8 overflow-hidden border-2 border-foreground bg-[radial-gradient(ellipse_at_50%_30%,var(--card),var(--background))]"
+      className="relative mt-8 overflow-hidden border-2 border-foreground bg-[radial-gradient(ellipse_at_50%_30%,var(--card),var(--background))] has-[canvas:focus-visible]:outline-solid has-[canvas:focus-visible]:outline-2 has-[canvas:focus-visible]:outline-offset-2 has-[canvas:focus-visible]:outline-ring"
       style={{ height: "min(72vh, calc(100svh - 220px))" }}
     >
       <CrateChrome
@@ -351,7 +352,7 @@ export function CrateView({
         tabIndex={0}
         role="group"
         aria-label="Record crates"
-        className="block h-full w-full cursor-grab touch-none focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="block h-full w-full cursor-grab touch-none"
       />
       {!ready && (
         <p className="pointer-events-none absolute inset-0 grid place-items-center font-mono text-xs text-muted-foreground">

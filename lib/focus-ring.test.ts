@@ -115,6 +115,48 @@ function run() {
     `outline reset without a focus-visible ring: ${offenders.join(", ")}`,
   );
 
+  // (d) clip sites. A source scan cannot see clipping in general, so the known
+  // clip sites are pinned here and the browser check proves the pixels.
+  const tokens = (line: string): string[] =>
+    line.split(/[\s"'`]+/).filter(Boolean);
+
+  // Crate canvas: it fills an overflow-hidden frame, so any indicator on or
+  // outside its own box is clipped away. The frame draws it instead.
+  const crateFile = "components/crate/CrateView.tsx";
+  const crateLines = read(crateFile).split("\n");
+  const canvasAt = crateLines.findIndex((l) => l.includes("<canvas"));
+  assert.ok(canvasAt >= 0, `${crateFile} has a <canvas`);
+  const canvasClassAt = crateLines.findIndex(
+    (l, i) => i > canvasAt && l.includes("className="),
+  );
+  assert.ok(canvasClassAt >= 0, `${crateFile} canvas has a className`);
+  for (const token of tokens(crateLines[canvasClassAt])) {
+    assert.ok(
+      !token.includes("focus") && !/(^|:)(outline|ring)(-|$)/.test(token),
+      `${crateFile}:${canvasClassAt + 1} canvas token "${token}": the crate canvas fills an overflow-hidden frame, so an indicator on or outside its box is clipped; the frame draws it`,
+    );
+  }
+  const clipLines = crateLines
+    .map((l, i) => ({ l, n: i + 1 }))
+    .filter(({ l }) => l.includes("overflow-hidden"));
+  assert.equal(
+    clipLines.length,
+    1,
+    `${crateFile} has exactly one overflow-hidden line (found ${clipLines.map((c) => c.n).join(", ") || "none"})`,
+  );
+  const frameTokens = tokens(clipLines[0].l);
+  for (const needed of [
+    "has-[canvas:focus-visible]:outline-solid",
+    "has-[canvas:focus-visible]:outline-2",
+    "has-[canvas:focus-visible]:outline-offset-2",
+    "has-[canvas:focus-visible]:outline-ring",
+  ]) {
+    assert.ok(
+      frameTokens.includes(needed),
+      `${crateFile}:${clipLines[0].n} crate frame is missing ${needed}`,
+    );
+  }
+
   console.log("focus-ring.test.ts: all assertions passed");
 }
 
