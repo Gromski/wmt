@@ -1,5 +1,5 @@
 ---
-status: complete
+status: diagnosed
 phase: 05-record-shop-redesign
 source: [05-VERIFICATION.md]
 started: 2026-12-09T10:27:33.635Z
@@ -64,5 +64,20 @@ blocked: 0
   reason: "User reported: Tabbing seems to cyel through search, crate and then two other options that I can't disern"
   severity: major
   test: 3
-  artifacts: []
-  missing: []
+  root_cause: "Crate <canvas> (tabIndex=0) replaces the global outline with focus-visible:outline-none + ring-3 ring-ring/50 box-shadow, painted outside its box; the canvas fills an overflow-hidden container so the ring is fully clipped (invisible stop). Under Safari defaults only text fields and explicit tabindex elements are tab stops, so the in-page cycle is search -> Crate radio -> canvas -> leave page. CHIP (year chips/arrows) and skip link also suppress the outline in favour of a faint 50% ring; /analytics recharts-surface SVGs are tab stops with outline-hidden and no indicator. lib/focus-ring.test.ts accepts any focus-visible:ring- and ignores outline-hidden."
+  artifacts:
+    - path: "components/crate/CrateView.tsx"
+      issue: "canvas (line ~354) uses focus-visible:outline-none + ring-3 ring-ring/50; container (line ~335) is overflow-hidden so the ring is clipped"
+    - path: "components/crate/CrateChrome.tsx"
+      issue: "CHIP (line ~21) uses outline-none + faint ring-3 ring/50; skip link (line ~68) uses focus:outline-none"
+    - path: "components/ui/chart.tsx"
+      issue: "[&_.recharts-surface]:outline-hidden leaves focusable radar SVGs with no focus indicator"
+    - path: "lib/focus-ring.test.ts"
+      issue: "gate accepts any focus-visible:ring- and does not flag outline-hidden"
+  missing:
+    - "Canvas focus indicator that survives the overflow-hidden clip (inset ring / negative outline offset, or ring on container via has-[canvas:focus-visible]) at full 2px var(--ring) strength"
+    - "CHIP and skip link use the global 2px outline instead of outline-none + 50% ring"
+    - "Override outline-hidden on .recharts-surface with a visible (inset) indicator"
+    - "Extend focus-ring.test.ts to flag outline-hidden and faint/clipped replacements"
+    - "Note: header/chip/panel stops in Safari need 'Press Tab to highlight each item' (browser setting, not app defect)"
+  debug_session: .planning/debug/focus-ring-invisible-tab-stops.md
