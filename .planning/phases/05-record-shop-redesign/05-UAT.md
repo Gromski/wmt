@@ -94,5 +94,19 @@ blocked: 0
   reason: "User reported: Before moving on, this is the screengrab from the desktop when the record is clicked. the overlap should be removed [screenshot: Screenshot 2026-12-09 at 14.55.06.png — /sessions?view=crate at ~1920px desktop, record WMT 029 pulled; the pulled sleeve extends past the canvas's right edge and is cut off under the tracklist side panel; the bottom-left caption card also overlaps the crates]"
   severity: cosmetic
   test: 9
-  artifacts: []
-  missing: []
+  root_cause: "crate-scene.ts tick() frames camera/pulled sleeve for the full canvas rect (centred at W/2, no setViewOffset/insets), but TracklistPanel is an absolute z-10 overlay (right-0, w-[min(380px,88%)]) that does not narrow the canvas. Sleeve half-width scales with canvas height (CrateView.tsx:336 min(72vh,100svh-220px)), so on viewports taller than ~810px the sleeve runs ~50-75px under the panel. Pulling also tilts the camera (y+0.5, lookAt y+1.0), dropping the crates ~17% of H into the bottom-left caption card (CrateChrome.tsx:130). Side effect: at 1024x768 the Latest chip ends up under the panel."
+  artifacts:
+    - path: "components/crate/crate-scene.ts"
+      issue: "tick()/resize() camera framing ignores the panel and caption-card overlays"
+    - path: "components/crate/TracklistPanel.tsx"
+      issue: "absolute overlay (line ~38) occludes the right ~380px of the canvas without informing the scene"
+    - path: "components/crate/CrateChrome.tsx"
+      issue: "caption card (line ~130) overlays the crates once the pulled-state camera tilt drops them; nav z-10 also loses to panel at narrow widths"
+    - path: "components/crate/CrateView.tsx"
+      issue: "canvas height formula (line ~336); createCrateScene call (~291-310) is where occlusion insets would be wired"
+  missing:
+    - "Frame the pulled scene to the free rect (left of the panel), e.g. camera.setViewOffset eased by pullT plus a fit factor so the sleeve fits W-panelW"
+    - "Caption card no longer overlaps crates/sleeve when pulled (stow it while pulled, move out of canvas, or reserve a bottom inset)"
+    - "Pure lib/ function + unit test asserting sleeve rect inside free rect over a W x H grid"
+    - "Must run after 05-20 (both touch CrateView.tsx/CrateChrome.tsx); keep CrateView's single overflow-hidden frame line intact for 05-20 guard (d)"
+  debug_session: .planning/debug/pulled-record-overlaps-tracklist-panel.md
