@@ -127,7 +127,14 @@ export function CrateChrome({
         </button>
       </nav>
 
-      <div className="absolute bottom-3 left-3 z-10 max-h-[45%] w-[min(340px,calc(100%-1.5rem))] overflow-y-auto border-2 border-foreground bg-card p-3 shadow-chip sm:p-4 sm:shadow-panel">
+      {/* The card steps aside while a record is pulled so it never covers the
+          lifted sleeve or the crates; the tracklist panel carries the record
+          meanwhile (G-05-9). */}
+      <div
+        aria-hidden={state.pulled}
+        inert={state.pulled}
+        className={`absolute bottom-3 left-3 z-10 max-h-[45%] w-[min(340px,calc(100%-1.5rem))] overflow-y-auto border-2 border-foreground bg-card p-3 shadow-chip transition-opacity duration-[240ms] ease-out motion-reduce:transition-none sm:p-4 sm:shadow-panel ${state.pulled ? "pointer-events-none opacity-0" : ""}`}
+      >
         {item?.kind === "divider" ? (
           <>
             <p className="font-mono text-xs text-muted-foreground">
