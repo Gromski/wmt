@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DeckClient, type DeckTrack } from "@/components/deck/DeckClient";
 import * as schema from "@/db/schema";
 import { type ArtistTagRow, buildArtistGenreMap } from "@/lib/analytics";
+import { isAppleArtworkTemplate } from "@/lib/artwork";
 import { db } from "@/lib/db";
 import { listenLink, roundPrompts } from "@/lib/release";
 import { buildRepeatIndex, repeatKey } from "@/lib/repeats";
@@ -139,7 +140,12 @@ export default async function SessionDetailPage({
       releaseYear: r.releaseYear,
       durationMs: r.durationMs,
       genre: genreByArtist.get(r.artistName ?? "") ?? null,
-      artworkUrl: r.artworkUrl,
+      // Read-time allow-list (T-05-34): anything that is not an https
+      // *.mzstatic.com template becomes null and the deck shows its fallback tile.
+      artworkUrl:
+        r.artworkUrl && isAppleArtworkTemplate(r.artworkUrl)
+          ? r.artworkUrl
+          : null,
       appleId: r.appleId,
       youtubeUrl: r.youtubeUrl,
       initials: r.contributorInitials,
@@ -149,6 +155,12 @@ export default async function SessionDetailPage({
       repeats:
         pickersByKey.get(repeatKey(r.title ?? "", r.artistName ?? "")) ?? [],
     }));
+
+  // A session with no session_tracks rows yields one left-join row with a null
+  // position, passes the rows.length guard above and would crash DeckClient in
+  // prerender (tracks[0] undefined, (index + 1) / n is NaN). dynamicParams=false
+  // then renders the shop's "No such record" page for it instead (T-05-35).
+  if (tracks.length === 0) notFound();
 
   // D-05: the sleeve title is derived from the theme, never stored. The sleeve
   // model also gives the catalogue number, year colours and round size.

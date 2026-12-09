@@ -34,7 +34,10 @@ export type DeckTrack = {
   durationMs: number | null;
   /** Primary genre for the artist, or null when none is tagged. */
   genre: string | null;
-  /** Apple artwork TEMPLATE ({w}x{h}); sized at render time via artworkUrl(). */
+  /**
+   * Apple artwork TEMPLATE ({w}x{h}). Allow-listed at the session page boundary
+   * (isAppleArtworkTemplate, else null) and sized at render time via artworkUrl().
+   */
   artworkUrl: string | null;
   appleId: string | null;
   youtubeUrl: string | null;
