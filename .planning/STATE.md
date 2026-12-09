@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
 status: executing
-stopped_at: Completed 05-16-PLAN.md
-last_updated: "2026-12-09T10:09:41.824Z"
+stopped_at: Completed 05-18-PLAN.md
+last_updated: "2026-12-09T10:12:28.669Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 execution started
-state_head: 4a4ce199c37a20517c0ab7f9f6646a513d992d0b
+state_head: 6dcc458a7484603cdc13a7f5c3e4aba4209894d2
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 36
-  completed_plans: 33
+  completed_plans: 34
 milestone_name: milestone
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 ## Current Position
 
 Phase: 05 (Record-shop redesign) — EXECUTING
-Plan: 17 of 19
+Plan: 18 of 19
 Status: Ready to execute
 Last activity: 2026-12-09 — Phase 05 execution started
 
@@ -92,6 +92,7 @@ Progress: [██████████] 100%
 | Phase 05 P14 | 30 min | 3 tasks | 13 files |
 | Phase 05 P15 | 8 min | 2 tasks | 3 files |
 | Phase 05 P16 | 10min | 2 tasks | 5 files |
+| Phase 05 P18 | 14 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -167,6 +168,8 @@ Recent decisions affecting current work:
 - [Phase 05]: Year shelf trend rule: under 3 years change between first and last active year average = holding steady
 - [Phase 05]: 05-15: MobileBar Listen href is only listenLink() output; artwork allow-listed once at session page boundary; empty session -> notFound
 - [Phase 05]: 05-16: remove bare outline-none from shared primitives (not add focus-visible:outline-2); global :focus-visible rule is the one indicator, guarded by lib/focus-ring.test.ts
+- [Phase 05]: 05-18: artwork templates are allow-listed once in buildSleeveSession (read boundary for all SleeveSession consumers); rejected values behave like missing art
+- [Phase 05]: 05-18: crate-scene build uses a LIFO Disposer (lib/disposer.ts); buildScene wraps assembleScene and runs it on throw, dispose() uses the same path
 
 ### Pending Todos
 
@@ -195,6 +198,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-09T10:09:41.578Z
-Stopped at: Completed 05-16-PLAN.md
+Last session: 2026-12-09T10:12:28.445Z
+Stopped at: Completed 05-18-PLAN.md
 Resume file: None
