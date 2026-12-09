@@ -4,6 +4,7 @@ import { LogIn, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { ListenPlatformToggle } from "@/components/ListenPlatformToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ export function GlobalHeader() {
             );
           })}
 
+          <ListenPlatformToggle />
           <ThemeToggle />
 
           {isPending && <div className="size-11" aria-hidden="true" />}

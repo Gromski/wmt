@@ -40,3 +40,30 @@ export function platformVariants<L extends { href: string }>(
   const only = apple ?? spotify;
   return only ? [{ variant: null, link: only }] : [];
 }
+
+/** localStorage key holding the visitor's choice ("apple" | "spotify"). */
+export const PLATFORM_STORAGE_KEY = "wmt-listen-platform";
+
+/**
+ * Normalises a stored or attribute value. Only the exact lowercase "spotify"
+ * is honoured; anything else is the default, so no stored value can do more
+ * than pick between the two fixed choices (T-261209-r26-02).
+ */
+export function parsePlatform(raw: string | null | undefined): Platform {
+  return raw === "spotify" ? "spotify" : DEFAULT_PLATFORM;
+}
+
+/**
+ * Blocking pre-paint script (inlined first in <body>): copies a stored
+ * "spotify" onto <html data-listen> before the header and deck paint, so a
+ * Spotify visitor never sees an Apple label flash. One try/catch statement; a
+ * blocked or throwing localStorage (Safari private mode) is swallowed. Only
+ * the fixed literal "spotify" ever reaches the DOM. Built at import time from
+ * repo constants via JSON.stringify and references bare `localStorage` and
+ * `document` so the tests can inject stubs through new Function parameters.
+ */
+export const PLATFORM_INIT_SCRIPT = `try{if(localStorage.getItem(${JSON.stringify(
+  PLATFORM_STORAGE_KEY,
+)})===${JSON.stringify("spotify")}){document.documentElement.setAttribute(${JSON.stringify(
+  "data-listen",
+)},${JSON.stringify("spotify")})}}catch(e){}`;

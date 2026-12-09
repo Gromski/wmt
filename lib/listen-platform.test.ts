@@ -8,7 +8,10 @@ import assert from "node:assert/strict";
 import {
   byPlatform,
   DEFAULT_PLATFORM,
+  PLATFORM_INIT_SCRIPT,
+  PLATFORM_STORAGE_KEY,
   PLATFORMS,
+  parsePlatform,
   platformVariants,
 } from "./listen-platform";
 
@@ -63,6 +66,61 @@ test("platformVariants: two different hrefs -> apple then spotify, tagged", () =
     { variant: "apple", link: a },
     { variant: "spotify", link: s },
   ]);
+});
+
+test("parsePlatform: only the exact lowercase 'spotify' is honoured", () => {
+  assert.equal(parsePlatform("spotify"), "spotify");
+  for (const raw of [
+    "apple",
+    null,
+    undefined,
+    "",
+    "Spotify",
+    " spotify",
+    "<img src=x>",
+  ]) {
+    assert.equal(parsePlatform(raw), "apple", String(raw));
+  }
+});
+
+// Runs the init script against stub localStorage / document, as the browser
+// would. Returns every setAttribute call.
+function runInit(getItem: (key: string) => string | null) {
+  const calls: [string, string][] = [];
+  const keys: string[] = [];
+  const storage = {
+    getItem: (key: string) => {
+      keys.push(key);
+      return getItem(key);
+    },
+  };
+  const doc = {
+    documentElement: {
+      setAttribute: (k: string, v: string) => calls.push([k, v]),
+    },
+  };
+  new Function("localStorage", "document", PLATFORM_INIT_SCRIPT)(storage, doc);
+  return { calls, keys };
+}
+
+test("init script: stored 'spotify' sets data-listen once", () => {
+  const { calls, keys } = runInit(() => "spotify");
+  assert.deepEqual(calls, [["data-listen", "spotify"]]);
+  assert.deepEqual(keys, [PLATFORM_STORAGE_KEY]);
+  assert.equal(PLATFORM_STORAGE_KEY, "wmt-listen-platform");
+});
+
+test("init script: any other stored value sets nothing", () => {
+  for (const v of ["apple", null, "SPOTIFY", "<img src=x>"]) {
+    assert.deepEqual(runInit(() => v).calls, [], String(v));
+  }
+});
+
+test("init script: throwing storage is swallowed and sets nothing", () => {
+  const { calls } = runInit(() => {
+    throw new Error("SecurityError");
+  });
+  assert.deepEqual(calls, []);
 });
 
 if (failures.length > 0) {

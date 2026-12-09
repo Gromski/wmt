@@ -8,6 +8,7 @@ import {
 import { GlobalHeader } from "@/components/GlobalHeader";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { PLATFORM_INIT_SCRIPT } from "@/lib/listen-platform";
 import "./globals.css";
 
 // D-10: exactly the 400 / 700 / 900 weights. Archivo and Archivo Narrow are
@@ -56,6 +57,10 @@ export default function RootLayout({
       className={`${archivo.variable} ${archivoNarrow.variable} ${fraunces.variable} ${spaceMono.variable}`}
     >
       <body className="font-sans bg-background text-foreground antialiased">
+        {/* Blocking pre-paint script: mirrors the stored listening platform
+            onto <html data-listen> before the header and deck paint. */}
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: PLATFORM_INIT_SCRIPT is a repo constant with no request or user data */}
+        <script dangerouslySetInnerHTML={{ __html: PLATFORM_INIT_SCRIPT }} />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
