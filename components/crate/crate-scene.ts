@@ -34,6 +34,20 @@ import {
   sleeveFontsReady,
   subscribeSleeve,
 } from "@/components/sleeve/sleeve-cache";
+import {
+  CAMERA,
+  easeFraming,
+  type FrameInsets,
+  type Framing,
+  fovFor,
+  GAP,
+  IDENTITY_FRAMING,
+  LIFT,
+  lean,
+  PIVOT,
+  pullFraming,
+  SLEEVE,
+} from "@/lib/crate-framing";
 import { type Crate, latestPosition } from "@/lib/crates";
 import { createDisposer, type Disposer } from "@/lib/disposer";
 import type { SleeveSession } from "@/lib/sleeve-layout";
@@ -91,9 +105,15 @@ export type CrateSceneOptions = {
   onReady?: () => void;
   /** Enter on a record that is already pulled up: open it on the deck. */
   onOpen?: (sessionNumber: number) => void;
+  /**
+   * Canvas-relative CSS px that DOM overlays cover while a record is pulled up
+   * (the tracklist panel on the right, the crate navigation along the top).
+   * Read on resize and on each pull; the pulled record is framed inside what
+   * is left (G-05-9).
+   */
+  occluders?: () => FrameInsets;
 };
 
-const GAP = 0.11;
 const CRATE_SPACING = 2.85;
 const INK = "#1c1a16";
 const PAPER = "#e8e2d4";
@@ -120,13 +140,6 @@ type CrateState = {
   /** The record mesh at each slot, null for a divider. */
   records: (Mesh | null)[];
 };
-
-function lean(distance: number): number {
-  // distance = cursor - k: > 0 means flicked past (in front of the selection).
-  if (distance > 0.5) return 0.95 + Math.min(distance, 3) * 0.04;
-  if (distance > -0.5) return 0.18 + (distance + 0.5) * 0.3;
-  return -0.12 + Math.max(distance, -4) * 0.015;
-}
 
 function drawText(
   g: CanvasRenderingContext2D,
@@ -429,7 +442,9 @@ function assembleScene(
   // Meshes the raycaster may hit: record sleeves and divider bodies/tabs.
   const pickables: Mesh[] = [];
 
-  const recordGeometry = track.geometry(new BoxGeometry(2.2, 2.2, 0.035));
+  const recordGeometry = track.geometry(
+    new BoxGeometry(SLEEVE.size, SLEEVE.size, SLEEVE.depth),
+  );
   const dividerBodyGeometry = track.geometry(new BoxGeometry(2.36, 2.05, 0.02));
   const dividerTabGeometry = track.geometry(new BoxGeometry(0.82, 0.42, 0.02));
 
@@ -474,7 +489,7 @@ function assembleScene(
 
     crate.items.forEach((item, k) => {
       const pivot = new Group();
-      pivot.position.set(0, 0.02, 0.15 - k * GAP);
+      pivot.position.set(0, PIVOT.y, PIVOT.z0 - k * GAP);
       if (item.kind === "record") {
         const sleeve = sessions.get(item.sessionNumber);
         let front: Material;
@@ -501,7 +516,7 @@ function assembleScene(
           front,
           back,
         ]);
-        mesh.position.y = 1.1;
+        mesh.position.y = LIFT.restY;
         mesh.castShadow = true;
         mesh.userData = { ci, k };
         pickables.push(mesh);
@@ -563,6 +578,48 @@ function assembleScene(
   let pullT = 0;
   let lifted: { mesh: Mesh; pivot: Group } | null = null;
 
+  // Pulled-record framing (G-05-9): the camera's projection window moves with
+  // pullT toward `framingTarget`, so the lifted sleeve is drawn inside the part
+  // of the canvas the tracklist panel and the crate navigation leave free.
+  let viewW = 0;
+  let viewH = 0;
+  let framingTarget: Framing = IDENTITY_FRAMING;
+  let appliedFraming: Framing | null = null;
+
+  function readInsets(): FrameInsets {
+    try {
+      return opts.occluders?.() ?? { top: 0, right: 0, bottom: 0, left: 0 };
+    } catch {
+      return { top: 0, right: 0, bottom: 0, left: 0 };
+    }
+  }
+
+  function retarget() {
+    framingTarget = pullFraming({
+      width: viewW,
+      height: viewH,
+      item: states[active]?.target ?? 0,
+      insets: readInsets(),
+    });
+  }
+
+  function frameCamera() {
+    if (viewW === 0 || viewH === 0) return;
+    const f = easeFraming(framingTarget, pullT);
+    const last = appliedFraming;
+    if (
+      last &&
+      last.zoom === f.zoom &&
+      last.offsetX === f.offsetX &&
+      last.offsetY === f.offsetY
+    ) {
+      return;
+    }
+    appliedFraming = f;
+    camera.zoom = f.zoom;
+    camera.setViewOffset(viewW, viewH, f.offsetX, f.offsetY, viewW, viewH);
+  }
+
   const emit = () => {
     if (disposed) return;
     const state = states[active];
@@ -574,7 +631,7 @@ function assembleScene(
   };
 
   function resetLift(l: { mesh: Mesh }) {
-    l.mesh.position.y = 1.1;
+    l.mesh.position.y = LIFT.restY;
     l.mesh.position.z = 0;
     l.mesh.rotation.x = 0;
   }
@@ -643,6 +700,8 @@ function assembleScene(
       }
       lifted = { mesh, pivot: state.pivots[state.target] };
       pulled = true;
+      // Pick up the lifted item, and a nav that wrapped after fonts loaded.
+      retarget();
       emit();
     },
     putBack() {
@@ -654,21 +713,26 @@ function assembleScene(
       const mesh = disposed ? null : recordMesh(sessionNumber);
       if (!mesh) return null;
       // Port of sketch 006 sleeveRect(): project the four front-face corners
-      // (the face sits 0.0175 in front of the mesh centre) into canvas client
-      // coordinates and take their bounds.
+      // (the face sits half the sleeve depth in front of the mesh centre) into
+      // canvas client coordinates and take their bounds. The projection goes
+      // through the framed camera, so the crate-to-deck flight starts where the
+      // sleeve is actually drawn.
       mesh.updateWorldMatrix(true, false);
       const box = canvas.getBoundingClientRect();
       let minX = Number.POSITIVE_INFINITY;
       let minY = Number.POSITIVE_INFINITY;
       let maxX = Number.NEGATIVE_INFINITY;
       let maxY = Number.NEGATIVE_INFINITY;
+      const half = SLEEVE.size / 2;
       for (const [x, y] of [
-        [-1.1, -1.1],
-        [1.1, -1.1],
-        [1.1, 1.1],
-        [-1.1, 1.1],
+        [-half, -half],
+        [half, -half],
+        [half, half],
+        [-half, half],
       ]) {
-        const p = mesh.localToWorld(new Vector3(x, y, 0.0175)).project(camera);
+        const p = mesh
+          .localToWorld(new Vector3(x, y, SLEEVE.depth / 2))
+          .project(camera);
         const px = box.left + ((p.x + 1) / 2) * box.width;
         const py = box.top + ((1 - p.y) / 2) * box.height;
         minX = Math.min(minX, px);
@@ -875,8 +939,14 @@ function assembleScene(
     if (w === 0 || h === 0) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = w < 600 ? 48 : 34;
+    camera.fov = fovFor(w);
     camera.updateProjectionMatrix();
+    viewW = w;
+    viewH = h;
+    retarget();
+    // A resize never leaves a stale frame: forget what was applied and redo it.
+    appliedFraming = null;
+    frameCamera();
   }
 
   const resizeObserver = new ResizeObserver(resize);
@@ -914,8 +984,9 @@ function assembleScene(
     // The camera tilts up with a pulled record (direct snap under reduced motion).
     pullT += ((pulled ? 1 : 0) - pullT) * rate(0.14);
     if (Math.abs((pulled ? 1 : 0) - pullT) < 0.002) pullT = pulled ? 1 : 0;
-    camera.position.set(camX, 3.9 + pullT * 0.5, 8.2);
-    camera.lookAt(camX, 0.7 + pullT * 1.0, -1.0);
+    camera.position.set(camX, CAMERA.y + pullT * CAMERA.pullY, CAMERA.z);
+    camera.lookAt(camX, CAMERA.lookY + pullT * CAMERA.pullLookY, CAMERA.lookZ);
+    frameCamera();
     lamp.target.position.set(lamp.position.x - 2.2, 0, -0.8);
 
     states.forEach((state) => {
@@ -931,8 +1002,8 @@ function assembleScene(
 
     if (lifted) {
       const { mesh, pivot } = lifted;
-      mesh.position.y = 1.1 + pullT * 1.9;
-      mesh.position.z = pullT * 0.25;
+      mesh.position.y = LIFT.restY + pullT * LIFT.liftY;
+      mesh.position.z = pullT * LIFT.liftZ;
       mesh.rotation.x = -pullT * pivot.rotation.x;
       if (!pulled && pullT === 0) {
         resetLift(lifted);

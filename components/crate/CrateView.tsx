@@ -28,6 +28,7 @@ import {
 } from "@/components/transition/FlightOverlay";
 import { Gatefold } from "@/components/transition/Gatefold";
 import { ARTWORK_SIZES, artworkUrl } from "@/lib/artwork";
+import type { FrameInsets } from "@/lib/crate-framing";
 import { groupIntoCrates, latestPosition } from "@/lib/crates";
 import {
   ABANDON_MS,
@@ -37,6 +38,25 @@ import {
 import type { SleeveSession } from "@/lib/sleeve-layout";
 import { chooseMode, markOpened, readOpened } from "@/lib/transition-mode";
 import type { CrateSceneHandle, CrateSceneState } from "./crate-scene";
+
+/**
+ * What the DOM overlays cover while a record is pulled up, in canvas-relative
+ * CSS px: the tracklist panel on the right and the crate navigation along the
+ * top. The scene frames the lifted sleeve inside the rest (G-05-9). The caption
+ * card is stowed while pulled, so nothing covers the bottom or the left.
+ */
+function readPulledInsets(container: HTMLElement): FrameInsets {
+  const nav = container.querySelector<HTMLElement>(
+    'nav[aria-label="Crate navigation"]',
+  );
+  const aside = container.querySelector<HTMLElement>("aside");
+  return {
+    top: nav ? nav.offsetTop + nav.offsetHeight : 0,
+    right: aside ? aside.offsetWidth : 0,
+    bottom: 0,
+    left: 0,
+  };
+}
 
 /** The crates, sleeves, info and liner lookups the scene and chrome read. */
 function buildCrateModel(sessions: SessionCardPayload[]) {
@@ -295,6 +315,7 @@ export function CrateView({
           sessions: model.sleeves,
           reducedMotion,
           onOpen: (n) => openRef.current(n),
+          occluders: () => readPulledInsets(container),
           onChange: (state) => {
             if (disposed) return;
             setSel(state);
