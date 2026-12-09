@@ -13,13 +13,47 @@
 // is the fix that works.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = process.cwd();
 
 // Primitives that must carry no outline reset at all.
-const PRIMITIVES = ["components/ui/select.tsx", "components/ui/toggle.tsx"];
+const PRIMITIVES = [
+  "components/ui/select.tsx",
+  "components/ui/toggle.tsx",
+  "components/ui/button.tsx",
+  "components/ui/input.tsx",
+];
+
+// The one line allowed to reset the outline without a ring: the Gatefold
+// dialog layer, a tabIndex=-1 container that takes programmatic focus and is
+// not a control.
+const ALLOWLIST = [
+  {
+    file: "components/transition/Gatefold.tsx",
+    needle: "fixed inset-0 z-[9000]",
+  },
+];
+
+// Every .tsx under a directory, recursively, as repo-relative paths.
+function tsxFiles(rel: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(join(ROOT, rel), { withFileTypes: true })) {
+    const child = `${rel}/${entry.name}`;
+    if (entry.isDirectory()) out.push(...tsxFiles(child));
+    else if (entry.name.endsWith(".tsx")) out.push(child);
+  }
+  return out;
+}
+
+// A ring is a box-shadow, so it survives an outline reset.
+function hasRingReplacement(line: string): boolean {
+  return (
+    line.includes("focus-visible:ring-") ||
+    line.includes("focus-visible:outline-solid")
+  );
+}
 
 // True when the line has a bare `outline-none` class token. Variant-prefixed
 // pieces (`focus:outline-none`) and the different `outline-hidden` token are
@@ -61,6 +95,25 @@ function run() {
         );
       });
   }
+
+  // (c) repo-wide: a bare reset needs a focus-visible ring on the same line
+  const offenders: string[] = [];
+  for (const rel of [...tsxFiles("app"), ...tsxFiles("components")]) {
+    read(rel)
+      .split("\n")
+      .forEach((line, i) => {
+        if (!hasBareReset(line) || hasRingReplacement(line)) return;
+        const allowed = ALLOWLIST.some(
+          (a) => a.file === rel && line.includes(a.needle),
+        );
+        if (!allowed) offenders.push(`${rel}:${i + 1}`);
+      });
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `outline reset without a focus-visible ring: ${offenders.join(", ")}`,
+  );
 
   console.log("focus-ring.test.ts: all assertions passed");
 }
