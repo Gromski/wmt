@@ -163,7 +163,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Import Pipeline | 3/3 | Complete   | 2026-07-14 |
 | 3. Archive Browsing | 6/6 | Complete | 2026-08-11 |
 | 4. Analytics | 4/4 | Complete   | 2026-08-13 |
-| 5. Record-shop redesign | 14/14 | In Progress | - |
+| 5. Record-shop redesign | 15/19 | In Progress | - |
 
 ### Phase 5: Record-shop redesign
 
@@ -198,7 +198,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
      - a card per person with a taste-shape radar against the dashed shop average;
      - shelf-divider head-to-heads and a wildcard bin, with stats unchanged from `lib/similarity.ts`;
      - a year shelf and a trivia sticker wall.
-**Plans:** 19 plans (14 executed; 05-15..05-19 close the 05-VERIFICATION.md gaps)
+**Plans:** 15/19 plans executed (14 executed; 05-15..05-19 close the 05-VERIFICATION.md gaps)
 
 Plans:
 **Wave 1** *(05-01 and 05-02 are independent; 05-02's blocking probe gates only 05-02 and 05-03)*
@@ -240,7 +240,7 @@ Plans:
 **Gap closure** *(from 05-VERIFICATION.md and 05-REVIEW.md; run with `/gsd-execute-phase 05 --gaps-only`)*
 
 **Wave 1** *(05-15, 05-16, 05-18 and 05-19 are independent)*
-- [ ] 05-15-PLAN.md — Deck: Listen link in the phone sticky bar (SC-4, CR-02), allow-listed deck artwork (WR-03), empty session → No such record (WR-06)
+- [x] 05-15-PLAN.md — Deck: Listen link in the phone sticky bar (SC-4, CR-02), allow-listed deck artwork (WR-03), empty session → No such record (WR-06)
 - [ ] 05-16-PLAN.md — Keyboard focus outline restored on Button, Input, SelectTrigger and Toggle, plus a repo-wide guard test (CR-01)
 - [ ] 05-18-PLAN.md — Allow-listed artwork for every sleeve consumer (WR-03) and a leak-free crate scene build failure path (WR-02)
 - [ ] 05-19-PLAN.md — /api/import body guard (WR-07), apple-token no-store (IN-02), data-driven decade axis (WR-04), Info deferrals recorded

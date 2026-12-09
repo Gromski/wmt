@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
 status: executing
-stopped_at: Completed 05-14-PLAN.md
-last_updated: "2026-12-08T20:06:38.312Z"
-last_activity: 2026-12-08
+stopped_at: Completed 05-15-PLAN.md
+last_updated: "2026-12-09T10:07:15.157Z"
+last_activity: 2026-12-09
 last_activity_desc: Phase 05 execution started
-state_head: 8c1bb7cc47b94a2a96b90e45dc1b939de83d1e9a
+state_head: 494de79c794bd709c47a63c2589e169844b08b86
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 36
-  completed_plans: 31
+  completed_plans: 32
 milestone_name: milestone
 ---
 
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 ## Current Position
 
-Phase: 05 (Record-shop redesign) — READY TO EXECUTE
-Plan: 14 of 14
+Phase: 05 (Record-shop redesign) — EXECUTING
+Plan: 16 of 19
 Status: Ready to execute
-Last activity: 2026-12-08 — Phase 05 execution started
+Last activity: 2026-12-09 — Phase 05 execution started
 
 Progress: [██████████] 100%
 
@@ -90,6 +90,7 @@ Progress: [██████████] 100%
 | Phase 05 P12 | 40 min | 2 tasks | 8 files |
 | Phase 05 P13 | 25 min | 2 tasks | 5 files |
 | Phase 05 P14 | 30 min | 3 tasks | 13 files |
+| Phase 05 P15 | 8 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -163,6 +164,7 @@ Recent decisions affecting current work:
 - [Phase 05]: Show filter lives in ?show= (five whitelisted values) mirrored onto html[data-show]; fixed CSS hides non-matching [data-person]/[data-pair] so /analytics stays static
 - [Phase 05]: Trivia repeats use lib/repeats repeatKey/buildRepeatIndex; stickers are emitted only when the data supports the fact
 - [Phase 05]: Year shelf trend rule: under 3 years change between first and last active year average = holding steady
+- [Phase 05]: 05-15: MobileBar Listen href is only listenLink() output; artwork allow-listed once at session page boundary; empty session -> notFound
 
 ### Pending Todos
 
@@ -191,6 +193,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T17:52:48.495Z
-Stopped at: Completed 05-14-PLAN.md
+Last session: 2026-12-09T10:07:14.928Z
+Stopped at: Completed 05-15-PLAN.md
 Resume file: None
