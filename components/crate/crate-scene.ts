@@ -35,6 +35,7 @@ import {
   subscribeSleeve,
 } from "@/components/sleeve/sleeve-cache";
 import { type Crate, latestPosition } from "@/lib/crates";
+import { createDisposer, type Disposer } from "@/lib/disposer";
 import type { SleeveSession } from "@/lib/sleeve-layout";
 import { catalogueNumber } from "@/lib/sleeve-title";
 import { yearColors } from "@/lib/year-colors";
@@ -169,9 +170,30 @@ export function createCrateScene(opts: CrateSceneOptions): CrateSceneHandle {
   }
 }
 
+/**
+ * One cleanup path for success and failure (WR-02): everything the scene
+ * acquires registers with `cleanup`, which handle.dispose() runs on a normal
+ * unmount and which runs here when assembly throws part-way (the deliberate
+ * missing-year-colour throw, a canvas or WebGL error). The caller then frees
+ * the renderer and its context and CrateView falls back to the grid.
+ */
 function buildScene(
   renderer: WebGLRenderer,
   opts: CrateSceneOptions,
+): CrateSceneHandle {
+  const cleanup = createDisposer();
+  try {
+    return assembleScene(renderer, opts, cleanup);
+  } catch (error) {
+    cleanup.run();
+    throw error;
+  }
+}
+
+function assembleScene(
+  renderer: WebGLRenderer,
+  opts: CrateSceneOptions,
+  cleanup: Disposer,
 ): CrateSceneHandle {
   const { canvas, container, crates, sessions, reducedMotion } = opts;
 
@@ -182,8 +204,21 @@ function buildScene(
   const geometries = new Set<BufferGeometry>();
   const materials = new Set<Material>();
   const textures = new Set<Texture>();
-  const unsubscribers: (() => void)[] = [];
   const repaints: (() => void)[] = [];
+
+  // Registered first so it runs last: async callbacks (sleeve repaints, the
+  // font-ready repaint) check `disposed` and stop touching freed resources.
+  cleanup.add(() => {
+    disposed = true;
+  });
+  cleanup.add(() => {
+    for (const g of geometries) g.dispose();
+    for (const m of materials) m.dispose();
+    for (const t of textures) t.dispose();
+    geometries.clear();
+    materials.clear();
+    textures.clear();
+  });
 
   const track = {
     geometry<T extends BufferGeometry>(g: T): T {
@@ -361,6 +396,7 @@ function buildScene(
   lamp.position.set(camX + 2.2, 6.2, 4);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(1024, 1024);
+  cleanup.add(() => lamp.shadow.dispose());
   scene.add(lamp, lamp.target);
 
   const floor = new Mesh(
@@ -446,7 +482,7 @@ function buildScene(
           const tex = track.texture(new CanvasTexture(getSleeve(sleeve)));
           tex.colorSpace = SRGBColorSpace;
           tex.anisotropy = anisotropy;
-          unsubscribers.push(
+          cleanup.add(
             subscribeSleeve(item.sessionNumber, () => {
               if (!disposed) tex.needsUpdate = true;
             }),
@@ -650,26 +686,10 @@ function buildScene(
       if (disposed) return;
       disposed = true;
       renderer.setAnimationLoop(null);
-      for (const off of unsubscribers) off();
-      unsubscribers.length = 0;
-      resizeObserver.disconnect();
-      canvas.removeEventListener("keydown", onKeyDown);
-      canvas.removeEventListener("click", onClick);
-      canvas.removeEventListener("wheel", onWheel);
-      canvas.removeEventListener("pointerdown", onPointerDown);
-      canvas.removeEventListener("pointermove", onPointerMove);
-      canvas.removeEventListener("pointerup", endDrag);
-      canvas.removeEventListener("pointercancel", endDrag);
       if (drag) releaseCapture(drag.id);
       drag = null;
-      canvas.removeEventListener("webglcontextlost", onContextLost);
-      lamp.shadow.dispose();
-      for (const g of geometries) g.dispose();
-      for (const m of materials) m.dispose();
-      for (const t of textures) t.dispose();
-      geometries.clear();
-      materials.clear();
-      textures.clear();
+      // Newest first: listeners and the observer go before GPU resources.
+      cleanup.run();
       pickables.length = 0;
       lifted = null;
       renderer.dispose();
@@ -861,14 +881,24 @@ function buildScene(
 
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
-  canvas.addEventListener("keydown", onKeyDown);
-  canvas.addEventListener("click", onClick);
-  canvas.addEventListener("wheel", onWheel, { passive: false });
-  canvas.addEventListener("pointerdown", onPointerDown);
-  canvas.addEventListener("pointermove", onPointerMove);
-  canvas.addEventListener("pointerup", endDrag);
-  canvas.addEventListener("pointercancel", endDrag);
-  canvas.addEventListener("webglcontextlost", onContextLost);
+  cleanup.add(() => resizeObserver.disconnect());
+  const listen = (
+    type: string,
+    handler: (e: never) => void,
+    options?: AddEventListenerOptions,
+  ) => {
+    const listener = handler as EventListener;
+    canvas.addEventListener(type, listener, options);
+    cleanup.add(() => canvas.removeEventListener(type, listener));
+  };
+  listen("keydown", onKeyDown);
+  listen("click", onClick);
+  listen("wheel", onWheel, { passive: false });
+  listen("pointerdown", onPointerDown);
+  listen("pointermove", onPointerMove);
+  listen("pointerup", endDrag);
+  listen("pointercancel", endDrag);
+  listen("webglcontextlost", onContextLost);
 
   // ---- Frame loop --------------------------------------------------------------
 
