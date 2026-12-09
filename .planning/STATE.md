@@ -5,10 +5,10 @@ current_phase: 05
 current_phase_name: Record-shop redesign
 status: verifying
 stopped_at: context exhaustion at 75% (2026-12-09)
-last_updated: "2026-12-09T18:12:12.040Z"
+last_updated: "2026-12-09T19:45:46.257Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 execution started
-state_head: 4c25f4b702d1d5f6609ded7027b94781798c93fc
+state_head: ac956ab64a414874a0c4a1a28bf7a3ff4a523d88
 progress:
   total_phases: 5
   completed_phases: 4
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 Phase: 05 (Record-shop redesign) — EXECUTING
 Plan: 21 of 21
 Status: Phase complete — ready for verification
-Last activity: 2026-12-09 - Completed quick task 261209-ow5: Spotify playlist backfill
+Last activity: 2026-12-09 - Completed quick task 261209-r26: Listening platform preference
 
 Progress: [██████████] 100%
 
@@ -199,6 +199,7 @@ None yet.
 | 261207-kpa | Loosen Apple catalog matcher (exact-title ±30s, leading article, artist order, album anchor) | 2026-12-07 | 7e0b5a3 | [261207-kpa-loosen-apple-catalog-matcher-for-known-m](./quick/261207-kpa-loosen-apple-catalog-matcher-for-known-m/) |
 | 261207-lcc | Manual Apple Music link overrides (dashboard card, survives re-import) | 2026-12-07 | 87b414f | [261207-lcc-manual-apple-music-link-overrides-for-tr](./quick/261207-lcc-manual-apple-music-link-overrides-for-tr/) |
 | 261209-ow5 | Spotify playlist backfill: match session tracks to public Spotify playlists and store spotify IDs | 2026-12-09 | 4c25f4b | [261209-ow5-spotify-playlist-backfill-match-session-](./quick/261209-ow5-spotify-playlist-backfill-match-session-/) |
+| 261209-r26 | Listening platform preference: Apple Music/Spotify toggle drives all listen links + Spotify playlist link | 2026-12-09 | ac956ab | [261209-r26-listening-platform-preference-apple-musi](./quick/261209-r26-listening-platform-preference-apple-musi/) |
 
 ## Deferred Items
 
