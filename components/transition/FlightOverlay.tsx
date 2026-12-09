@@ -15,9 +15,6 @@ export type FlightRect = {
   height: number;
 };
 
-/** Longest the overlay waits for the route to change before giving up. */
-const ABANDON_MS = 5000;
-
 /**
  * Every ritual duration is scaled by the mode factor rather than keeping a
  * separate timeline per mode (crate-to-deck-transition.md "Motion patterns").
@@ -56,7 +53,6 @@ export function FlightOverlay({
   fromRect,
   mode,
   sleeveRect,
-  onDone,
   onNavigate,
 }: {
   session: SleeveSession;
@@ -65,8 +61,6 @@ export function FlightOverlay({
   mode: ArrivalMode;
   /** The projected 3D sleeve, in client pixels. */
   sleeveRect?: FlightRect;
-  /** Called only when navigation was abandoned; a normal run unmounts with the crate. */
-  onDone: () => void;
   /** The navigation to the deck has started (the session counts as opened). */
   onNavigate?: () => void;
 }) {
@@ -76,12 +70,10 @@ export function FlightOverlay({
   const sleeveCanvasRef = useRef<HTMLCanvasElement>(null);
   const startedRef = useRef(false);
   const aliveRef = useRef(false);
-  const onDoneRef = useRef(onDone);
   const onNavigateRef = useRef(onNavigate);
   useEffect(() => {
-    onDoneRef.current = onDone;
     onNavigateRef.current = onNavigate;
-  }, [onDone, onNavigate]);
+  }, [onNavigate]);
 
   const useSleeve = mode !== "reduced" && sleeveRect !== undefined;
   // Disc geometry: tucked centred behind the sleeve, or at the fallback rect.
@@ -115,9 +107,6 @@ export function FlightOverlay({
     // StrictMode runs this effect, its cleanup and the effect again: the ref
     // keeps the run single, `aliveRef` keeps it from outliving a real unmount.
     aliveRef.current = true;
-    const giveUp = window.setTimeout(() => {
-      if (aliveRef.current) onDoneRef.current();
-    }, ABANDON_MS);
 
     if (!startedRef.current) {
       startedRef.current = true;
@@ -176,7 +165,6 @@ export function FlightOverlay({
 
     return () => {
       aliveRef.current = false;
-      window.clearTimeout(giveUp);
     };
   }, []);
 

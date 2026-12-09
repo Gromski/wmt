@@ -30,12 +30,14 @@ import {
 import { Gatefold } from "@/components/transition/Gatefold";
 import { ARTWORK_SIZES, artworkUrl } from "@/lib/artwork";
 import { groupIntoCrates, latestPosition } from "@/lib/crates";
+import {
+  ABANDON_MS,
+  createFlightLifecycle,
+  type FlightLifecycle,
+} from "@/lib/flight-lifecycle";
 import type { SleeveSession } from "@/lib/sleeve-layout";
 import { chooseMode, markOpened, readOpened } from "@/lib/transition-mode";
 import type { CrateSceneHandle, CrateSceneState } from "./crate-scene";
-
-/** Longest a started navigation may leave the crate on screen before it is handed back. */
-const ABANDON_MS = 6000;
 
 /**
  * The 3D crate dig. three.js lives in ./crate-scene and is reached only through
@@ -114,6 +116,8 @@ export function CrateView({
   // The record being flown to the deck, or null. While set, the overlay owns
   // the disc and a second open is ignored.
   const [flight, setFlight] = useState<{
+    /** The lifecycle id this flight's abandon timer is bound to. */
+    id: number;
     session: SleeveSession;
     mode: ArrivalMode;
     fromRect: FlightRect;
@@ -121,10 +125,25 @@ export function CrateView({
     liner?: SessionLiner;
   } | null>(null);
 
-  // Give up on a navigation that never changes the route (the overlays unmount
-  // with the crate, so a normal run clears this on unmount).
-  const abandonTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(abandonTimer.current), []);
+  // The one abandon timer for the flight in progress, bound to the flight's id
+  // so a stale timer can never tear down a later flight (WR-01). Created lazily
+  // in handlers and effects, never during render.
+  const abandonRef = useRef<(id: number) => void>(() => {});
+  const lifecycleRef = useRef<FlightLifecycle | null>(null);
+  const getLifecycle = useCallback((): FlightLifecycle => {
+    if (!lifecycleRef.current) {
+      lifecycleRef.current = createFlightLifecycle({
+        timers: {
+          set: (callback, ms) => window.setTimeout(callback, ms),
+          clear: (handle) => window.clearTimeout(handle),
+        },
+        abandonMs: ABANDON_MS,
+        onAbandon: (id) => abandonRef.current(id),
+      });
+    }
+    return lifecycleRef.current;
+  }, []);
+  useEffect(() => () => lifecycleRef.current?.dispose(), []);
 
   const openRecord = useCallback(
     (sessionNumber: number) => {
@@ -167,8 +186,10 @@ export function CrateView({
       if (mode === "ritual" && !(sleeveRect && liner)) mode = "snappy";
       // The gatefold sets its own arrival when the visitor continues, so a
       // cancelled ritual leaves nothing behind.
+      const id = getLifecycle().begin(mode);
       if (mode !== "ritual") setArrival({ sessionNumber, mode });
       setFlight({
+        id,
         session,
         mode,
         liner,
@@ -186,7 +207,7 @@ export function CrateView({
         },
       });
     },
-    [flight, model.sleeves, model.liners],
+    [flight, getLifecycle, model.sleeves, model.liners],
   );
 
   // Enter on the canvas reaches the scene, which asks for the latest handler.
@@ -207,34 +228,41 @@ export function CrateView({
     return () => handle?.setRecordHidden(hiddenWith, false);
   }, [hiddenWith]);
 
-  const abandonFlight = useCallback(() => {
-    clearArrival();
-    setFlight(null);
+  // The lifecycle gave up on flight `id` (its route never changed). Only that
+  // flight is handed back; a newer flight is left alone.
+  useEffect(() => {
+    abandonRef.current = (id) => {
+      clearArrival();
+      setFlight((f) => (f?.id === id ? null : f));
+    };
   }, []);
 
   // The navigation to the deck has started: the session now counts as opened,
   // and a route that never changes hands the crate back after a while.
   const navigationStarted = useCallback(
-    (sessionNumber: number) => {
+    (sessionNumber: number, id: number) => {
       try {
         markOpened(window.localStorage, sessionNumber);
       } catch {
         // storage unavailable: the ritual just plays again next time
       }
-      window.clearTimeout(abandonTimer.current);
-      abandonTimer.current = window.setTimeout(abandonFlight, ABANDON_MS);
+      getLifecycle().navigationStarted(id);
     },
-    [abandonFlight],
+    [getLifecycle],
   );
 
   // Esc in the gatefold: the sleeve is back in the crate. Unhide the record
   // (the layout effect cleanup), keep it pulled up and hand focus back to the
   // crate. A cancelled ritual does not count as opened.
-  const cancelRitual = useCallback(() => {
-    clearArrival();
-    setFlight(null);
-    canvasRef.current?.focus({ preventScroll: true });
-  }, []);
+  const cancelRitual = useCallback(
+    (id: number) => {
+      if (!getLifecycle().end(id)) return;
+      clearArrival();
+      setFlight((f) => (f?.id === id ? null : f));
+      canvasRef.current?.focus({ preventScroll: true });
+    },
+    [getLifecycle],
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -342,8 +370,10 @@ export function CrateView({
             session={flight.session}
             liner={flight.liner}
             fromRect={flight.fromRect}
-            onCancel={cancelRitual}
-            onContinue={() => navigationStarted(flight.session.sessionNumber)}
+            onCancel={() => cancelRitual(flight.id)}
+            onContinue={() =>
+              navigationStarted(flight.session.sessionNumber, flight.id)
+            }
           />
         ) : (
           <FlightOverlay
@@ -351,8 +381,9 @@ export function CrateView({
             fromRect={flight.fromRect}
             mode={flight.mode}
             sleeveRect={flight.sleeveRect}
-            onDone={abandonFlight}
-            onNavigate={() => navigationStarted(flight.session.sessionNumber)}
+            onNavigate={() =>
+              navigationStarted(flight.session.sessionNumber, flight.id)
+            }
           />
         ))}
     </div>
