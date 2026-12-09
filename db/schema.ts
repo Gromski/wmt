@@ -101,6 +101,8 @@ export const sessions = sqliteTable("sessions", {
     .notNull()
     .default(true), // false → shown in Attribution Error Card (IMPORT-08)
   appleMusicPlaylistId: text("apple_music_playlist_id"),
+  // Public Spotify playlist ID; set by scripts/backfill-spotify.ts from lib/spotify-playlists.ts
+  spotifyPlaylistId: text("spotify_playlist_id"),
 });
 
 export const contributors = sqliteTable("contributors", {
