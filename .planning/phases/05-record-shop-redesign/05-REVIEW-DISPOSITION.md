@@ -7,6 +7,30 @@ findings:
     severity: warning
     disposition: open
     title: "`decadeAxis` lets one bad release year balloon every staff card's decade strip"
+  - id: WR-09
+    severity: warning
+    disposition: open
+    title: "Below 600px the pulled sleeve is completely hidden under the tracklist panel (the G-05-9 defect survives)"
+  - id: WR-10
+    severity: warning
+    disposition: open
+    title: "The `SelectItem` allowlist entry leaves the only focus indicator at about 1.3:1 contrast"
+  - id: IN-01
+    severity: info
+    disposition: open
+    title: "Sleeve cache never retries or refreshes"
+  - id: IN-03
+    severity: info
+    disposition: deferred
+    title: "Newline replace is inconsistent"
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "Liner-note trailing ellipsis"
+  - id: IN-05
+    severity: info
+    disposition: open
+    title: "Hidden record still raycast-pickable, wheel and touch scroll trap, radar `aria-label`, faux bold, stale `--disc-fly-ms`"
   - id: IN-06
     severity: info
     disposition: open
@@ -19,6 +43,14 @@ findings:
     severity: info
     disposition: open
     title: "`Disposer.run()` errors are discarded on both teardown paths"
+  - id: IN-09
+    severity: info
+    disposition: open
+    title: "Pulled framing is coupled to a bare `querySelector(\"aside\")` and only samples the DOM on pull and resize"
+  - id: IN-10
+    severity: info
+    disposition: open
+    title: "`crate-framing.test.ts` source guard is a magic-number grep that will flag unrelated literals"
   - id: CR-01
     severity: critical
     disposition: fixed
@@ -55,29 +87,13 @@ findings:
     severity: warning
     disposition: fixed
     title: "`/api/import` parses the request body unguarded"
-  - id: IN-01
-    severity: info
-    disposition: deferred
-    title: "Sleeve image cache never retries and never refreshes"
   - id: IN-02
     severity: info
     disposition: fixed
     title: "`apple-token` route could set `Cache-Control: no-store` and avoid echoing internals"
-  - id: IN-03
-    severity: info
-    disposition: deferred
-    title: "Newline replace is inconsistent"
-  - id: IN-04
-    severity: info
-    disposition: deferred
-    title: "Liner-note artists line always ends with an ellipsis"
-  - id: IN-05
-    severity: info
-    disposition: deferred
-    title: "Misc minor items"
-open: 4
-total: 18
-recorded: 2026-12-09T10:24:35.790Z
+open: 11
+total: 22
+recorded: 2026-12-09T16:56:17.959Z
 ---
 
 # Phase 05: Code Review Disposition
@@ -85,9 +101,17 @@ recorded: 2026-12-09T10:24:35.790Z
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
 | WR-08 | warning | open | - |
+| WR-09 | warning | open | - |
+| WR-10 | warning | open | - |
+| IN-01 | info | open | - |
+| IN-03 | info | deferred | Deferred (05-19): no defect today; derived titles carry at most one forced break, so first-newline replace gives the same text |
+| IN-04 | info | open | - |
+| IN-05 | info | open | - |
 | IN-06 | info | open | - |
 | IN-07 | info | open | - |
 | IN-08 | info | open | - |
+| IN-09 | info | open | - |
+| IN-10 | info | open | - |
 | CR-01 | critical | fixed | Fixed (05-16): outline-none removed from button/input/select/toggle; guard lib/focus-ring.test.ts; confirmed by re-review 0a8e8cc (not in the current review) |
 | CR-02 | critical | fixed | Fixed (05-15): MobileBar renders validated Listen link from listenLink(); confirmed by re-review 0a8e8cc (not in the current review) |
 | WR-01 | warning | fixed | Fixed (05-17): lib/flight-lifecycle.ts id-bound abandon timer, fake-clock race test; confirmed by re-review 0a8e8cc (not in the current review) |
@@ -97,11 +121,7 @@ recorded: 2026-12-09T10:24:35.790Z
 | WR-05 | warning | fixed | Fixed (05-17): ArchiveClient keys CrateView on session set, model frozen per mount; confirmed by re-review 0a8e8cc (not in the current review) |
 | WR-06 | warning | fixed | Fixed (05-15): notFound() for sessions with no tracks; confirmed by re-review 0a8e8cc (not in the current review) |
 | WR-07 | warning | fixed | Fixed (05-19): guarded request.text() + parseImportBody; confirmed by re-review 0a8e8cc (not in the current review) |
-| IN-01 | info | deferred | Deferred (05-19): static site; a failed cover already falls back to the picker tile; stale sleeves only follow a local admin backfill before reload (not in the current review) |
 | IN-02 | info | fixed | Fixed (05-19): apple-token no-store + fixed 500 message; confirmed by re-review 0a8e8cc (not in the current review) |
-| IN-03 | info | deferred | Deferred (05-19): no defect today; derived titles carry at most one forced break, so first-newline replace gives the same text (not in the current review) |
-| IN-04 | info | deferred | Deferred (05-19): the trailing ellipsis follows sketch 004's liner style; truncation-aware wording is a UI-review copy call (not in the current review) |
-| IN-05 | info | deferred | Deferred (05-19): low impact; a second open is already ignored mid-flight, keyboard and chips cover the scroll trap, the rest is cosmetic (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
