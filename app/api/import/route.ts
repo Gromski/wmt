@@ -26,6 +26,7 @@ import { buildAppleTagRows, writeArtistTags } from "@/lib/artist-tags";
 import { artworkByAppleId, extractArtworkTemplate } from "@/lib/artwork";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { parseImportBody } from "@/lib/import-body";
 import { fetchArtistTags, isLastfmEnabled } from "@/lib/lastfm-client";
 import {
   KNOWN_CONTRIBUTORS,
@@ -217,14 +218,21 @@ export async function POST(request: Request) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Parse + validate Music User Token
-  const { musicUserToken } = (await request.json()) as {
-    musicUserToken?: string;
-  };
-
-  if (!musicUserToken) {
-    return Response.json({ error: "Missing musicUserToken" }, { status: 400 });
+  // Parse + validate Music User Token (WR-07: guarded read, clear 400s)
+  let raw: string;
+  try {
+    raw = await request.text();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
+
+  const parsed = parseImportBody(raw);
+
+  if (!parsed.ok) {
+    return Response.json({ error: parsed.error }, { status: 400 });
+  }
+
+  const { musicUserToken } = parsed;
 
   const encoder = new TextEncoder();
 

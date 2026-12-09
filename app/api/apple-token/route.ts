@@ -16,13 +16,14 @@ export async function GET() {
 
   try {
     const token = await generateAppleDeveloperToken();
-    return Response.json({ token });
-  } catch (err) {
+    // The developer JWT must never be cached by a browser or intermediary.
     return Response.json(
-      {
-        error: err instanceof Error ? err.message : "Token generation failed",
-      },
-      { status: 500 },
+      { token },
+      { headers: { "Cache-Control": "no-store" } },
     );
+  } catch (err) {
+    // Detail can name missing env keys — log it server-side, never echo it.
+    console.error("[apple-token] token generation failed:", err);
+    return Response.json({ error: "Token generation failed" }, { status: 500 });
   }
 }
