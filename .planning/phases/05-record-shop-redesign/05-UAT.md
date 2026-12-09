@@ -3,7 +3,7 @@ status: diagnosed
 phase: 05-record-shop-redesign
 source: [05-VERIFICATION.md]
 started: 2026-12-09T10:27:33.635Z
-updated: 2026-12-09T15:35:33.935Z
+updated: 2026-12-09T15:58:43.000Z
 ---
 
 ## Current Test
@@ -47,11 +47,17 @@ reason: "VO is not required"
 expected: Radars share one scale against the dashed shop average; head-to-head, wildcard bin, year shelf and trivia stickers lay out and the Show filter narrows them in both themes.
 result: pass
 
+### 9. Pulled record framing on desktop
+expected: On desktop, clicking a record pulls it up fully visible inside the crate canvas: the sleeve does not run under or get clipped by the tracklist side panel, and the caption card does not overlap the pulled sleeve or crates.
+result: issue
+reported: "Before moving on, this is the screengrab from the desktop when the record is clicked. the overlap should be removed [screenshot: Screenshot 2026-12-09 at 14.55.06.png — /sessions?view=crate at ~1920px desktop, record WMT 029 pulled; the pulled sleeve extends past the canvas's right edge and is cut off under the tracklist side panel; the bottom-left caption card also overlaps the crates]"
+severity: cosmetic
+
 ## Summary
 
-total: 8
+total: 9
 passed: 6
-issues: 1
+issues: 2
 pending: 0
 skipped: 1
 blocked: 0
@@ -81,3 +87,12 @@ blocked: 0
     - "Extend focus-ring.test.ts to flag outline-hidden and faint/clipped replacements"
     - "Note: header/chip/panel stops in Safari need 'Press Tab to highlight each item' (browser setting, not app defect)"
   debug_session: .planning/debug/focus-ring-invisible-tab-stops.md
+
+- gap_id: G-05-9
+  truth: "On desktop, clicking a record pulls it up fully visible inside the crate canvas: the sleeve does not run under or get clipped by the tracklist side panel, and the caption card does not overlap the pulled sleeve or crates."
+  status: failed
+  reason: "User reported: Before moving on, this is the screengrab from the desktop when the record is clicked. the overlap should be removed [screenshot: Screenshot 2026-12-09 at 14.55.06.png — /sessions?view=crate at ~1920px desktop, record WMT 029 pulled; the pulled sleeve extends past the canvas's right edge and is cut off under the tracklist side panel; the bottom-left caption card also overlaps the crates]"
+  severity: cosmetic
+  test: 9
+  artifacts: []
+  missing: []
