@@ -182,7 +182,7 @@ export function artistKeys(artist: string): { full: string; primary: string } {
 }
 
 /** Normalised credited names as a set (order-independent). */
-function artistNameSet(artist: string): Set<string> {
+export function artistNameSet(artist: string): Set<string> {
   return new Set(
     creditedNames(artist)
       .map(normalizeArtist)
