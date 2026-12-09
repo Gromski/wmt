@@ -26,15 +26,22 @@ const PRIMITIVES = [
   "components/ui/input.tsx",
 ];
 
-// The one line allowed to reset the outline without a ring: the Gatefold
-// dialog layer, a tabIndex=-1 container that takes programmatic focus and is
-// not a control.
+// Token-level exemptions from the outline-reset rule. An entry exempts only
+// the identical token in that file, on a line containing the needle.
 const ALLOWLIST = [
   {
     file: "components/transition/Gatefold.tsx",
+    token: "outline-none",
     needle: "fixed inset-0 z-[9000]",
+    reason:
+      "tabIndex -1 dialog layer: a programmatic focus target, not a control",
   },
 ];
+
+// A class token is an outline reset when it is `outline-none`, bare or behind
+// any variant prefix (`focus:`, `focus-visible:`, stacked, arbitrary-variant),
+// optionally important.
+const RESET_TOKEN = /(^|[:!])outline-none!?$/;
 
 // Every .tsx under a directory, recursively, as repo-relative paths.
 function tsxFiles(rel: string): string[] {
@@ -45,14 +52,6 @@ function tsxFiles(rel: string): string[] {
     else if (entry.name.endsWith(".tsx")) out.push(child);
   }
   return out;
-}
-
-// A ring is a box-shadow, so it survives an outline reset.
-function hasRingReplacement(line: string): boolean {
-  return (
-    line.includes("focus-visible:ring-") ||
-    line.includes("focus-visible:outline-solid")
-  );
 }
 
 // True when the line has a bare `outline-none` class token. Variant-prefixed
@@ -96,23 +95,39 @@ function run() {
       });
   }
 
-  // (c) repo-wide: a bare reset needs a focus-visible ring on the same line
+  // (c) repo-wide: no outline reset of any form outside the token allowlist.
+  // The UI-SPEC outline is the only indicator, so there is no ring exemption.
   const offenders: string[] = [];
+  const faintRings: string[] = [];
   for (const rel of [...tsxFiles("app"), ...tsxFiles("components")]) {
     read(rel)
       .split("\n")
       .forEach((line, i) => {
-        if (!hasBareReset(line) || hasRingReplacement(line)) return;
-        const allowed = ALLOWLIST.some(
-          (a) => a.file === rel && line.includes(a.needle),
-        );
-        if (!allowed) offenders.push(`${rel}:${i + 1}`);
+        for (const token of line.split(/[\s"'`]+/).filter(Boolean)) {
+          if (RESET_TOKEN.test(token)) {
+            const allowed = ALLOWLIST.some(
+              (a) =>
+                a.file === rel && a.token === token && line.includes(a.needle),
+            );
+            if (!allowed) offenders.push(`${rel}:${i + 1} ${token}`);
+          }
+          // (e) no focus-variant ring utility (the faint shadcn ring the
+          // UI-SPEC replaced)
+          if (/(^|:)focus(-visible)?:ring-/.test(token)) {
+            faintRings.push(`${rel}:${i + 1} ${token}`);
+          }
+        }
       });
   }
   assert.deepEqual(
     offenders,
     [],
-    `outline reset without a focus-visible ring: ${offenders.join(", ")}`,
+    `outline reset outside the allowlist: ${offenders.join(", ")}`,
+  );
+  assert.deepEqual(
+    faintRings,
+    [],
+    `focus ring utility (the UI-SPEC outline replaces it): ${faintRings.join(", ")}`,
   );
 
   // (d) clip sites. A source scan cannot see clipping in general, so the known
@@ -155,6 +170,29 @@ function run() {
       frameTokens.includes(needed),
       `${crateFile}:${clipLines[0].n} crate frame is missing ${needed}`,
     );
+  }
+
+  // Crate navigation: below the sm breakpoint its scroller clips on both axes.
+  // The 4px padding holds a 2px outline at 2px offset, and the negative margin
+  // keeps the chips where they were.
+  const chromeFile = "components/crate/CrateChrome.tsx";
+  const chromeLines = read(chromeFile).split("\n");
+  const navAt = chromeLines.findIndex((l) =>
+    l.includes('aria-label="Crate navigation"'),
+  );
+  assert.ok(navAt >= 0, `${chromeFile} has the Crate navigation`);
+  const navClassAt = chromeLines.findIndex(
+    (l, i) => i > navAt && l.includes("className="),
+  );
+  assert.ok(navClassAt >= 0, `${chromeFile} crate navigation has a className`);
+  const navTokens = tokens(chromeLines[navClassAt]);
+  if (navTokens.includes("overflow-x-auto")) {
+    for (const needed of ["-m-1", "p-1"]) {
+      assert.ok(
+        navTokens.includes(needed),
+        `${chromeFile}:${navClassAt + 1} crate navigation scrolls but lacks ${needed}, so chip outlines are clipped`,
+      );
+    }
   }
 
   console.log("focus-ring.test.ts: all assertions passed");

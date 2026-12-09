@@ -18,7 +18,7 @@ import { yearColors } from "@/lib/year-colors";
 export type CrateSessionInfo = { sleeve: SleeveSession; date: number | null };
 
 const CHIP =
-  "inline-flex h-11 min-w-11 shrink-0 items-center justify-center border-[1.5px] border-foreground px-3 font-black text-sm leading-none transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-11 min-w-11 shrink-0 items-center justify-center border-[1.5px] border-foreground px-3 font-black text-sm leading-none transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
 
 /**
  * Everything around the canvas that makes the 3D crate usable without a
@@ -65,14 +65,14 @@ export function CrateChrome({
     <>
       <Link
         href="/sessions?view=grid"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-30 focus:border-2 focus:border-foreground focus:bg-card focus:px-3 focus:py-2 focus:font-black focus:text-sm focus:shadow-chip focus:outline-none"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-30 focus:border-2 focus:border-foreground focus:bg-card focus:px-3 focus:py-2 focus:font-black focus:text-sm focus:shadow-chip"
       >
         Skip to the shelf view
       </Link>
 
       <nav
         aria-label="Crate navigation"
-        className="absolute top-3 right-3 left-3 z-10 flex items-center gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible"
+        className="absolute top-3 right-3 left-3 z-10 -m-1 p-1 flex items-center gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible"
       >
         <span className="flex shrink-0 gap-1">
           <button
