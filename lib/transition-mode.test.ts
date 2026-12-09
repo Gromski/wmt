@@ -4,11 +4,14 @@
 
 import assert from "node:assert/strict";
 
+import { ABANDON_MS } from "./flight-lifecycle";
 import {
   chooseMode,
   markOpened,
+  needleDownMs,
   OPENED_KEY,
   readOpened,
+  transitionTimings,
 } from "./transition-mode";
 
 /** A Storage stand-in: a Map, optionally throwing on read and/or write. */
@@ -142,6 +145,51 @@ function run() {
   assert.equal(after.length, 500);
   assert.equal(after[after.length - 1], 9999);
   assert.equal(after.includes(1), false);
+
+  // Timing table (SC-5): one source for the overlay, the gatefold and the deck.
+  assert.deepEqual(transitionTimings("ritual"), {
+    travel: 650,
+    open: 900,
+    rise: 550,
+    scrim: 650,
+    flight: 700,
+    cue: 1100,
+    fade: 0,
+  });
+  const ritual = transitionTimings("ritual");
+  const snappy = transitionTimings("snappy");
+  for (const phase of [
+    "travel",
+    "open",
+    "rise",
+    "scrim",
+    "flight",
+    "cue",
+  ] as const) {
+    assert.equal(
+      snappy[phase],
+      Math.round(ritual[phase] * 0.6),
+      `snappy ${phase} is the ritual phase x0.6`,
+    );
+  }
+  assert.equal(snappy.fade, 0);
+  assert.deepEqual(transitionTimings("reduced"), {
+    travel: 0,
+    open: 0,
+    rise: 0,
+    scrim: 0,
+    flight: 0,
+    cue: 1100,
+    fade: 200,
+  });
+
+  // Click to needle-down: snappy stays about 1.2s, reduced is the 200ms fade.
+  assert.ok(needleDownMs("snappy") >= 1000 && needleDownMs("snappy") <= 1500);
+  assert.equal(needleDownMs("reduced"), 200);
+  assert.ok(needleDownMs("ritual") > needleDownMs("snappy"));
+
+  // A normal snappy run never trips the abandon timer.
+  assert.ok(ABANDON_MS > needleDownMs("snappy") + 1000);
 
   console.log("transition-mode.test.ts: all assertions passed");
 }

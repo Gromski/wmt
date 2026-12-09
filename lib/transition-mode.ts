@@ -73,3 +73,20 @@ export function markOpened(
     // Quota exceeded or storage unavailable: the ritual just plays again next time.
   }
 }
+
+// RED skeleton: timing table not implemented yet.
+export type TransitionTimings = {
+  travel: number;
+  open: number;
+  rise: number;
+  scrim: number;
+  flight: number;
+  cue: number;
+  fade: number;
+};
+export function transitionTimings(_mode: TransitionMode): TransitionTimings {
+  return { travel: 0, open: 0, rise: 0, scrim: 0, flight: 0, cue: 0, fade: 0 };
+}
+export function needleDownMs(_mode: TransitionMode): number {
+  return 0;
+}
