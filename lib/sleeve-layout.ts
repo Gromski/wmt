@@ -3,6 +3,7 @@
 // components/sleeve/sleeve-cache.ts consumes these, and the tests run bare
 // under tsx, so imports stay relative.
 
+import { isAppleArtworkTemplate } from "./artwork";
 import { catalogueNumber, deriveSleeveTitle, MONTHS } from "./sleeve-title";
 import { type YearColors, yearColors } from "./year-colors";
 
@@ -11,7 +12,13 @@ export type SleeveTrack = {
   title: string;
   artistName: string;
   initials: string | null;
-  /** Apple artwork template ({w}x{h}); sized at paint time via artworkUrl(). */
+  /**
+   * Apple artwork template ({w}x{h}); sized at paint time via artworkUrl().
+   * Allow-listed in buildSleeveSession, the single read boundary for the
+   * sleeve canvas/cache, crate-scene textures, TracklistPanel, Gatefold,
+   * FlightOverlay/FlightDisc and CrateView's cover prefetch. A value that
+   * fails the mzstatic check is null here and is treated like missing art.
+   */
   artwork: string | null;
   youtube: boolean;
 };
@@ -72,7 +79,10 @@ export function buildSleeveSession(
     title: t.title,
     artistName: t.artistName,
     initials: t.initials,
-    artwork: t.artworkUrl,
+    artwork:
+      t.artworkUrl !== null && isAppleArtworkTemplate(t.artworkUrl)
+        ? t.artworkUrl
+        : null,
     youtube: t.youtubeUrl !== null && t.youtubeUrl !== "",
   }));
 

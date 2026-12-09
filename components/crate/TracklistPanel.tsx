@@ -10,8 +10,10 @@ import { positionLabel, type SleeveSession } from "@/lib/sleeve-layout";
  * that slides in from the right, scrolls on its own and opens the session. It
  * reads `session.sleeve.tracks`, the one track array per session, so every
  * pick (bonus picks beyond 16 included) is listed and the page payload is
- * unchanged. Opening is the parent's job: it flies the disc onto the deck. All text is rendered as React text; cover URLs come only from
- * artworkUrl() on templates that passed the mzstatic allow-list (T-05-27).
+ * unchanged. Opening is the parent's job: it flies the disc onto the deck. All
+ * text is rendered as React text; cover URLs come only from artworkUrl() on
+ * templates that buildSleeveSession (lib/sleeve-layout.ts) has already checked
+ * against the mzstatic allow-list (T-05-27, T-05-40).
  */
 export function TracklistPanel({
   session,
