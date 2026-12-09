@@ -1,0 +1,60 @@
+---
+status: testing
+phase: 05-record-shop-redesign
+source: [05-VERIFICATION.md]
+started: 2026-12-09T10:27:33.635Z
+updated: 2026-12-09T10:27:33.635Z
+---
+
+## Current Test
+
+number: 1
+name: Crate-to-deck transition in a real browser (Chrome, Safari, Firefox)
+expected: |
+  Open a never-opened record: the gatefold waits for a click, Esc returns the sleeve and does not mark the session opened, continuing morphs the disc onto the platter. Re-opening the same record flies in roughly 1.2s. With prefers-reduced-motion it is a 200ms cross-fade. Opening record A on a stalled route then record B never tears B down. Where document.startViewTransition is absent the fallback path still lands.
+awaiting: user response
+
+## Tests
+
+### 1. Crate-to-deck transition in a real browser (Chrome, Safari, Firefox)
+expected: Open a never-opened record: the gatefold waits for a click, Esc returns the sleeve and does not mark the session opened, continuing morphs the disc onto the platter. Re-opening the same record flies in roughly 1.2s. With prefers-reduced-motion it is a 200ms cross-fade. Opening record A on a stalled route then record B never tears B down. Where document.startViewTransition is absent the fallback path still lands.
+result: [pending]
+
+### 2. Phone-width session page on a real device (and 320-360px container)
+expected: The sticky bar shows previous, spin/pause, next and a 44px Listen arrow; tapping it opens Apple Music or YouTube in a new tab; the title column stays legible at 320-360px (review IN-07 suspects it is squeezed).
+result: [pending]
+
+### 3. Keyboard focus ring across routes in day and night themes
+expected: Tab through the header (Sign in/out, theme toggle), /sessions (view toggle, search, Open this record, Put it back) and /analytics (Show chips, head-to-head selects): a 2px ring-coloured outline with 2px offset is visible on each, in both themes.
+result: [pending]
+
+### 4. Day and night themes, 375px, every route
+expected: Paper-and-ink day and night variants render legibly; spot colours and year colours distinct; no horizontal overflow at 375px.
+result: [pending]
+
+### 5. 3D crate feel on real devices
+expected: Wheel/drag/swipe flick, pull-up, year chips, Latest, tracklist panel, 20 route round-trips with no WebGL leaks; no-WebGL falls back to the shelf with the notice.
+result: [pending]
+
+### 6. Deck interaction feel
+expected: Clicking rows walks the tonearm and swaps the centre label; Spin steps every 4s and stops at the last pick; 1.1s arm ease; reduced motion seats the record not spinning.
+result: [pending]
+
+### 7. VoiceOver pass on crate, gatefold dialog and deck
+expected: Record crates group announces selection and pulled state; gatefold is a focus-trapped dialog; Current pick and NOW SPINNING wording.
+result: [pending]
+
+### 8. Analytics wall visual check
+expected: Radars share one scale against the dashed shop average; head-to-head, wildcard bin, year shelf and trivia stickers lay out and the Show filter narrows them in both themes.
+result: [pending]
+
+## Summary
+
+total: 8
+passed: 0
+issues: 0
+pending: 8
+skipped: 0
+blocked: 0
+
+## Gaps
