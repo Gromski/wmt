@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -18,6 +19,7 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { armDegrees, linerNoteLines, positionLine } from "@/lib/release";
 import { catalogueNumber } from "@/lib/sleeve-title";
+import { transitionTimings } from "@/lib/transition-mode";
 import type { YearColors } from "@/lib/year-colors";
 import { Deck } from "./Deck";
 import { LinerNotes } from "./LinerNotes";
@@ -78,9 +80,6 @@ function subscribeReducedMotion(onChange: () => void) {
 const reducedMotionNow = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Tonearm cue length, and the share-morph length, per arrival mode (ritual x1, snappy x0.6). */
-const CUE_MS = { ritual: 1100, snappy: 660, reduced: 1100 } as const;
-const FLIGHT_MS = { ritual: 700, snappy: 420, reduced: 0 } as const;
 /** Slack after the morph before the deck lands the record on its own. */
 const LAND_SLACK_MS = 250;
 /** Reveal stagger between now-playing and the running order. */
@@ -107,6 +106,9 @@ export function DeckClient({ session }: { session: DeckSession }) {
   const [arrival] = useState(() => peekArrival(session.sessionNumber));
   const flying = arrival !== null && arrival.mode !== "reduced";
   const arrivalMode = arrival?.mode ?? "reduced";
+  // Cue (arm ease) and flight (share-morph) come from the table the crate
+  // overlay reads, so the landing wait always matches the overlay's flight.
+  const timings = useMemo(() => transitionTimings(arrivalMode), [arrivalMode]);
   // flying (disc in transit) -> landed (record spins, arm cues) -> revealed.
   const [phase, setPhase] = useState<"flying" | "landed" | "revealed">(
     flying ? "flying" : "revealed",
@@ -130,16 +132,16 @@ export function DeckClient({ session }: { session: DeckSession }) {
     setSpinning(true);
     revealTimer.current = window.setTimeout(
       () => setPhase("revealed"),
-      CUE_MS[arrivalMode],
+      timings.cue,
     );
-  }, [arrivalMode]);
+  }, [timings]);
 
   // Never block on the morph: without view transitions the disc drops in on its
   // own, and in every case a timer lands the record if no share event arrives.
   useEffect(() => {
     if (!flying) return;
     let anim: Animation | undefined;
-    let wait = FLIGHT_MS[arrivalMode] + LAND_SLACK_MS;
+    let wait = timings.flight + LAND_SLACK_MS;
     if (!("startViewTransition" in document)) {
       wait = 420;
       anim = discRef.current?.animate(
@@ -155,7 +157,7 @@ export function DeckClient({ session }: { session: DeckSession }) {
       window.clearTimeout(id);
       anim?.cancel();
     };
-  }, [flying, arrivalMode, land]);
+  }, [flying, timings, land]);
 
   // Hidden until the record lands and the arm has cued; then now-playing, then
   // the running order, 120ms apart. Never shown before the disc lands.
@@ -319,7 +321,7 @@ export function DeckClient({ session }: { session: DeckSession }) {
               reducedMotion={reducedMotion}
               youtubeOnly={youtubeOnly}
               hideRecord={flying && phase === "flying"}
-              armMs={CUE_MS[arrivalMode]}
+              armMs={timings.cue}
               overlay={
                 flying && phase === "flying" ? (
                   <FlightDisc

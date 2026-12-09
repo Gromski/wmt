@@ -74,7 +74,32 @@ export function markOpened(
   }
 }
 
-// RED skeleton: timing table not implemented yet.
+/**
+ * The ritual's phase durations (UI-SPEC "Crate -> deck transition"). Every other
+ * mode scales these by MODE_FACTOR rather than keeping a separate timeline
+ * (crate-to-deck-transition.md "Motion patterns"). `scrim` is the crate fade
+ * under the snappy rise; `cue` is the needle-arm ease on the deck.
+ */
+export const RITUAL_MS = {
+  travel: 650,
+  open: 900,
+  rise: 550,
+  scrim: 650,
+  flight: 700,
+  cue: 1100,
+} as const;
+
+/** Snappy is x0.6; the first-open ritual is x1; reduced has its own cross-fade. */
+export const MODE_FACTOR: Record<TransitionMode, number> = {
+  ritual: 1,
+  snappy: 0.6,
+  reduced: 1,
+};
+
+/** Reduced motion: the whole crate-to-deck change is this paper cross-fade. */
+export const REDUCED_FADE_MS = 200;
+
+/** Whole-millisecond phase durations for one mode. */
 export type TransitionTimings = {
   travel: number;
   open: number;
@@ -84,9 +109,44 @@ export type TransitionTimings = {
   cue: number;
   fade: number;
 };
-export function transitionTimings(_mode: TransitionMode): TransitionTimings {
-  return { travel: 0, open: 0, rise: 0, scrim: 0, flight: 0, cue: 0, fade: 0 };
+
+/**
+ * The timing table the crate overlay, the gatefold and the deck all read, so
+ * the deck's landing wait always matches the overlay's flight. Reduced has no
+ * flight; its cue (the deck's arm ease on a direct load) stays 1100.
+ */
+export function transitionTimings(mode: TransitionMode): TransitionTimings {
+  if (mode === "reduced") {
+    return {
+      travel: 0,
+      open: 0,
+      rise: 0,
+      scrim: 0,
+      flight: 0,
+      cue: RITUAL_MS.cue,
+      fade: REDUCED_FADE_MS,
+    };
+  }
+  const k = MODE_FACTOR[mode];
+  return {
+    travel: Math.round(RITUAL_MS.travel * k),
+    open: Math.round(RITUAL_MS.open * k),
+    rise: Math.round(RITUAL_MS.rise * k),
+    scrim: Math.round(RITUAL_MS.scrim * k),
+    flight: Math.round(RITUAL_MS.flight * k),
+    cue: Math.round(RITUAL_MS.cue * k),
+    fade: 0,
+  };
 }
-export function needleDownMs(_mode: TransitionMode): number {
-  return 0;
+
+/**
+ * Click to the arm settling on the record, excluding the ritual's indefinite
+ * wait for the visitor. The snappy overlay runs the rise and the scrim fade
+ * together.
+ */
+export function needleDownMs(mode: TransitionMode): number {
+  const t = transitionTimings(mode);
+  if (mode === "reduced") return t.fade;
+  if (mode === "snappy") return Math.max(t.rise, t.scrim) + t.flight + t.cue;
+  return t.travel + t.open + t.rise + t.flight + t.cue;
 }

@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 
 import { getSleeve } from "@/components/sleeve/sleeve-cache";
 import type { SleeveSession } from "@/lib/sleeve-layout";
+import { transitionTimings } from "@/lib/transition-mode";
 import { type ArrivalMode, FlightDisc } from "./FlightDisc";
 
 export type FlightRect = {
@@ -15,20 +16,6 @@ export type FlightRect = {
   height: number;
 };
 
-/**
- * Every ritual duration is scaled by the mode factor rather than keeping a
- * separate timeline per mode (crate-to-deck-transition.md "Motion patterns").
- * Snappy is x0.6; the first-open ritual (05-11) is x1.
- */
-const MODE_K: Record<ArrivalMode, number> = {
-  ritual: 1,
-  snappy: 0.6,
-  reduced: 1,
-};
-const RISE_MS = 550;
-const SCRIM_MS = 650;
-const FLIGHT_MS = 700;
-const REDUCED_FADE_MS = 200;
 /** The disc is a touch smaller than the sleeve it slides out of (sketch 006: 1.04 / 1.1). */
 const DISC_TO_SLEEVE = 0.945;
 
@@ -110,7 +97,7 @@ export function FlightOverlay({
 
     if (!startedRef.current) {
       startedRef.current = true;
-      const k = MODE_K[mode];
+      const t = transitionTimings(mode);
       const scrim = scrimRef.current;
       const disc = discRef.current;
       const go = (flightMs: number) => {
@@ -133,7 +120,7 @@ export function FlightOverlay({
 
       if (mode === "reduced" || !disc) {
         // No flight: a short paper cross-fade, then the deck arrives seated.
-        const f = fade(REDUCED_FADE_MS);
+        const f = fade(t.fade);
         if (f)
           f.finished.then(
             () => go(0),
@@ -141,10 +128,10 @@ export function FlightOverlay({
           );
         else go(0);
       } else {
-        const scrimFade = fade(SCRIM_MS * k);
+        const scrimFade = fade(t.scrim);
         const lift = disc.animate(
           [{ transform: "none" }, { transform: `translateY(${-rise}px)` }],
-          { duration: RISE_MS * k, easing: "ease-out", fill: "forwards" },
+          { duration: t.rise, easing: "ease-out", fill: "forwards" },
         );
         Promise.all([lift.finished, scrimFade?.finished]).then(
           () => {
@@ -156,9 +143,9 @@ export function FlightOverlay({
               scrim.style.opacity = "1";
               scrimFade?.cancel();
             }
-            go(FLIGHT_MS * k);
+            go(t.flight);
           },
-          () => go(FLIGHT_MS * k),
+          () => go(t.flight),
         );
       }
     }

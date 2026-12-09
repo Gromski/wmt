@@ -17,14 +17,13 @@ import { getSleeve } from "@/components/sleeve/sleeve-cache";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { flatTitle } from "@/lib/crate-labels";
 import type { SleeveSession } from "@/lib/sleeve-layout";
+import { transitionTimings } from "@/lib/transition-mode";
 import { FlightDisc, setArrival } from "./FlightDisc";
 import type { FlightRect } from "./FlightOverlay";
 
-// First-open ritual timings (UI-SPEC "Crate -> deck transition", mode factor 1).
-const TRAVEL_MS = 650;
-const OPEN_MS = 900;
-const RISE_MS = 550;
-const FLIGHT_MS = 700;
+// First-open ritual timings (UI-SPEC "Crate -> deck transition", mode factor 1),
+// from the table the overlay and the deck share.
+const RITUAL = transitionTimings("ritual");
 // Extras that belong to the same beats: the cue and the pocket peek fade in
 // as the wait begins, the lift-off is the last frames of the rise, the close
 // and the way back are the cancel path (Esc).
@@ -207,7 +206,7 @@ export function Gatefold({
       fill: "forwards",
     });
     await play(disc, [rise(peekRise), rise(fullRise)], {
-      duration: RISE_MS,
+      duration: RITUAL.rise,
       easing: "cubic-bezier(.2,.8,.2,1)",
     });
     // Lift off: the clip lets go, the disc comes forward over the sleeve.
@@ -233,7 +232,7 @@ export function Gatefold({
     setArrival({ sessionNumber: session.sessionNumber, mode: "ritual" });
     document.documentElement.style.setProperty(
       "--disc-fly-ms",
-      `${FLIGHT_MS}ms`,
+      `${RITUAL.flight}ms`,
     );
     startTransition(() => {
       router.push(`/sessions/${session.sessionNumber}`);
@@ -326,14 +325,14 @@ export function Gatefold({
       st.started = true;
       (async () => {
         play(scrimRef.current, [{ opacity: 0 }, { opacity: 1 }], {
-          duration: TRAVEL_MS,
+          duration: RITUAL.travel,
           easing: "ease-out",
         });
         await play(
           gfRef.current,
           [{ transform: fromTransform }, { transform: "none" }],
           {
-            duration: TRAVEL_MS,
+            duration: RITUAL.travel,
             easing: EASE,
           },
         );
@@ -348,7 +347,7 @@ export function Gatefold({
               { transform: `rotateY(${OPEN_DEG}deg)` },
             ],
             {
-              duration: OPEN_MS,
+              duration: RITUAL.open,
               easing: EASE,
             },
           ),
@@ -359,7 +358,7 @@ export function Gatefold({
               { transform: `translateX(${P / 2}px)` },
             ],
             {
-              duration: OPEN_MS,
+              duration: RITUAL.open,
               easing: EASE,
             },
           ),
