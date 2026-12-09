@@ -41,7 +41,7 @@ findings:
     title: "`/api/import` parses the request body unguarded"
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: deferred
     title: "Sleeve image cache never retries and never refreshes"
   - id: IN-02
     severity: info
@@ -49,17 +49,17 @@ findings:
     title: "`apple-token` route could set `Cache-Control: no-store` and avoid echoing internals"
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: deferred
     title: "Newline replace is inconsistent"
   - id: IN-04
     severity: info
-    disposition: open
+    disposition: deferred
     title: "Liner-note artists line always ends with an ellipsis"
   - id: IN-05
     severity: info
-    disposition: open
+    disposition: deferred
     title: "Misc minor items"
-open: 14
+open: 10
 total: 14
 recorded: 2026-12-08T18:00:18.112Z
 ---
@@ -77,11 +77,11 @@ recorded: 2026-12-08T18:00:18.112Z
 | WR-05 | warning | open | - |
 | WR-06 | warning | open | - |
 | WR-07 | warning | open | - |
-| IN-01 | info | open | - |
+| IN-01 | info | deferred | Deferred (05-19): static site; a failed cover already falls back to the picker tile; stale sleeves only follow a local admin backfill before reload |
 | IN-02 | info | open | - |
-| IN-03 | info | open | - |
-| IN-04 | info | open | - |
-| IN-05 | info | open | - |
+| IN-03 | info | deferred | Deferred (05-19): no defect today; derived titles carry at most one forced break, so first-newline replace gives the same text |
+| IN-04 | info | deferred | Deferred (05-19): the trailing ellipsis follows sketch 004's liner style; truncation-aware wording is a UI-review copy call |
+| IN-05 | info | deferred | Deferred (05-19): low impact; a second open is already ignored mid-flight, keyboard and chips cover the scroll trap, the rest is cosmetic |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
