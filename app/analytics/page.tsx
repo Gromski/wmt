@@ -17,7 +17,7 @@ import {
 } from "@/lib/genre-families";
 import { trendLine, trivia, yearShelf } from "@/lib/shelf-stats";
 import { divergenceRanking, pairBreakdown } from "@/lib/similarity";
-import { buildStaffFacts } from "@/lib/staff-card";
+import { buildStaffFacts, decadeAxis } from "@/lib/staff-card";
 import { firstName } from "@/lib/utils";
 import { getWallRows } from "@/lib/wall-data";
 import { computeWrappedStats } from "@/lib/wrapped";
@@ -131,13 +131,7 @@ export default async function AnalyticsPage() {
     .map((pair, index) => ({ ...pair, rank: index + 1 }));
 
   // Decade strip axis and scale are shared so the four strips are comparable.
-  const decadeStarts = wallRows
-    .map((r) => r.releaseYear)
-    .filter((y): y is number => y !== null)
-    .map((y) => Math.floor(y / 10) * 10);
-  const lastDecade = Math.max(2020, ...decadeStarts);
-  const decades: string[] = [];
-  for (let d = 1940; d <= lastDecade; d += 10) decades.push(String(d));
+  const decades = decadeAxis(wallRows.map((r) => r.releaseYear));
   const decadeMax = Math.max(
     0,
     ...factsByPerson.flatMap((f) => Object.values(f?.decadeCounts ?? {})),

@@ -85,6 +85,31 @@ function countBy<T>(items: T[], key: (item: T) => string): Map<string, number> {
   return counts;
 }
 
+/**
+ * Decade axis shared by every staff card so the strips stay comparable (WR-04).
+ * Decade starts as strings (the `StaffFacts.decadeCounts` key rule), stepping
+ * 10, from min(floor, earliest decade in the data) to max(ceiling, latest
+ * decade in the data). Extends below 1940 only when the archive holds older
+ * picks. Nulls and non-finite years are ignored.
+ */
+export function decadeAxis(
+  releaseYears: readonly (number | null)[],
+  floor = 1940,
+  ceiling = 2020,
+): string[] {
+  let first = floor;
+  let last = ceiling;
+  for (const y of releaseYears) {
+    if (y === null || !Number.isFinite(y)) continue;
+    const decade = Math.floor(y / 10) * 10;
+    if (decade < first) first = decade;
+    if (decade > last) last = decade;
+  }
+  const axis: string[] = [];
+  for (let d = first; d <= last; d += 10) axis.push(String(d));
+  return axis;
+}
+
 const byCountThenName = (a: [string, number], b: [string, number]) =>
   b[1] - a[1] || a[0].localeCompare(b[0]);
 
