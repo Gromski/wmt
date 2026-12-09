@@ -4,11 +4,11 @@ milestone: v1.0
 current_phase: 05
 current_phase_name: Record-shop redesign
 status: verifying
-stopped_at: Completed 05-21-PLAN.md
-last_updated: "2026-12-09T16:51:22.519Z"
+stopped_at: context exhaustion at 75% (2026-12-09)
+last_updated: "2026-12-09T18:12:12.040Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 execution started
-state_head: 4a42a3921a0d499f1a4a7f8cdc2309085f0cc0e5
+state_head: 4c25f4b702d1d5f6609ded7027b94781798c93fc
 progress:
   total_phases: 5
   completed_phases: 4
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 Phase: 05 (Record-shop redesign) — EXECUTING
 Plan: 21 of 21
 Status: Phase complete — ready for verification
-Last activity: 2026-12-09 — Phase 05 execution started
+Last activity: 2026-12-09 - Completed quick task 261209-ow5: Spotify playlist backfill
 
 Progress: [██████████] 100%
 
@@ -198,6 +198,7 @@ None yet.
 | 261207-jub | Recover missing Apple Music catalog IDs on import (playParams + strict catalog search) | 2026-12-07 | 7b26a99 | [261207-jub-recover-missing-apple-music-catalog-ids-](./quick/261207-jub-recover-missing-apple-music-catalog-ids-/) |
 | 261207-kpa | Loosen Apple catalog matcher (exact-title ±30s, leading article, artist order, album anchor) | 2026-12-07 | 7e0b5a3 | [261207-kpa-loosen-apple-catalog-matcher-for-known-m](./quick/261207-kpa-loosen-apple-catalog-matcher-for-known-m/) |
 | 261207-lcc | Manual Apple Music link overrides (dashboard card, survives re-import) | 2026-12-07 | 87b414f | [261207-lcc-manual-apple-music-link-overrides-for-tr](./quick/261207-lcc-manual-apple-music-link-overrides-for-tr/) |
+| 261209-ow5 | Spotify playlist backfill: match session tracks to public Spotify playlists and store spotify IDs | 2026-12-09 | 4c25f4b | [261209-ow5-spotify-playlist-backfill-match-session-](./quick/261209-ow5-spotify-playlist-backfill-match-session-/) |
 
 ## Deferred Items
 
@@ -207,6 +208,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-09T16:51:22.274Z
-Stopped at: Completed 05-21-PLAN.md
+Last session: 2026-12-09T17:03:46.956Z
+Stopped at: context exhaustion at 75% (2026-12-09)
 Resume file: None
