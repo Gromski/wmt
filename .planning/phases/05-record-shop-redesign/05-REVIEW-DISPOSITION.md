@@ -61,27 +61,28 @@ findings:
     title: "Misc minor items"
 open: 10
 total: 14
-recorded: 2026-12-08T18:00:18.112Z
+unparsed: 4
+recorded: 2026-12-09T10:24:10.166Z
 ---
 
 # Phase 05: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| CR-01 | critical | open | - |
-| CR-02 | critical | open | - |
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
-| WR-05 | warning | open | - |
-| WR-06 | warning | open | - |
-| WR-07 | warning | open | - |
-| IN-01 | info | deferred | Deferred (05-19): static site; a failed cover already falls back to the picker tile; stale sleeves only follow a local admin backfill before reload |
-| IN-02 | info | open | - |
-| IN-03 | info | deferred | Deferred (05-19): no defect today; derived titles carry at most one forced break, so first-newline replace gives the same text |
-| IN-04 | info | deferred | Deferred (05-19): the trailing ellipsis follows sketch 004's liner style; truncation-aware wording is a UI-review copy call |
-| IN-05 | info | deferred | Deferred (05-19): low impact; a second open is already ignored mid-flight, keyboard and chips cover the scroll trap, the rest is cosmetic |
+| CR-01 | critical | open | - (not in the current review) |
+| CR-02 | critical | open | - (not in the current review) |
+| WR-01 | warning | open | - (not in the current review) |
+| WR-02 | warning | open | - (not in the current review) |
+| WR-03 | warning | open | - (not in the current review) |
+| WR-04 | warning | open | - (not in the current review) |
+| WR-05 | warning | open | - (not in the current review) |
+| WR-06 | warning | open | - (not in the current review) |
+| WR-07 | warning | open | - (not in the current review) |
+| IN-01 | info | deferred | Deferred (05-19): static site; a failed cover already falls back to the picker tile; stale sleeves only follow a local admin backfill before reload (not in the current review) |
+| IN-02 | info | open | - (not in the current review) |
+| IN-03 | info | deferred | Deferred (05-19): no defect today; derived titles carry at most one forced break, so first-newline replace gives the same text (not in the current review) |
+| IN-04 | info | deferred | Deferred (05-19): the trailing ellipsis follows sketch 004's liner style; truncation-aware wording is a UI-review copy call (not in the current review) |
+| IN-05 | info | deferred | Deferred (05-19): low impact; a second open is already ignored mid-flight, keyboard and chips cover the scroll trap, the rest is cosmetic (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
