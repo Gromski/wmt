@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import {
   buildStaffFacts,
   cardFooter,
+  decadeAxis,
   mostLikelyTo,
   noteSentences,
   roundStickers,
@@ -319,6 +320,48 @@ function run() {
     ),
     "0 picks · 0 artists · 0 min",
   );
+
+  // decadeAxis (WR-04): data-driven, shared strip axis.
+  const defaultAxis = [
+    "1940",
+    "1950",
+    "1960",
+    "1970",
+    "1980",
+    "1990",
+    "2000",
+    "2010",
+    "2020",
+  ];
+  assert.deepEqual(decadeAxis([]), defaultAxis);
+  assert.deepEqual(decadeAxis([1985, null]), defaultAxis);
+  assert.equal(decadeAxis([1935])[0], "1930");
+  assert.deepEqual(decadeAxis([1925, 2031]), [
+    "1920",
+    "1930",
+    "1940",
+    "1950",
+    "1960",
+    "1970",
+    "1980",
+    "1990",
+    "2000",
+    "2010",
+    "2020",
+    "2030",
+  ]);
+  const probeYears = [1899, 1935, 1961, 2024, 2031, null, Number.NaN];
+  const probeAxis = decadeAxis(probeYears);
+  for (let i = 1; i < probeAxis.length; i++) {
+    assert.equal(Number(probeAxis[i]) - Number(probeAxis[i - 1]), 10);
+  }
+  for (const y of probeYears) {
+    if (y === null || !Number.isFinite(y)) continue;
+    assert.ok(
+      probeAxis.includes(String(Math.floor(y / 10) * 10)),
+      `axis misses the decade of ${y}`,
+    );
+  }
 
   console.log("staff-card.test.ts: all assertions passed");
 }
