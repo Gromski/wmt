@@ -3,7 +3,7 @@ status: diagnosed
 phase: 05-record-shop-redesign
 source: [05-VERIFICATION.md]
 started: 2026-12-09T10:27:33.635Z
-updated: 2026-12-09T15:58:43.000Z
+updated: 2026-12-09T17:02:16.000Z
 ---
 
 ## Current Test
@@ -53,12 +53,20 @@ result: issue
 reported: "Before moving on, this is the screengrab from the desktop when the record is clicked. the overlap should be removed [screenshot: Screenshot 2026-12-09 at 14.55.06.png — /sessions?view=crate at ~1920px desktop, record WMT 029 pulled; the pulled sleeve extends past the canvas's right edge and is cut off under the tracklist side panel; the bottom-left caption card also overlaps the crates]"
 severity: cosmetic
 
+### 10. Re-test UAT test 3: keyboard focus ring across routes (day and night themes)
+expected: Tab through the header (Sign in/out, theme toggle), /sessions (view toggle, search, the 3D crate, crate arrows, year chips, Latest, Open this record, Put it back) and /analytics (Show chips, head-to-head selects, each taste-shape radar): a 2px ring-coloured outline with 2px offset is visible on each, in both themes. In Safari, links and buttons are only tab stops with Settings > Advanced > 'Press Tab to highlight each item' on (or Option-Tab): that is a browser setting, not an app defect; the crate frame and radars show their outline by default
+result: [pending]
+
+### 11. Re-test UAT test 9: pulled record framing on desktop
+expected: On the roughly 1920px desktop window, click a record (e.g. WMT 029): the whole sleeve sits left of the tracklist panel and below the crate navigation, nothing runs under the panel, and the bottom-left caption card is gone until Put it back (then it returns). Restart the :3000 production server first so it serves the current .next
+result: [pending]
+
 ## Summary
 
-total: 9
+total: 11
 passed: 6
 issues: 2
-pending: 0
+pending: 2
 skipped: 1
 blocked: 0
 
