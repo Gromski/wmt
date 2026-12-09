@@ -163,7 +163,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Import Pipeline | 3/3 | Complete   | 2026-07-14 |
 | 3. Archive Browsing | 6/6 | Complete | 2026-08-11 |
 | 4. Analytics | 4/4 | Complete   | 2026-08-13 |
-| 5. Record-shop redesign | 18/19 | In Progress | - |
+| 5. Record-shop redesign | 19/19 | In Progress | - |
 
 ### Phase 5: Record-shop redesign
 
@@ -198,7 +198,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
      - a card per person with a taste-shape radar against the dashed shop average;
      - shelf-divider head-to-heads and a wildcard bin, with stats unchanged from `lib/similarity.ts`;
      - a year shelf and a trivia sticker wall.
-**Plans:** 18/19 plans executed (14 executed; 05-15..05-19 close the 05-VERIFICATION.md gaps)
+**Plans:** 19/19 plans executed (14 executed; 05-15..05-19 close the 05-VERIFICATION.md gaps)
 
 Plans:
 **Wave 1** *(05-01 and 05-02 are independent; 05-02's blocking probe gates only 05-02 and 05-03)*
@@ -246,6 +246,6 @@ Plans:
 - [x] 05-19-PLAN.md — /api/import body guard (WR-07), apple-token no-store (IN-02), data-driven decade axis (WR-04), Info deferrals recorded
 
 **Wave 2** *(blocked on 05-15: shares DeckClient)*
-- [ ] 05-17-PLAN.md — Crate-to-deck lifecycle: id-bound abandon timer with fake-clock tests (WR-01, SC-5), shared timing table with tests, crate remount on a new session set (WR-05)
+- [x] 05-17-PLAN.md — Crate-to-deck lifecycle: id-bound abandon timer with fake-clock tests (WR-01, SC-5), shared timing table with tests, crate remount on a new session set (WR-05)
 
 **UI hint**: yes
