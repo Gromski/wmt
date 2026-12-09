@@ -5,7 +5,6 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -39,6 +38,24 @@ import type { SleeveSession } from "@/lib/sleeve-layout";
 import { chooseMode, markOpened, readOpened } from "@/lib/transition-mode";
 import type { CrateSceneHandle, CrateSceneState } from "./crate-scene";
 
+/** The crates, sleeves, info and liner lookups the scene and chrome read. */
+function buildCrateModel(sessions: SessionCardPayload[]) {
+  const crates = groupIntoCrates(
+    sessions.map((s) => ({
+      sessionNumber: s.sessionNumber,
+      year: s.sleeve.year,
+    })),
+  );
+  const sleeves = new Map(sessions.map((s) => [s.sessionNumber, s.sleeve]));
+  const infos = new Map<number, CrateSessionInfo>(
+    sessions.map((s) => [s.sessionNumber, { sleeve: s.sleeve, date: s.date }]),
+  );
+  const liners = new Map<number, SessionLiner>(
+    sessions.map((s) => [s.sessionNumber, s.liner]),
+  );
+  return { crates, sleeves, infos, liners };
+}
+
 /**
  * The 3D crate dig. three.js lives in ./crate-scene and is reached only through
  * the dynamic import below, so /sessions in grid/table/timeline view and every
@@ -64,25 +81,10 @@ export function CrateView({
     fallbackRef.current = onFallback;
   }, [onFallback]);
 
-  const model = useMemo(() => {
-    const crates = groupIntoCrates(
-      sessions.map((s) => ({
-        sessionNumber: s.sessionNumber,
-        year: s.sleeve.year,
-      })),
-    );
-    const sleeves = new Map(sessions.map((s) => [s.sessionNumber, s.sleeve]));
-    const infos = new Map<number, CrateSessionInfo>(
-      sessions.map((s) => [
-        s.sessionNumber,
-        { sleeve: s.sleeve, date: s.date },
-      ]),
-    );
-    const liners = new Map<number, SessionLiner>(
-      sessions.map((s) => [s.sessionNumber, s.liner]),
-    );
-    return { crates, sleeves, infos, liners };
-  }, [sessions]);
+  // ArchiveClient's key remounts this component when the session set changes;
+  // within one mount the model is fixed, so a new array carrying the same
+  // records (a router.refresh) never rebuilds the scene onto a force-lost canvas.
+  const [model] = useState(() => buildCrateModel(sessions));
 
   const [sel, setSel] = useState<CrateSceneState>(() => ({
     ...latestPosition(model.crates),

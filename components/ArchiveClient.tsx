@@ -147,6 +147,18 @@ export function ArchiveClient({
     });
   }, [sessions, query]);
 
+  // The crate's identity is its session set: a changed set remounts it on a
+  // fresh <canvas> (the old scene force-loses its WebGL context on dispose, so a
+  // rebuild on the same canvas would fail into the grid fallback, WR-05).
+  const crateKey = useMemo(
+    () =>
+      filtered
+        .map((s) => s.sessionNumber)
+        .sort((a, b) => a - b)
+        .join(","),
+    [filtered],
+  );
+
   const sortedForTable = useMemo(() => {
     const copy = [...filtered];
     copy.sort((a, b) => {
@@ -246,7 +258,11 @@ export function ArchiveClient({
           </Button>
         </div>
       ) : view === "crate" ? (
-        <CrateView sessions={filtered} onFallback={fallBackToGrid} />
+        <CrateView
+          key={crateKey}
+          sessions={filtered}
+          onFallback={fallBackToGrid}
+        />
       ) : view === "grid" ? (
         <>
           {fallbackNotice && (
