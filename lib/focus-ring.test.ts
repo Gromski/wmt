@@ -36,12 +36,19 @@ const ALLOWLIST = [
     reason:
       "tabIndex -1 dialog layer: a programmatic focus target, not a control",
   },
+  {
+    file: "components/ui/select.tsx",
+    token: "outline-hidden",
+    needle: "focus:bg-accent",
+    reason:
+      "SelectItem highlights with focus:bg-accent; Radix moves focus between items with arrow keys and items are never tab stops",
+  },
 ];
 
-// A class token is an outline reset when it is `outline-none`, bare or behind
+// A class token is an outline reset when it is `outline-none` or `outline-hidden`, bare or behind
 // any variant prefix (`focus:`, `focus-visible:`, stacked, arbitrary-variant),
 // optionally important.
-const RESET_TOKEN = /(^|[:!])outline-none!?$/;
+const RESET_TOKEN = /(^|[:!])outline-(none|hidden)!?$/;
 
 // Every .tsx under a directory, recursively, as repo-relative paths.
 function tsxFiles(rel: string): string[] {
