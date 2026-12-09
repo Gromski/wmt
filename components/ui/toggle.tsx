@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 // Shop style: 44px target, 4px radius, 1.5px ink border, pressed = ink fill
 // with paper text. Focus comes from the global outline.
 const toggleVariants = cva(
-  "group/toggle inline-flex items-center justify-center gap-1.5 rounded-[4px] border-[1.5px] border-foreground text-[12px] font-black whitespace-nowrap uppercase transition-colors outline-none hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-foreground aria-pressed:text-background data-[state=on]:bg-foreground data-[state=on]:text-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/toggle inline-flex items-center justify-center gap-1.5 rounded-[4px] border-[1.5px] border-foreground text-[12px] font-black whitespace-nowrap uppercase transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-foreground aria-pressed:text-background data-[state=on]:bg-foreground data-[state=on]:text-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
