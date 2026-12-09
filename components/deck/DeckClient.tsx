@@ -17,7 +17,13 @@ import {
   peekArrival,
 } from "@/components/transition/FlightDisc";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { armDegrees, linerNoteLines, positionLine } from "@/lib/release";
+import type { Platform } from "@/lib/listen-platform";
+import {
+  armDegrees,
+  type ListenLink,
+  linerNoteLines,
+  positionLine,
+} from "@/lib/release";
 import { catalogueNumber } from "@/lib/sleeve-title";
 import { transitionTimings } from "@/lib/transition-mode";
 import type { YearColors } from "@/lib/year-colors";
@@ -45,8 +51,12 @@ export type DeckTrack = {
   youtubeUrl: string | null;
   initials: string | null;
   pickerName: string | null;
-  /** Validated outbound link (lib/release listenLink), or null. */
-  listen: { label: string; href: string } | null;
+  /**
+   * Validated outbound link per listening-platform choice (lib/release
+   * listenLink, resolved for both at build), or null where nothing links.
+   * The client never builds hrefs; CSS picks the variant for the choice.
+   */
+  listen: Record<Platform, ListenLink | null>;
   /** Other sessions that picked the same title + artist. */
   repeats: { sessionNumber: number; initials: string | null }[];
 };

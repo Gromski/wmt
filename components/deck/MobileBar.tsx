@@ -1,5 +1,6 @@
 import { ARTWORK_SIZES, artworkUrl } from "@/lib/artwork";
 import { printInk } from "@/lib/contributor-colors";
+import { platformVariants } from "@/lib/listen-platform";
 import type { DeckTrack } from "./DeckClient";
 
 const BTN =
@@ -13,8 +14,9 @@ const BTN =
  * one-word label with the fuller accessible name (D-13). Text is React text
  * only (T-05-15). NowPlaying hides its controls and Listen link under 641px,
  * so this bar carries the only outbound link on phones: the href is only the
- * server-validated listenLink() output, never built or rewritten here
- * (T-05-33).
+ * server-validated listenLink() output, never built or rewritten here, and
+ * the apple/spotify variants are picked by CSS (T-05-33). A display:none
+ * anchor creates no grid item, so the column count stays right.
  */
 export function MobileBar({
   track,
@@ -33,7 +35,7 @@ export function MobileBar({
   spinning: boolean;
   canPrevious: boolean;
   canNext: boolean;
-  /** Validated outbound link for the current pick, or null (no link shown). */
+  /** Validated outbound links for the current pick, per platform choice. */
   listen: DeckTrack["listen"];
   onPrevious: () => void;
   onToggleSpin: () => void;
@@ -42,12 +44,14 @@ export function MobileBar({
   const ink = printInk(track.initials);
   const youtubeOnly = !track.artworkUrl && Boolean(track.youtubeUrl);
   const byline = [track.artistName, track.initials].filter(Boolean).join(" · ");
+  // The choices object is always truthy, so the grid switch tests the variants.
+  const links = platformVariants(listen);
 
   return (
     <section
       aria-label="Now spinning controls"
       className={`sticky bottom-0 z-50 hidden ${
-        listen
+        links.length > 0
           ? "grid-cols-[44px_1fr_auto_auto_auto_auto]"
           : "grid-cols-[44px_1fr_auto_auto_auto]"
       } items-center gap-2 border-foreground border-t-2 bg-card px-2.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgba(60,40,10,0.15)] @max-[641px]:grid`}
@@ -131,18 +135,20 @@ export function MobileBar({
       >
         {"⏭"}
       </button>
-      {listen ? (
+      {links.map(({ variant, link }) => (
         <a
-          href={listen.href}
+          key={variant ?? "any"}
+          href={link.href}
+          data-listen-variant={variant ?? undefined}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={listen.label}
-          title={listen.label}
+          aria-label={link.label}
+          title={link.label}
           className={BTN}
         >
           {"↗"}
         </a>
-      ) : null}
+      ))}
     </section>
   );
 }

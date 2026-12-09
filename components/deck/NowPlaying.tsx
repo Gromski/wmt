@@ -4,13 +4,15 @@ import { ContributorChip } from "@/components/ContributorChip";
 import { ARTWORK_SIZES, artworkUrl } from "@/lib/artwork";
 import { printInk } from "@/lib/contributor-colors";
 import { formatTrackDuration } from "@/lib/duration";
+import { platformVariants } from "@/lib/listen-platform";
 import type { DeckTrack } from "./DeckClient";
 
 /**
  * The current pick under the deck. There is no audio anywhere: "Listen on ..."
  * is an external link that opens the streaming platform in a new tab, and the
  * progress bar only shows how far through the picks the deck has stepped.
- * Every string is rendered as React text (T-05-15).
+ * One Listen anchor is rendered per distinct href (apple and spotify variants,
+ * chosen by html[data-listen] in globals.css). Every string is rendered as React text (T-05-15).
  */
 export function NowPlaying({
   track,
@@ -25,7 +27,7 @@ export function NowPlaying({
   positionLine: string;
   prompt: string | null;
   repeatNote: ReactNode | null;
-  listen: { label: string; href: string } | null;
+  listen: DeckTrack["listen"];
   controls: ReactNode;
   /** 0..1 share of the picks stepped through. */
   progress: number;
@@ -117,17 +119,19 @@ export function NowPlaying({
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3 @max-[641px]:hidden">
           {controls}
-          {listen && (
+          {platformVariants(listen).map(({ variant, link }) => (
             <a
-              href={listen.href}
+              key={variant ?? "any"}
+              href={link.href}
+              data-listen-variant={variant ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center border-2 border-foreground px-3 font-bold text-sm underline-offset-4 hover:underline"
             >
-              {listen.label}
+              {link.label}
               <span aria-hidden="true">{" ↗"}</span>
             </a>
-          )}
+          ))}
         </div>
       </div>
     </section>

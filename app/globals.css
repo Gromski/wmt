@@ -358,3 +358,15 @@ html[data-show]:not([data-show="all"]) .staff-grid {
   grid-template-columns: 1fr;
   max-width: 720px;
 }
+
+/* Listening-platform preference. ListenPlatformToggle and the pre-paint script
+   in app/layout.tsx mirror the choice onto <html data-listen="spotify">
+   (absent = Apple Music). The session page renders each Listen link for both
+   choices as <a data-listen-variant="apple|spotify">; this hides the one that
+   was not chosen. Anchors whose two choices share an href carry no attribute
+   and always show. Kept outside @layer so it beats Tailwind v4's layered
+   display utilities such as inline-flex. */
+html:not([data-listen="spotify"]) [data-listen-variant="spotify"],
+html[data-listen="spotify"] [data-listen-variant="apple"] {
+  display: none;
+}

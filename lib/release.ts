@@ -3,6 +3,7 @@
 // and liner-note lines. No DOM, no I/O; relative imports only so the test runs
 // bare under tsx. Ported from sketch 004 (roundPrompts, arm formula, queue).
 
+import { DEFAULT_PLATFORM, type Platform } from "./listen-platform";
 import { positionLabel } from "./sleeve-layout";
 
 /** Rounds a session is split into: A-D sides, then an optional BONUS group. */
@@ -118,8 +119,8 @@ export function positionLine(
 }
 
 export type ListenLink = {
-  kind: "apple" | "youtube";
-  label: "Listen on Apple Music" | "Listen on YouTube";
+  kind: "apple" | "spotify" | "youtube";
+  label: "Listen on Apple Music" | "Listen on Spotify" | "Listen on YouTube";
   href: string;
 };
 
@@ -130,22 +131,46 @@ const YOUTUBE_HOSTS = new Set([
   "music.youtube.com",
 ]);
 
+// A Spotify id is exactly 22 base62 chars. This mirrors isSpotifyId in
+// lib/spotify-playlist-match.ts, which is NOT imported: it pulls in the admin
+// matcher chain (including an @/ alias import) and this module must stay
+// relative-imports-only for bare tsx tests and the client bundle.
+const SPOTIFY_ID = /^[0-9A-Za-z]{22}$/;
+
 /**
  * The only outbound playback path. Apple links are built from numeric ids on
- * music.apple.com/gb; YouTube links must be https on an allow-listed host.
- * Anything else yields null (T-05-16).
+ * music.apple.com/gb; Spotify links from 22-char base62 ids on
+ * open.spotify.com; YouTube links must be https on an allow-listed host.
+ * The preferred platform is tried first, then the other, then YouTube.
+ * Anything else yields null (T-05-16, T-261209-r26-01).
  */
-export function listenLink(t: {
-  appleId: string | null;
-  youtubeUrl: string | null;
-}): ListenLink | null {
-  if (t.appleId && /^\d+$/.test(t.appleId)) {
-    return {
-      kind: "apple",
-      label: "Listen on Apple Music",
-      href: `https://music.apple.com/gb/song/${t.appleId}`,
-    };
-  }
+export function listenLink(
+  t: {
+    appleId: string | null;
+    spotifyId?: string | null;
+    youtubeUrl: string | null;
+  },
+  prefer: Platform = DEFAULT_PLATFORM,
+): ListenLink | null {
+  const apple: ListenLink | null =
+    t.appleId && /^\d+$/.test(t.appleId)
+      ? {
+          kind: "apple",
+          label: "Listen on Apple Music",
+          href: `https://music.apple.com/gb/song/${t.appleId}`,
+        }
+      : null;
+  const spotify: ListenLink | null =
+    t.spotifyId && SPOTIFY_ID.test(t.spotifyId)
+      ? {
+          kind: "spotify",
+          label: "Listen on Spotify",
+          href: `https://open.spotify.com/track/${t.spotifyId}`,
+        }
+      : null;
+  const platform =
+    prefer === "spotify" ? (spotify ?? apple) : (apple ?? spotify);
+  if (platform) return platform;
   if (t.youtubeUrl) {
     try {
       const u = new URL(t.youtubeUrl);

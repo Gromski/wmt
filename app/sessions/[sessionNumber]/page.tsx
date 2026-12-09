@@ -6,6 +6,7 @@ import * as schema from "@/db/schema";
 import { type ArtistTagRow, buildArtistGenreMap } from "@/lib/analytics";
 import { isAppleArtworkTemplate } from "@/lib/artwork";
 import { db } from "@/lib/db";
+import { byPlatform } from "@/lib/listen-platform";
 import { listenLink, roundPrompts } from "@/lib/release";
 import { buildRepeatIndex, repeatKey } from "@/lib/repeats";
 import { buildSleeveSession } from "@/lib/sleeve-layout";
@@ -48,6 +49,7 @@ export default async function SessionDetailPage({
       albumName: schema.tracks.albumName,
       releaseYear: schema.tracks.releaseYear,
       appleId: schema.tracks.appleId,
+      spotifyId: schema.tracks.spotifyId,
       youtubeUrl: schema.tracks.youtubeUrl,
       artworkUrl: schema.tracks.artworkUrl,
       durationMs: schema.tracks.durationMs,
@@ -150,8 +152,19 @@ export default async function SessionDetailPage({
       youtubeUrl: r.youtubeUrl,
       initials: r.contributorInitials,
       pickerName: r.contributorName,
-      // Validated here, once: only numeric Apple ids and https YouTube hosts.
-      listen: listenLink({ appleId: r.appleId, youtubeUrl: r.youtubeUrl }),
+      // Validated here, once: only numeric Apple ids, 22-char Spotify ids and
+      // https YouTube hosts. Both preferences are resolved server-side (the
+      // page is a static prerender); the client only picks between them.
+      listen: byPlatform((p) =>
+        listenLink(
+          {
+            appleId: r.appleId,
+            spotifyId: r.spotifyId,
+            youtubeUrl: r.youtubeUrl,
+          },
+          p,
+        ),
+      ),
       repeats:
         pickersByKey.get(repeatKey(r.title ?? "", r.artistName ?? "")) ?? [],
     }));

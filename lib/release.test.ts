@@ -223,6 +223,70 @@ test("listenLink: neither id nor url -> null; Apple wins when both exist", () =>
   );
 });
 
+const SP = "3NGZlzsHHwo4afuvxy8BVB";
+
+test("listenLink: preference spotify picks the Spotify track link", () => {
+  const input = { appleId: "42", spotifyId: SP, youtubeUrl: null };
+  assert.deepEqual(listenLink(input, "spotify"), {
+    kind: "spotify",
+    label: "Listen on Spotify",
+    href: `https://open.spotify.com/track/${SP}`,
+  });
+  assert.deepEqual(listenLink(input, "apple"), {
+    kind: "apple",
+    label: "Listen on Apple Music",
+    href: "https://music.apple.com/gb/song/42",
+  });
+  // No second argument behaves as today: Apple.
+  assert.equal(listenLink(input)?.kind, "apple");
+});
+
+test("listenLink: the preferred platform falls back to the other", () => {
+  assert.equal(
+    listenLink({ appleId: "42", spotifyId: null, youtubeUrl: null }, "spotify")
+      ?.kind,
+    "apple",
+  );
+  assert.equal(
+    listenLink(
+      { appleId: null, spotifyId: SP, youtubeUrl: "https://youtu.be/abc" },
+      "apple",
+    )?.kind,
+    "spotify",
+  );
+});
+
+test("listenLink: no valid Apple or Spotify id -> YouTube for both", () => {
+  const input = {
+    appleId: "nope",
+    spotifyId: "short",
+    youtubeUrl: "https://youtu.be/abc",
+  };
+  assert.equal(listenLink(input, "apple")?.kind, "youtube");
+  assert.equal(listenLink(input, "spotify")?.kind, "youtube");
+  const none = { appleId: null, spotifyId: null, youtubeUrl: null };
+  assert.equal(listenLink(none, "apple"), null);
+  assert.equal(listenLink(none, "spotify"), null);
+});
+
+test("listenLink: malformed Spotify ids never become links", () => {
+  for (const id of [
+    "javascript:alert(1)",
+    SP.slice(0, 21),
+    `${SP}A`,
+    "3NGZlzsHHwo4afuvxy8BV/",
+    "3NGZlzsHHwo4afuvxy8B-V",
+    "",
+    null,
+  ]) {
+    assert.equal(
+      listenLink({ appleId: null, spotifyId: id, youtubeUrl: null }, "spotify"),
+      null,
+      String(id),
+    );
+  }
+});
+
 test("linerNoteLines: one line per picker in pick order", () => {
   const t = (
     initials: string,
