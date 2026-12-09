@@ -1,12 +1,14 @@
 import type { CSSProperties } from "react";
 
 import { ContributorChip } from "@/components/ContributorChip";
-import type { LinerLine } from "@/lib/release";
+import type { LinerLine, PlaylistLink } from "@/lib/release";
 
 /**
  * The printed liner-notes card under the running order: the brief with a drop
  * cap in the year colour, one line per picker, and a "Recorded over Teams"
- * footer. A session without a description omits the paragraph entirely (no
+ * footer with an optional "Open playlist" credit that links out to the
+ * session's playlist (the href is only server-validated playlistLink()
+ * output). A session without a description omits the paragraph entirely (no
  * placeholder). Every string is rendered as React text, never as HTML (T-05-29);
  * `whitespace-pre-line` keeps the brief's line breaks.
  *
@@ -19,6 +21,7 @@ export function LinerNotes({
   lines,
   dateLong,
   yearText,
+  playlist = null,
 }: {
   catalogue: string;
   description: string | null;
@@ -26,6 +29,8 @@ export function LinerNotes({
   dateLong: string | null;
   /** The year colour that stays legible on paper (lib/year-colors yearTextColor). */
   yearText: string;
+  /** Optional: the gatefold renders LinerNotes without a playlist link. */
+  playlist?: PlaylistLink | null;
 }) {
   const brief = description?.trim() ? description : null;
 
@@ -65,9 +70,24 @@ export function LinerNotes({
         </ul>
       )}
 
-      <p className="mt-3 border-border border-t pt-2 font-mono text-muted-foreground text-xs">
-        {dateLong ? `Recorded over Teams · ${dateLong}` : "Recorded over Teams"}
-      </p>
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-border border-t pt-2 font-mono text-muted-foreground text-xs">
+        <p>
+          {dateLong
+            ? `Recorded over Teams · ${dateLong}`
+            : "Recorded over Teams"}
+        </p>
+        {playlist && (
+          <a
+            href={playlist.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-foreground underline underline-offset-4"
+          >
+            {playlist.label}
+            <span aria-hidden="true">{" ↗"}</span>
+          </a>
+        )}
+      </div>
     </aside>
   );
 }

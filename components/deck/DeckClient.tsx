@@ -22,6 +22,7 @@ import {
   armDegrees,
   type ListenLink,
   linerNoteLines,
+  type PlaylistLink,
   positionLine,
 } from "@/lib/release";
 import { catalogueNumber } from "@/lib/sleeve-title";
@@ -75,6 +76,8 @@ export type DeckSession = {
   roundSize: number;
   /** One prompt per round, or null when the theme does not split cleanly. */
   prompts: string[] | null;
+  /** Validated session playlist link (lib/release playlistLink), or null. */
+  playlist: PlaylistLink | null;
   attributionPending: boolean;
   tracks: DeckTrack[];
 };
@@ -386,6 +389,7 @@ export function DeckClient({ session }: { session: DeckSession }) {
               lines={linerNoteLines(tracks, pickOrder)}
               dateLong={session.dateLong}
               yearText={session.yearText}
+              playlist={session.playlist}
             />
           </div>
         </div>

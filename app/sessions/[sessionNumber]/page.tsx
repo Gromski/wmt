@@ -7,7 +7,7 @@ import { type ArtistTagRow, buildArtistGenreMap } from "@/lib/analytics";
 import { isAppleArtworkTemplate } from "@/lib/artwork";
 import { db } from "@/lib/db";
 import { byPlatform } from "@/lib/listen-platform";
-import { listenLink, roundPrompts } from "@/lib/release";
+import { listenLink, playlistLink, roundPrompts } from "@/lib/release";
 import { buildRepeatIndex, repeatKey } from "@/lib/repeats";
 import { buildSleeveSession } from "@/lib/sleeve-layout";
 import { MONTHS } from "@/lib/sleeve-title";
@@ -42,6 +42,7 @@ export default async function SessionDetailPage({
       theme: schema.sessions.theme,
       date: schema.sessions.date,
       description: schema.sessions.description,
+      spotifyPlaylistId: schema.sessions.spotifyPlaylistId,
       attributionParsed: schema.sessions.attributionParsed,
       position: schema.sessionTracks.position,
       title: schema.tracks.title,
@@ -227,6 +228,9 @@ export default async function SessionDetailPage({
           yearText: yearTextColor(sleeve.year),
           roundSize: sleeve.roundSize,
           prompts,
+          playlist: playlistLink({
+            spotifyPlaylistId: first.spotifyPlaylistId,
+          }),
           attributionPending: !first.attributionParsed,
           tracks,
         }}

@@ -10,6 +10,7 @@ import {
   groupRounds,
   linerNoteLines,
   listenLink,
+  playlistLink,
   positionLine,
   roundPrompts,
 } from "./release";
@@ -284,6 +285,29 @@ test("listenLink: malformed Spotify ids never become links", () => {
       null,
       String(id),
     );
+  }
+});
+
+test("playlistLink: a Spotify playlist id -> open.spotify.com playlist link", () => {
+  assert.deepEqual(
+    playlistLink({ spotifyPlaylistId: "01ZTM0vzLk5RtB8GtPBOl0" }),
+    {
+      kind: "spotify",
+      label: "Open playlist on Spotify",
+      href: "https://open.spotify.com/playlist/01ZTM0vzLk5RtB8GtPBOl0",
+    },
+  );
+});
+
+test("playlistLink: missing, Apple library or malformed ids -> null", () => {
+  for (const id of [
+    null,
+    "",
+    "p.ZxzRC4b0G8E",
+    "javascript:alert(1)",
+    "01ZTM0vzLk5RtB8GtPBOl",
+  ]) {
+    assert.equal(playlistLink({ spotifyPlaylistId: id }), null, String(id));
   }
 });
 

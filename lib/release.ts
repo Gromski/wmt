@@ -189,6 +189,34 @@ export function listenLink(
   return null;
 }
 
+export type PlaylistLink = {
+  kind: "spotify";
+  label: "Open playlist on Spotify";
+  href: string;
+};
+
+/**
+ * The session-level "open playlist" link. Only Spotify is linkable:
+ * sessions.apple_music_playlist_id holds Apple LIBRARY playlist ids (p.…, from
+ * /me/library/playlists) that resolve only for the owner's signed-in account,
+ * so no public Apple playlist URL can be built. The Apple link is left out
+ * rather than shipped broken, and under the preference rule ("preferred, else
+ * the other platform") both preferences land on Spotify. Ids must be 22-char
+ * base62 (T-261209-r26-01).
+ */
+export function playlistLink(s: {
+  spotifyPlaylistId: string | null;
+}): PlaylistLink | null {
+  if (!s.spotifyPlaylistId || !SPOTIFY_ID.test(s.spotifyPlaylistId)) {
+    return null;
+  }
+  return {
+    kind: "spotify",
+    label: "Open playlist on Spotify",
+    href: `https://open.spotify.com/playlist/${s.spotifyPlaylistId}`,
+  };
+}
+
 export type LinerLine = {
   initials: string;
   /** First name (falls back to the initials). */
